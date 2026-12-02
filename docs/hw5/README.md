@@ -77,7 +77,7 @@ manually.">
 
 ```bash
 # Prerequisites: Node.js, Claude Code installed
-claude mcp add --scope project playwright -- npx @playwright/mcp@latest
+claude mcp add --scope project playwright -- npx @playwright/mcp@0.0.86
 # Then inside Claude Code:
 /mcp        # confirm "playwright" shows as connected
 ```
