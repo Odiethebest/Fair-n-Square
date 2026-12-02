@@ -183,7 +183,16 @@ Don't:
 - Use Explore → Plan → Implement → Commit for every issue. Read the relevant code first without editing. Plan in plan mode; plans are saved to `docs/plans/`. Implement one plan step at a time and commit each step.
 - Acceptance criteria live in the GitHub issue as Given/When/Then. Reference the issue in commits and PRs.
 - One task per session. State lives in issues, plans, and commits, so `/clear` between tasks is safe.
-- Explore notes go in `docs/explore/<issue>-<slug>.md`, plans in `docs/plans/`, and session exports in `docs/hw4/sessions/`. Session exports are evidence: never edit or reformat them.
+- Explore notes go in `docs/explore/<issue>-<slug>.md`, plans in `docs/plans/`, and session exports in `docs/hw4/sessions/` (HW4) or `docs/hw5/sessions/` (HW5). Session exports are evidence: never edit or reformat them.
+
+## HW5: custom skill and MCP
+
+Ziqi's HW5 builds the `/fix-issue` skill in `.claude/skills/fix-issue/` and uses the Playwright MCP server from `.mcp.json`. The grading map is `docs/hw5/README.md`. The graded evidence is the v1 → v2 history, so how a run went matters as much as its result.
+
+- Don't edit any `SKILL.md` unless asked. When asked to review a skill, first list its problems with evidence from the session exports, and change the file only after the user picks which problems to fix.
+- Every change to a skill gets an entry in the `CHANGELOG.md` next to it: Problem → Evidence (session file and what happened) → Change.
+- HW5 screenshots go in `docs/hw5/screenshots/`.
+- The user writes `docs/hw5/retrospective.md`. Suggest structure and fix grammar only; add no experiences or claims that aren't in the draft or in `docs/hw5/notes-ziqi.md`.
 
 ## Lessons learned
 
