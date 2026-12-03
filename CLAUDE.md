@@ -188,12 +188,15 @@ Don't:
 
 ## HW5: custom skill and MCP
 
-Ziqi's HW5 builds the `/fix-issue` skill in `.claude/skills/fix-issue/` and uses the Playwright MCP server from `.mcp.json`. The grading map is `docs/hw5/README.md`. The graded evidence is the v1 → v2 history, so how a run went matters as much as its result.
+Ziqi and Yunhong each do HW5 separately in this repo, and each person's work is graded on its own. The graded evidence includes each skill's v1 → v2 history, so how a run went matters as much as its result.
 
-- Don't edit any `SKILL.md` unless asked. When asked to review a skill, first list its problems with evidence from the session exports, and change the file only after the user picks which problems to fix.
+- Before touching HW5 files, work out whose HW5 the session is for, and ask if the conversation doesn't make it clear. Never edit, move, or reuse the other person's skill, tags, MCP server, or evidence.
+- Ziqi's HW5 keeps its current paths, because the submitted PDF links to them: the `/fix-issue` skill in `.claude/skills/fix-issue/`, the tags `skill-v1` and `skill-v2`, the `playwright` server in `.mcp.json`, and the files in `docs/hw5/` (grading map `docs/hw5/README.md`, screenshots in `docs/hw5/screenshots/`).
+- Anyone else's HW5 goes in `docs/hw5/<name>/` (for example `docs/hw5/yunhong/`): grading map, retrospective, run reviews, and screenshots. A new skill gets its own name, its tags start with the person's name (for example `yunhong-skill-v1`), and a new MCP server gets its own name in `.mcp.json`.
+- Session exports from both people go in `docs/hw5/sessions/`, with the person's name in the file name.
+- Don't edit any `SKILL.md` unless its owner asks. When asked to review a skill, first list its problems with evidence from the session exports, and change the file only after the user picks which problems to fix.
 - Every change to a skill gets an entry in the `CHANGELOG.md` next to it: Problem → Evidence (session file and what happened) → Change.
-- HW5 screenshots go in `docs/hw5/screenshots/`.
-- The user writes `docs/hw5/retrospective.md`. Suggest structure and fix grammar only; add no experiences or claims that aren't in the draft or in `docs/hw5/notes-ziqi.md`.
+- Each person writes their own retrospective. Suggest structure and fix grammar only; add no experiences or claims that aren't in the draft or in that person's notes (Ziqi's are `docs/hw5/notes-ziqi.md`).
 
 ## Lessons learned
 
