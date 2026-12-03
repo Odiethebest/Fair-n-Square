@@ -1,4 +1,4 @@
-import type { EventRole } from "@/domain/event-access";
+import { hasEventRole, type EventRole } from "@/domain/event-access";
 import type { EventStatus } from "@/domain/rubric";
 
 /** One of the user's memberships, with the event it belongs to. */
@@ -50,8 +50,12 @@ export function buildEventList(
       name: event.name,
       status: event.status,
       roles: ROLE_ORDER.filter((role) => roles.has(role)),
-      // Stub for the RED step of plan 2/4.
-      canManage: false,
+      // The same organizer rule that guards the manage page.
+      canManage: hasEventRole(
+        [...roles].map((role) => ({ eventId: event.id, role })),
+        event.id,
+        ["ORGANIZER"],
+      ),
     }));
 }
 
