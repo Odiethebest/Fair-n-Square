@@ -76,6 +76,7 @@ Routes:
 - The datasource URL is set in `prisma.config.ts`, not in `schema.prisma`, as Prisma 7 requires. The CLI (migrations) uses the direct connection `DATABASE_URL_UNPOOLED`.
 - At runtime the app uses the pooled `DATABASE_URL` through `@prisma/adapter-neon`. The shared client is `db` in `src/server/db.ts`; only `src/server` may import it.
 - The client is generated to `src/generated/prisma/`. That folder is gitignored and has no postinstall hook, so run `npm run db:generate` after a fresh clone or a schema change, before code that imports the client will typecheck or build. Import it from `@/generated/prisma`, not `@prisma/client`.
+- Prisma can't express `CHECK` constraints. Add one by hand to a migration created with `npm run db:migrate -- --name <name> --create-only`, then apply it with `npm run db:migrate`; Prisma leaves it alone in later migrations. The `EventMember` and `Invite` team rules in `20261203193138_add_judging_models` are written this way.
 
 ### Architecture decisions
 
@@ -89,11 +90,13 @@ Routes:
 
 - **Event** — status `DRAFT → JUDGING → CLOSED → RELEASED`, plus `CLOSED → JUDGING` to reopen. Has `judgesPerTeam` (k, default 3) and an integer score scale (default 1–10).
 - **Criterion** — name and integer weight; an event's weights sum to 100. The rubric can change only in `DRAFT`.
-- **EventMember** — `(eventId, userId, role)`, role `ORGANIZER | JUDGE | TEAM`; TEAM members also have a `teamId`.
-- **Team** — name, description, table number, demo URL.
-- **Conflict** — a judge–team pair that the judge or the organizer declared.
-- **Assignment** — a judge–team pair holding that judge's per-criterion scores, a comment, and `submittedAt`.
-- **Invite** — event, role, and optional team; a random token stored only as a hash; expires; revocable.
+- **EventMember** — `(eventId, userId, role)`, unique per event, user, and role; role `ORGANIZER | JUDGE | TEAM`. `teamId` names a team in the same event and is set exactly when the role is `TEAM` (a database `CHECK`), so a TEAM member belongs to one team.
+- **Team** — name, unique within its event; optional description, table number (text, display only), and demo URL (shown as a link, never fetched by the server).
+- **Conflict** — a judge–team pair that the judge or the organizer declared (`declaredBy` is `JUDGE` or `ORGANIZER`); at most one per pair in an event.
+- **Assignment** — a judge–team pair with a comment and `submittedAt` (null until submitted); at most one per pair in an event. Each `Score` row stores an integer, with at most one row per criterion for an assignment.
+- **Invite** — event, role, and a team exactly when the role is `TEAM` (a database `CHECK`); a random token stored only as a hash (`tokenHash`, unique); expires (`expiresAt`); revocable (`revokedAt`); reusable until it expires or is revoked.
+- **References and deletes:** a judge is referenced by their JUDGE `EventMember` row (`judgeId`), not by the Clerk `userId`, so queries filter with `judge: { userId }`. Composite foreign keys keep every `teamId` and `judgeId` in the same event as the row that names it. Deleting an event deletes all of its rows. Deleting a team deletes its TEAM members, invites, conflicts, assignments, and their scores; deleting a judge's membership deletes their conflicts, assignments, and scores.
+- **Checks the database doesn't make:** server code must make these before writing. The member a `judgeId` points at has role `JUDGE` (the foreign key proves only that it is a member of the same event). A score's criterion belongs to the assignment's event (`Score` has no `eventId`, so its foreign key proves only that the criterion exists). A score within the event's scale is a domain rule in `src/domain`.
 
 ## Domain rules
 
