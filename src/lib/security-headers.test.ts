@@ -82,3 +82,40 @@ describe("securityHeaders (AC1)", () => {
     expect(directives.has("upgrade-insecure-requests")).toBe(false);
   });
 });
+
+const DEV = { ...PRODUCTION, dev: true };
+
+/** Like directivesOf, with each directive's sources sorted. */
+function sortedDirectivesOf(headers: HeaderEntry[]): Map<string, string[]> {
+  return new Map(
+    [...directivesOf(headers)].map(([name, sources]) => [
+      name,
+      [...sources].sort(),
+    ]),
+  );
+}
+
+describe("securityHeaders in dev and production (AC3)", () => {
+  it("allows 'unsafe-eval' in script-src in dev", () => {
+    expect(directivesOf(securityHeaders(DEV)).get("script-src")).toContain(
+      "'unsafe-eval'",
+    );
+  });
+
+  it("has no 'unsafe-eval' in any production directive", () => {
+    const sources = [
+      ...directivesOf(securityHeaders(PRODUCTION)).values(),
+    ].flat();
+    expect(sources).not.toContain("'unsafe-eval'");
+  });
+
+  it("differs from production only by 'unsafe-eval' in script-src", () => {
+    const production = sortedDirectivesOf(securityHeaders(PRODUCTION));
+    const expected = new Map(production);
+    expected.set(
+      "script-src",
+      [...(production.get("script-src") ?? []), "'unsafe-eval'"].sort(),
+    );
+    expect(sortedDirectivesOf(securityHeaders(DEV))).toEqual(expected);
+  });
+});
