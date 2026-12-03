@@ -15,7 +15,7 @@ Written 2026-12-02 by Claude Code (Opus 5.5) from the session export, after read
 
 ## Operator
 
-The plan and PR #21 say that Codex answered every STOP and that those reviews were not human. The operator's messages at L6, L408, L735, L795, L802, and L808 are in Chinese, and the ones from L824 on are in English. The export doesn't show who typed each message. Confirm who did before the README or the retrospective describes the run, especially L735 and L802, which changed the language of the run (problem D).
+The plan and PR #21 say that Codex answered every STOP and that those reviews were not human. The operator's messages at L6, L408, L735, L795, L802, and L808 are in Chinese, and the ones from L824 on are in English. The export doesn't show who typed each message. Asked afterwards, the user confirmed that Codex typed L735 and L802, which changed the language of the run (problem D).
 
 ## Run 1 problems: what run 2 showed
 
