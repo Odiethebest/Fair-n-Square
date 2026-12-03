@@ -47,6 +47,9 @@ next-env.d.ts
 .claude/settings.local.json
 .claude/worktrees/
 
+# Playwright MCP: console logs and page snapshots (may include account details)
+/.playwright-mcp/
+
 # JetBrains IDE
 .idea/
 
