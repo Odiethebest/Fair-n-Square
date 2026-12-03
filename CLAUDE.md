@@ -3,6 +3,7 @@
 Judging platform for hackathons, demo days, and class showcases. Organizers build a weighted rubric and invite judges and teams; judges score their assigned teams on their phones; rankings normalize each judge's scores so winners don't depend on which judges a team drew.
 
 - Product requirements and user stories: @docs/prd.md
+- C.L.E.A.R. review: definition and how we apply it: @docs/claude/clear-review.md
 - Setup and human-facing overview: README.md (not auto-loaded; not written yet, still the create-next-app boilerplate)
 
 ## Commands
@@ -98,62 +99,13 @@ Routes:
 - **References and deletes:** a judge is referenced by their JUDGE `EventMember` row (`judgeId`), not by the Clerk `userId`, so queries filter with `judge: { userId }`. Composite foreign keys keep every `teamId` and `judgeId` in the same event as the row that names it. Deleting an event deletes all of its rows. Deleting a team deletes its TEAM members, invites, conflicts, assignments, and their scores; deleting a judge's membership deletes their conflicts, assignments, and scores.
 - **Checks the database doesn't make:** server code must make these before writing. The member a `judgeId` points at has role `JUDGE` (the foreign key proves only that it is a member of the same event). A score's criterion belongs to the assignment's event (`Score` has no `eventId`, so its foreign key proves only that the criterion exists). A score within the event's scale is a domain rule in `src/domain`.
 
-## Domain rules
+@docs/claude/domain-rules.md
 
-These are product decisions and the source of truth for `src/domain`. Ask before changing any of them.
+@docs/claude/coding-conventions.md
 
-- **Weighted score** of an assignment = Σ(weight × score) / 100, on the event's scale.
-- **Assignment, hard rules:** every team gets exactly k distinct judges; never a conflicted judge; if a team has fewer than k eligible judges, return an error that names it and never under-assign silently.
-- **Assignment, soft rules:** spread load evenly (with no conflicts, max load − min load ≤ 1). Same input and seed give the same output. Re-running only fills gaps left by removed judges or new teams; existing assignments of active judges stay put.
-- **Normalization:** for each judge, z = (weighted score − that judge's mean) / that judge's population standard deviation, over the judge's submitted assignments. If all of a judge's submitted weighted scores are equal (max === min, including a judge with one submission), all of that judge's z-scores are 0. Check this by equality, not by comparing the standard deviation to 0, because floating-point rounding can leave a tiny nonzero standard deviation for equal scores. A team's score is the mean z over its submitted assignments; a team with no submissions is unranked.
-- **Invariant (property-tested):** adding a constant to every score from one judge, or multiplying them all by a positive constant, leaves every team's score unchanged.
-- **Ranking:** team score, descending; ties go to the higher mean weighted score; if still tied, teams share the rank (1, 1, 3). Scores within 1e-9 count as equal.
-- **Anomaly flags:** missing (assignment not submitted); flat (a judge with 3 or more submissions that all have the same weighted score); outlier (a weighted score that differs from the mean of at least 2 other judges on the same team by 30% or more of the scale range). Thresholds are named constants.
-- **Locking:** judges can edit their own submission only while the event is `JUDGING`.
-- **Visibility:** organizers see everything in their event. Judges see only their assigned teams and their own scores. Before `RELEASED`, teams see only their own team details. After `RELEASED`, all members see the ranking, and each team also sees its own per-criterion averages and comments. Judge names are never shown to teams. Nobody sees another event's data.
+@docs/claude/testing-strategy.md
 
-## Coding conventions
-
-- No `any` (use `unknown` and narrow). No non-null `!` outside tests.
-- Named exports. Default exports only where Next.js requires them (`page`, `layout`, `route`, and similar).
-- Import through the `@/` alias (maps to `src/`). File names are kebab-case; React components are PascalCase.
-- Server actions go in `src/server/actions/<feature>.ts` and queries in `src/server/queries/<feature>.ts`. Return DTOs, never raw Prisma objects.
-- Validation failures are values: the domain returns `{ ok: false, errors: { code, path }[] }`, a form action returns `{ errors, entered }` so the form keeps what was typed, and the UI maps codes to messages.
-- Form parsers live in `src/server/validation/`, because a `"use server"` file may export only async functions.
-- Validation has two stages: the Zod parser in `src/server/validation/` checks only payload shape and size caps (failing with `invalid_request`); business rules and their limits live in the domain validator (e.g. `validateEventDraft` in `src/domain/rubric.ts`), which returns the specific codes.
-- Server code takes `EventStatus` and `EventRole` from `src/domain`, not from the Prisma enums.
-- Authorization goes through `requireUser()` and `requireEventRole(eventId, roles)` in `src/server/auth.ts`. Never write ad hoc role checks.
-  - `requireEventRole` takes the raw `eventId: unknown` and validates it as a cuid itself. A malformed ID, a missing event, and a missing role all get the same 404 via `notFound()`, so event IDs can't be probed. `notFound()` throws: never wrap these calls in try/catch.
-  - `requireUser()` uses `auth.protect()`: signed-out page requests redirect to sign-in; signed-out Server Actions get a 401.
-- Store timestamps in UTC and format them only in the UI.
-- UI uses shadcn/ui components from `src/components/ui` and Tailwind classes; no new CSS files. Judge pages are mobile-first and must work at 375 px wide.
-- Prettier with default settings (`.prettierrc.json` is `{}`). Line endings are forced to LF by `.gitattributes`.
-- Commits follow Conventional Commits with the issue number, e.g. `feat(assignment): balance judge load (#12)`. TDD commits add `[RED]`, `[GREEN]`, or `[REFACTOR]` to the subject.
-- Branches are `feat/<issue>-<slug>` or `fix/<issue>-<slug>`, one PR per issue, merged with a merge commit. Never squash: it erases the TDD history.
-
-## Testing strategy
-
-- **Strict TDD** for everything in `src/domain` and for authorization rules, one acceptance criterion at a time:
-  - RED: write only the test for the current criterion and run it. It must fail on an assertion, not on a syntax or import error. Then stop for review.
-  - GREEN: write the minimum code to pass. Do not edit tests. Do not implement later criteria.
-  - REFACTOR: improve the code without changing behavior; all tests stay green.
-- **Unit tests** (`src/**/*.test.ts`, next to the code): domain functions, with fast-check properties for assignment, normalization, and ranking. Compare floating-point values with a tolerance. Vitest only picks up `src/**/*.test.ts`, in the `node` environment.
-- **Integration tests** (planned; `tests/integration/`): server actions and queries against a real Postgres, never a mocked database. Every action has tests showing that each non-permitted role, and members of other events, are rejected.
-- **E2E tests** (planned; `e2e/`): one happy path per role. The organizer sets up and assigns, a judge scores on a mobile viewport, and a team sees results after release.
-- **Targets** (planned): at least 70% coverage overall (enforced in CI), aiming for 90% or more in `src/domain`; mutation score of 80% or more for `src/domain`.
-- Build test data with the factories in `tests/factories.ts` (planned). Each integration test starts from a clean database.
-
-## Security (OWASP Top 10)
-
-- **Broken access control** is the main risk here. Every action and query calls `requireEventRole`, with two exceptions that call only `requireUser()`: `createEvent`, because the event doesn't exist yet, and `listMyEvents` (the `/events` list), because it spans events. `listMyEvents` takes no client input and filters every row by the session's `userId`. Don't copy either pattern elsewhere. Never trust an `eventId`, `teamId`, or role sent by the client: check that the resource belongs to the event and that the user holds the role. Middleware only redirects signed-out users and is never the authorization layer (CVE-2025-29927 showed it can be bypassed). Keep results hidden until `RELEASED`, enforced on the server.
-- **Injection:** use Prisma only, never `$queryRawUnsafe`. Validate every input with Zod. Team descriptions and judge comments are untrusted, so never render them with `dangerouslySetInnerHTML`.
-- **Cryptographic failures and secrets:** secrets live only in environment variables, never in code or logs. Only `NEXT_PUBLIC_*` variables reach the browser, so no secret ever gets that prefix. Invite tokens are random (at least 128 bits), stored hashed, expiring, and revocable.
-- **Security misconfiguration:** set security headers (CSP, `frame-ancestors`, `Referrer-Policy`) in `next.config`; never return stack traces in production.
-- **Vulnerable and outdated components:** commit the lockfile, run `npm audit` in CI, and ask before adding a dependency.
-- **Authentication failures:** Clerk owns sign-in. Check the session on the server for every request. No custom password code.
-- **Integrity and SSRF:** production deploys only from `main` after CI passes. The server never fetches URLs that teams or judges supplied.
-- **Logging:** log authorization denials and edits rejected by locking, without secrets or personal data.
-- **AI feature (stretch):** treat judges' notes as untrusted input that may contain prompt injection. The agent gets read-only tools scoped to one team and writes drafts only. Nothing reaches a team until an organizer approves it.
+@docs/claude/security.md
 
 ## Definition of Done
 
@@ -164,23 +116,7 @@ These are product decisions and the source of truth for `src/domain`. Ask before
 - The PR description includes AI disclosure (approximate % AI-generated, tools used, what the humans reviewed) and a C.L.E.A.R. review.
 - CLAUDE.md is updated if the work produced a new convention or rule.
 
-## Do / Don't
-
-Do:
-
-- Put every scoring, assignment, and visibility rule in `src/domain`, with tests, before wiring it to the UI.
-- Read the scale and weights from the event's rubric.
-- Ask when an acceptance criterion is ambiguous instead of guessing.
-- Update `.env.example` whenever you add an environment variable.
-
-Don't:
-
-- Import Prisma, Clerk, or Next.js in `src/domain`.
-- Edit or weaken a test to make it pass.
-- Read, print, or modify `.env` or `.env.local`.
-- Run destructive database commands (`prisma migrate reset`, `prisma db push --force-reset`) or edit a merged migration. Create a new migration instead.
-- Show judge identities to teams, or results before release.
-- Fetch URLs that teams or judges supplied.
+@docs/claude/do-dont.md
 
 ## Workflow
 
