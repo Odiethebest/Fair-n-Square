@@ -7,9 +7,33 @@ export type SecurityHeaderOptions = {
   clerkFrontendApi: string;
 };
 
+const BASELINE_DIRECTIVES: ReadonlyArray<
+  readonly [name: string, sources: readonly string[]]
+> = [
+  ["default-src", ["'self'"]],
+  // Next.js inlines its bootstrap and RSC payload scripts, and React and Clerk
+  // inject styles, so a policy without nonces needs 'unsafe-inline' for both.
+  ["script-src", ["'self'", "'unsafe-inline'"]],
+  ["style-src", ["'self'", "'unsafe-inline'"]],
+  ["img-src", ["'self'", "blob:", "data:"]],
+  ["font-src", ["'self'"]],
+  ["connect-src", ["'self'"]],
+  ["object-src", ["'none'"]],
+  ["base-uri", ["'self'"]],
+  ["form-action", ["'self'"]],
+  // No site may frame the app (clickjacking). Supersedes X-Frame-Options.
+  ["frame-ancestors", ["'none'"]],
+];
+
 export function securityHeaders(options: SecurityHeaderOptions): HeaderEntry[] {
   void options;
-  return [];
+  const policy = BASELINE_DIRECTIVES.map(([name, sources]) =>
+    [name, ...sources].join(" "),
+  ).join("; ");
+  return [
+    { key: "Content-Security-Policy", value: policy },
+    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  ];
 }
 
 export function clerkFrontendApiFromPublishableKey(
