@@ -25,11 +25,13 @@ const BASELINE_DIRECTIVES: ReadonlyArray<
   ["frame-ancestors", ["'none'"]],
 ];
 
-export function securityHeaders(options: SecurityHeaderOptions): HeaderEntry[] {
-  void options;
-  const policy = BASELINE_DIRECTIVES.map(([name, sources]) =>
-    [name, ...sources].join(" "),
-  ).join("; ");
+export function securityHeaders({ dev }: SecurityHeaderOptions): HeaderEntry[] {
+  const policy = BASELINE_DIRECTIVES.map(([name, sources]) => {
+    // React's development build uses eval for debugging (server error stacks
+    // in the browser); production never needs it.
+    const devOnly = dev && name === "script-src" ? ["'unsafe-eval'"] : [];
+    return [name, ...sources, ...devOnly].join(" ");
+  }).join("; ");
   return [
     { key: "Content-Security-Policy", value: policy },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
