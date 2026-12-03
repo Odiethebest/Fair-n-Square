@@ -12,6 +12,7 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 - `npm run lint`, `npm run format:check`, `npm run format` — ESLint and Prettier
 - `npm run typecheck` — `next typegen`, then `tsc --noEmit`
 - `npm test` — unit tests (fast, no database); `npm test -- <path>` runs one file
+- `npm run test:integration` — server-layer tests in `tests/integration/` against the plain Postgres at `TEST_DATABASE_URL`, in a schema the run creates and drops; each test starts from an empty database. Fails if the variable is unset. `npm run test:integration -- <path>` runs one file
 - `npm run test:watch` — Vitest watch mode
 - `npx vitest run src/path/to/file.test.ts` — one test file
 - `npx vitest run -t "test name"` — tests matching a name
@@ -20,9 +21,15 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 
 Copy `.env.example` to `.env` and fill it in before running the app or Prisma commands.
 
+Integration tests need only a plain Postgres, with no Neon or Clerk. In CI, once the job has exported `TEST_DATABASE_URL` and installed dependencies:
+
+```sh
+DATABASE_URL_UNPOOLED="$TEST_DATABASE_URL" npm run db:generate
+npm run test:integration
+```
+
 Planned (not set up yet; do not run):
 
-- `npm run test:integration` — server-layer tests against Postgres (`TEST_DATABASE_URL`)
 - `npm run test:coverage` — unit + integration with coverage; CI fails below 70%
 - `npm run test:e2e` — Playwright
 - `npm run test:mutation` — Stryker on `src/domain`
@@ -137,11 +144,11 @@ These are product decisions and the source of truth for `src/domain`. Ask before
   - RED: write only the test for the current criterion and run it. It must fail on an assertion, not on a syntax or import error. Then stop for review.
   - GREEN: write the minimum code to pass. Do not edit tests. Do not implement later criteria.
   - REFACTOR: improve the code without changing behavior; all tests stay green.
-- **Unit tests** (`src/**/*.test.ts`, next to the code): domain functions, with fast-check properties for assignment, normalization, and ranking. Compare floating-point values with a tolerance. Vitest only picks up `src/**/*.test.ts`, in the `node` environment.
-- **Integration tests** (planned; `tests/integration/`): server actions and queries against a real Postgres, never a mocked database. Every action has tests showing that each non-permitted role, and members of other events, are rejected.
+- **Unit tests** (`src/**/*.test.ts`, next to the code): domain functions, with fast-check properties for assignment, normalization, and ranking. Compare floating-point values with a tolerance. `npm test` only picks up `src/**/*.test.ts`, in the `node` environment.
+- **Integration tests** (`tests/integration/`, run with `npm run test:integration`): server actions and queries against a real Postgres, never a mocked database. Every action has tests showing that each non-permitted role, and members of other events, are rejected. Only Clerk identity is stubbed: call `signInAs(userId)` from `tests/integration/clerk-stub.ts`. Zod, `requireEventRole`, Prisma, and `notFound()` stay real.
 - **E2E tests** (planned; `e2e/`): one happy path per role. The organizer sets up and assigns, a judge scores on a mobile viewport, and a team sees results after release.
 - **Targets** (planned): at least 70% coverage overall (enforced in CI), aiming for 90% or more in `src/domain`; mutation score of 80% or more for `src/domain`.
-- Build test data with the factories in `tests/factories.ts` (planned). Each integration test starts from a clean database.
+- Build test data with the factories in `tests/factories.ts`. Each integration test starts from a clean database.
 
 ## Security (OWASP Top 10)
 
@@ -210,7 +217,7 @@ Append a dated, one-line rule whenever Claude repeats a mistake or a retro produ
 - 2026-11-19: settings.json `ask` rules don't override the permission mode; in auto mode a commit can go through without a prompt, so check the mode before letting Claude commit.
 - 2026-11-19: Setup or chore work still gets an issue first, so every commit and branch can reference one.
 - 2026-11-19: Native Claude Code builds on macOS and Linux (2.1.117 and later) have no Glob/Grep tools; search with Read and read-only shell commands. Part 3 on Windows also searched through Bash.
-- 2026-11-19: Some of this file describes what the repo doesn't have yet: shadcn/ui isn't installed (use plain Tailwind), and there are no integration tests or CI.
+- 2026-11-19: Some of this file describes what the repo doesn't have yet: shadcn/ui isn't installed (use plain Tailwind), and there is no CI.
 - 2026-11-19: Clerk's sign-up page has a bot check, so a human creates test users through the Clerk Backend API; never give Claude the secret key.
 - 2026-11-20: Claude can't see what happens outside its session (merges, deleted files, pushes from a terminal); tell it, and run `git status -sb` before reporting ahead or behind counts.
 - 2026-11-20: Use `git --no-pager` for diff and log, and check `git status -sb` after every push to confirm it landed.
