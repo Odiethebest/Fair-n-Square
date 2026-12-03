@@ -20,6 +20,11 @@ enum EventRole {
   TEAM
 }
 
+enum ConflictSource {
+  JUDGE
+  ORGANIZER
+}
+
 /// Settings have no database defaults: src/domain/rubric.ts is the single source of defaults.
 model Event {
   id            String        @id @default(cuid())
@@ -32,29 +37,128 @@ model Event {
   updatedAt     DateTime      @updatedAt
   criteria      Criterion[]
   members       EventMember[]
+  teams         Team[]
+  invites       Invite[]
+  conflicts     Conflict[]
+  assignments   Assignment[]
 }
 
 model Criterion {
-  id       String @id @default(cuid())
+  id       String  @id @default(cuid())
   eventId  String
-  event    Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event    Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
   name     String
   weight   Int
   /// Order the organizer entered, starting at 0.
   position Int
+  scores   Score[]
 
   @@unique([eventId, position])
 }
 
+/// A CHECK constraint in the migration requires teamId exactly when role is TEAM.
 model EventMember {
+  id          String       @id @default(cuid())
+  eventId     String
+  event       Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// Clerk user ID. There is no User table.
+  userId      String
+  role        EventRole
+  /// Set only for TEAM members. The team must be in the same event.
+  teamId      String?
+  team        Team?        @relation(fields: [teamId, eventId], references: [id, eventId], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+  /// Rows where this member is the judge.
+  conflicts   Conflict[]
+  /// Rows where this member is the judge.
+  assignments Assignment[]
+
+  @@unique([eventId, userId, role])
+  // Target of the composite foreign keys that keep a judge in the same event.
+  @@unique([id, eventId])
+  @@index([userId])
+}
+
+model Team {
+  id          String        @id @default(cuid())
+  eventId     String
+  event       Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  /// Display only, so "12" and "B4" both work.
+  tableNumber String?
+  /// Shown as a link. The server never fetches it.
+  demoUrl     String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  members     EventMember[]
+  invites     Invite[]
+  conflicts   Conflict[]
+  assignments Assignment[]
+
+  @@unique([eventId, name])
+  // Target of the composite foreign keys that keep a team in the same event.
+  @@unique([id, eventId])
+}
+
+/// A join link, reusable until it expires or is revoked. A CHECK constraint in
+/// the migration requires teamId exactly when role is TEAM.
+model Invite {
   id        String    @id @default(cuid())
   eventId   String
   event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  /// Clerk user ID. There is no User table.
-  userId    String
   role      EventRole
+  teamId    String?
+  team      Team?     @relation(fields: [teamId, eventId], references: [id, eventId], onDelete: Cascade)
+  /// Hash of the token. The token itself is never stored.
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
   createdAt DateTime  @default(now())
+}
 
-  @@unique([eventId, userId, role])
-  @@index([userId])
+model Conflict {
+  id         String         @id @default(cuid())
+  eventId    String
+  event      Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// The judge's EventMember row (role JUDGE) in the same event, not the Clerk user ID.
+  judgeId    String
+  judge      EventMember    @relation(fields: [judgeId, eventId], references: [id, eventId], onDelete: Cascade)
+  teamId     String
+  team       Team           @relation(fields: [teamId, eventId], references: [id, eventId], onDelete: Cascade)
+  declaredBy ConflictSource
+  createdAt  DateTime       @default(now())
+
+  @@unique([eventId, judgeId, teamId])
+}
+
+model Assignment {
+  id          String      @id @default(cuid())
+  eventId     String
+  event       Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// The judge's EventMember row (role JUDGE) in the same event, not the Clerk user ID.
+  judgeId     String
+  judge       EventMember @relation(fields: [judgeId, eventId], references: [id, eventId], onDelete: Cascade)
+  teamId      String
+  team        Team        @relation(fields: [teamId, eventId], references: [id, eventId], onDelete: Cascade)
+  comment     String?
+  /// Null until the judge submits.
+  submittedAt DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  scores      Score[]
+
+  @@unique([eventId, judgeId, teamId])
+}
+
+/// One integer score per criterion of an assignment. The scale is checked in src/domain.
+model Score {
+  id           String     @id @default(cuid())
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  criterionId  String
+  criterion    Criterion  @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  value        Int
+
+  @@unique([assignmentId, criterionId])
 }
