@@ -1,12 +1,5 @@
-import type { EventStatus } from "@/domain/rubric";
+import { STATUS_LABELS } from "@/app/events/event-labels";
 import { getManageEvent } from "@/server/queries/events";
-
-const STATUS_LABELS: Record<EventStatus, string> = {
-  DRAFT: "Draft",
-  JUDGING: "Judging",
-  CLOSED: "Closed",
-  RELEASED: "Released",
-};
 
 export default async function ManageEventPage({
   params,

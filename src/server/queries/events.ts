@@ -1,7 +1,45 @@
 import { notFound } from "next/navigation";
+import type { EventRole } from "@/domain/event-access";
+import { buildEventList } from "@/domain/event-list";
 import type { EventStatus } from "@/domain/rubric";
-import { requireEventRole } from "@/server/auth";
+import { requireEventRole, requireUser } from "@/server/auth";
 import { db } from "@/server/db";
+
+export type MyEventDto = {
+  id: string;
+  name: string;
+  status: EventStatus;
+  /** Every role the user holds in the event, in the order organizer, judge, team. */
+  roles: EventRole[];
+  /** True only when the user is an organizer, so the list may link to the manage page. */
+  canManage: boolean;
+};
+
+/**
+ * The signed-in user's events for `/events`: one entry per event, newest
+ * first, with every role they hold. A signed-out page request is redirected
+ * to sign-in.
+ *
+ * This query spans events, so it can't call requireEventRole (which checks
+ * one event). It is one of the two documented exceptions in CLAUDE.md: it
+ * calls requireUser(), takes no client input, and filters every row by the
+ * session's userId. That userId must never come from anywhere but the session.
+ */
+export async function listMyEvents(): Promise<MyEventDto[]> {
+  const { userId } = await requireUser();
+
+  const memberships = await db.eventMember.findMany({
+    where: { userId },
+    select: {
+      role: true,
+      event: {
+        select: { id: true, name: true, status: true, createdAt: true },
+      },
+    },
+  });
+
+  return buildEventList(memberships);
+}
 
 export type ManageEventDto = {
   id: string;
