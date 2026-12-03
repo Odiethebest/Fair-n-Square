@@ -159,3 +159,37 @@ describe("buildEventList (AC1)", () => {
     );
   });
 });
+
+describe("buildEventList (AC2)", () => {
+  it.each<[string, boolean, EventRole[]]>([
+    ["an organizer", true, ["ORGANIZER"]],
+    ["an organizer and a judge", true, ["ORGANIZER", "JUDGE"]],
+    ["a team member and an organizer", true, ["TEAM", "ORGANIZER"]],
+    ["only a judge", false, ["JUDGE"]],
+    ["only a team member", false, ["TEAM"]],
+    ["a judge and a team member", false, ["JUDGE", "TEAM"]],
+  ])(
+    "for a user who is %s, sets canManage to %s",
+    (_label, expected, roles) => {
+      const listed = event("evt-a", "2026-11-01T10:00:00Z");
+
+      expect(
+        buildEventList(roles.map((role) => row(listed, role))),
+      ).toMatchObject([{ canManage: expected }]);
+    },
+  );
+
+  it("lets the user manage exactly the events where they are an organizer", () => {
+    fc.assert(
+      fc.property(membershipsArb, (memberships) => {
+        for (const entry of buildEventList(memberships)) {
+          expect(entry.canManage).toBe(
+            memberships.some(
+              (m) => m.event.id === entry.id && m.role === "ORGANIZER",
+            ),
+          );
+        }
+      }),
+    );
+  });
+});

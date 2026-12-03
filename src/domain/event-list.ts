@@ -13,6 +13,8 @@ export type EventListEntry = {
   name: string;
   status: EventStatus;
   roles: EventRole[];
+  /** True when the user may open the event's manage page. */
+  canManage: boolean;
 };
 
 /** The order roles are listed in, whatever order the memberships came in. */
@@ -48,6 +50,8 @@ export function buildEventList(
       name: event.name,
       status: event.status,
       roles: ROLE_ORDER.filter((role) => roles.has(role)),
+      // Stub for the RED step of plan 2/4.
+      canManage: false,
     }));
 }
 
