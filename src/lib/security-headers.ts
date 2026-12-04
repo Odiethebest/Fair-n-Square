@@ -11,14 +11,23 @@ type Directive = readonly [name: string, sources: readonly string[]];
 
 /**
  * The origins Clerk needs on our pages. Sign-in and sign-up run on Clerk's
- * hosted Account Portal, so Clerk's optional Stripe, Google Maps, Turnstile,
- * and bot-protection origins are left out.
+ * hosted Account Portal, so Clerk's optional Stripe, Google Maps, and Turnstile
+ * origins are left out.
  */
 const CLERK_TELEMETRY = [
   "https://clerk-telemetry.com",
   "https://*.clerk-telemetry.com",
 ];
 const CLERK_IMAGES = "https://img.clerk.com";
+/**
+ * Clerk Protect (abuse and fraud protection). clerk-js adds the script tags
+ * that the Frontend API's environment response lists, and on 2026-12-04 that
+ * list held a bootstrap.js from this host (#82). Clerk's CSP guide allows
+ * `https://*.protect.clerk.com`; only the host seen in the browser is allowed
+ * here, and only for scripts, until a violation shows another directive needs it.
+ * https://clerk.com/docs/guides/secure/best-practices/csp-headers
+ */
+const CLERK_PROTECT_SCRIPTS = "https://cdn.protect.clerk.com";
 
 function directivesFor({
   dev,
@@ -34,7 +43,13 @@ function directivesFor({
     // stacks in the browser); production never needs it.
     [
       "script-src",
-      ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), clerk],
+      [
+        "'self'",
+        "'unsafe-inline'",
+        ...(dev ? ["'unsafe-eval'"] : []),
+        clerk,
+        CLERK_PROTECT_SCRIPTS,
+      ],
     ],
     ["style-src", ["'self'", "'unsafe-inline'"]],
     ["img-src", ["'self'", "blob:", "data:", CLERK_IMAGES]],
