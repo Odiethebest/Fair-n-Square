@@ -174,8 +174,21 @@ describe("securityHeaders Clerk allowances (AC2)", () => {
 });
 
 const CLERK_PROTECT_SCRIPT_HOST = "https://cdn.protect.clerk.com";
+const CLERK_PROTECT_CLIENT_HOSTS = "https://*.client.protect.clerk.com:*";
 
-describe("securityHeaders Clerk Protect script (#82)", () => {
+/** Each directive's protect.clerk.com sources, for directives that have any. */
+function protectSourcesOf(headers: HeaderEntry[]): Map<string, string[]> {
+  return new Map(
+    [...directivesOf(headers)]
+      .map(([name, sources]): [string, string[]] => [
+        name,
+        sources.filter((source) => source.includes("protect.clerk.com")),
+      ])
+      .filter(([, sources]) => sources.length > 0),
+  );
+}
+
+describe("securityHeaders Clerk Protect (#82)", () => {
   it.each([
     ["production", PRODUCTION],
     ["dev", DEV],
@@ -192,25 +205,28 @@ describe("securityHeaders Clerk Protect script (#82)", () => {
     ["production", PRODUCTION],
     ["dev", DEV],
   ])(
-    "allows protect.clerk.com in no directive but script-src in %s",
+    "allows connections to Clerk Protect's per-client hosts on any port in %s",
     (_label, options) => {
-      const others = [...directivesOf(securityHeaders(options))]
-        .filter(([name]) => name !== "script-src")
-        .flatMap(([, sources]) => sources);
       expect(
-        others.filter((source) => source.includes("protect.clerk.com")),
-      ).toEqual([]);
+        directivesOf(securityHeaders(options)).get("connect-src"),
+      ).toContain(CLERK_PROTECT_CLIENT_HOSTS);
     },
   );
 
-  it("allows the exact Protect host, never a protect.clerk.com wildcard", () => {
-    const sources = [
-      ...directivesOf(securityHeaders(PRODUCTION)).values(),
-    ].flat();
-    expect(
-      sources.filter((source) => source.includes("protect.clerk.com")),
-    ).toEqual([CLERK_PROTECT_SCRIPT_HOST]);
-  });
+  it.each([
+    ["production", PRODUCTION],
+    ["dev", DEV],
+  ])(
+    "allows protect.clerk.com only as the script host and the client hosts in %s",
+    (_label, options) => {
+      expect(protectSourcesOf(securityHeaders(options))).toEqual(
+        new Map([
+          ["script-src", [CLERK_PROTECT_SCRIPT_HOST]],
+          ["connect-src", [CLERK_PROTECT_CLIENT_HOSTS]],
+        ]),
+      );
+    },
+  );
 });
 
 describe("clerkFrontendApiFromPublishableKey (AC2)", () => {
