@@ -2,11 +2,17 @@
 
 Project work is tracked in [issue #52](https://github.com/Odiethebest/Fair-n-Square/issues/52). The grading checklist below follows the original assignment rubric as checked by Yunhong.
 
-| Rubric                                          | Evidence                                                                                                                                                                                                                                                                   | Status             |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| Reusable skill and iteration (25 points)        | [Current v2 skill](../../../.claude/skills/clear-review/SKILL.md), [v1 used in both experiments](../../../.claude/skills/clear-review/history/SKILL.v1-read-only.md), [iteration changelog](../../../.claude/skills/clear-review/CHANGELOG.md), and three real tasks below | Evidence complete. |
-| MCP integration and demonstration (17.5 points) | [Registration and reproducible setup](mcp-setup.md), [project configuration](../../../.mcp.json), [connection screenshot](screenshots/01-github-mcp-connected.png), and the [complete read-only workflow in Run 3](run3-review.md)                                         | Evidence complete. |
-| Personal retrospective (7.5 points)             | [Yunhong's personal retrospective](retrospective.md)                                                                                                                                                                                                                       | Complete.          |
+| Rubric                                          | Evidence                                                                                                                                                                                                                                                                                                                         | Status             |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| Reusable skill and iteration (25 points)        | [Current v2 skill](../../../.claude/skills/clear-review/SKILL.md), [v1 used in both experiments](../../../.claude/skills/clear-review/history/SKILL.v1-read-only.md), [iteration changelog](../../../.claude/skills/clear-review/CHANGELOG.md), and three real tasks below                                                       | Evidence complete. |
+| MCP integration and demonstration (17.5 points) | [Registration and reproducible setup](mcp-setup.md), [project configuration from PR #72](https://github.com/Odiethebest/Fair-n-Square/blob/d9a296b806f327f370ddfdb610e4a80282c726de/.mcp.json), [connection screenshot](screenshots/01-github-mcp-connected.png), and the [complete read-only workflow in Run 3](run3-review.md) | Evidence complete. |
+| Personal retrospective (7.5 points)             | [Yunhong's personal retrospective](retrospective.md)                                                                                                                                                                                                                                                                             | Complete.          |
+
+## CLEAR prompt design and C.L.E.A.R. code review
+
+[Leo S. Lo's 2023 CLEAR framework](https://leoslo.com/clear/) describes prompt design through **Concise, Logical, Explicit, Adaptive, and Reflective**. The two v1 experiments used those five labels as PR review headings.
+
+[John Guerra's Fall 2026 Week 11 lecture](https://johnguerra.co/lectures/aiCoding_fall2026/11_Claude_Code_Extensibility/) presents **Context, Logic, Evidence, Architecture, and Risk** for reviewing AI-generated code. [PR #69](https://github.com/Odiethebest/Fair-n-Square/pull/69) documented how Fair-n-Square applies those criteria. The v2 experiment used that project review checklist.
 
 ## Formal runs
 

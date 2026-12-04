@@ -8,7 +8,7 @@ I tested the skill on three real pull requests: PR #68 and PR #71 using v1, and 
 
 One important lesson from the first two runs was that a well-written review is not necessarily a well-supported review. For example, a PR author might report that all tests passed, but this does not mean the reviewer has independently verified those results. Since our repository did not yet have CI checks available for these PRs, the skill needed to distinguish between author-reported results, directly observed evidence, and unverified claims.
 
-I also found that the review structure in v1 did not fully match the project's official C.L.E.A.R. framework. Based on these observations, v2 adopted the correct categories: Context, Logic, Evidence, Architecture, and Risk. It also introduced more explicit acceptance criteria tracing, evidence coverage checks, and a separate audit summary.
+I also found that the review structure in v1 did not fully match the project's official C.L.E.A.R. framework. Based on these observations, v2 adopted the project's code-review categories from Guerra's Fall 2026 Week 11 lecture: Context, Logic, Evidence, Architecture, and Risk. It also introduced more explicit acceptance criteria tracing, evidence coverage checks, and a separate audit summary.
 
 The third run demonstrated a more transparent review process. It was easier to understand what Claude had inspected, what evidence supported its conclusions, and what remained unverified. However, because the three runs involved different PRs, I cannot conclude that v2 is universally more accurate based on these experiments alone.
 
