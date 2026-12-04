@@ -20,14 +20,18 @@ const CLERK_TELEMETRY = [
 ];
 const CLERK_IMAGES = "https://img.clerk.com";
 /**
- * Clerk Protect (abuse and fraud protection). clerk-js adds the script tags
- * that the Frontend API's environment response lists, and on 2026-12-04 that
- * list held a bootstrap.js from this host (#82). Clerk's CSP guide allows
- * `https://*.protect.clerk.com`; only the host seen in the browser is allowed
- * here, and only for scripts, until a violation shows another directive needs it.
+ * Clerk Protect (abuse and fraud protection), #82. clerk-js adds the script
+ * tags that the Frontend API's environment response lists; on 2026-12-04 that
+ * list held a bootstrap.js from the script host below. That script then calls
+ * a per-browser subdomain of client.protect.clerk.com on several ports (443,
+ * 8443, 18443, 2082, and 992 in the browser check), so neither an exact host
+ * nor a port list fits. Clerk's CSP guide allows `https://*.protect.clerk.com`
+ * for scripts and `https://*.protect.clerk.com:*` for connections; only the
+ * hosts seen in the browser are allowed here, and only where the browser needs them.
  * https://clerk.com/docs/guides/secure/best-practices/csp-headers
  */
 const CLERK_PROTECT_SCRIPTS = "https://cdn.protect.clerk.com";
+const CLERK_PROTECT_CONNECTIONS = "https://*.client.protect.clerk.com:*";
 
 function directivesFor({
   dev,
@@ -54,7 +58,10 @@ function directivesFor({
     ["style-src", ["'self'", "'unsafe-inline'"]],
     ["img-src", ["'self'", "blob:", "data:", CLERK_IMAGES]],
     ["font-src", ["'self'"]],
-    ["connect-src", ["'self'", clerk, ...CLERK_TELEMETRY]],
+    [
+      "connect-src",
+      ["'self'", clerk, ...CLERK_TELEMETRY, CLERK_PROTECT_CONNECTIONS],
+    ],
     ["worker-src", ["'self'", "blob:"]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],
