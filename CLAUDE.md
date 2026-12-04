@@ -4,7 +4,7 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 
 - Product requirements and user stories: @docs/prd.md
 - C.L.E.A.R. review: definition and how we apply it: @docs/claude/clear-review.md
-- Setup and human-facing overview: README.md (not auto-loaded; not written yet, still the create-next-app boilerplate)
+- Setup and human-facing overview: README.md (not auto-loaded): features, architecture diagram, setup from a fresh clone, test and CI commands, and the Claude Code setup. Update it when a planned item it lists lands.
 
 ## Commands
 
