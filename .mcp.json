@@ -5,6 +5,13 @@
       "command": "npx",
       "args": ["@playwright/mcp@0.0.86"],
       "env": {}
+    },
+    "github-yunhong": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${YUNHONG_GITHUB_MCP_PAT}"
+      }
     }
   }
 }
