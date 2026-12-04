@@ -14,6 +14,10 @@ import {
   SCALE_UPPER_BOUND,
   TOTAL_WEIGHT,
 } from "@/domain/rubric";
+import {
+  addBlankRow,
+  type CriterionRow as Row,
+} from "@/app/events/new/criterion-rows";
 import { createEvent } from "@/server/actions/events";
 import type {
   CreateEventError,
@@ -44,7 +48,6 @@ const ERROR_MESSAGES: Record<CreateEventErrorCode, string> = {
 const INITIAL_STATE: CreateEventState = { errors: [] };
 const INTEGER_PATTERN = /^-?\d+$/;
 
-type Row = { key: number; name: string; weight: string };
 type RowField = "name" | "weight";
 
 /** One empty row to start, or the submitted rows keyed by their position. */
@@ -151,10 +154,7 @@ export function CreateEventForm() {
   }
 
   function addRow() {
-    setRows((current) => {
-      const key = current.reduce((max, row) => Math.max(max, row.key), -1) + 1;
-      return [...current, { key, name: "", weight: "" }];
-    });
+    setRows((current) => addBlankRow(current, submittedKeys));
   }
 
   function removeRow(key: number) {
