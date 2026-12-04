@@ -1,36 +1,339 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fair-n-Square
 
-## Getting Started
+> Fair judging for hackathons, demo days, and class showcases: weighted rubrics, automatic judge assignment, and rankings that normalize each judge's scores, so the winner doesn't depend on which judges a team drew.
 
-First, run the development server:
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma)](https://www.prisma.io/)
+[![Neon Postgres](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)](https://neon.com/)
+[![Clerk](https://img.shields.io/badge/Auth-Clerk%207-6C47FF?logo=clerk&logoColor=white)](https://clerk.com/)
+[![Vitest](https://img.shields.io/badge/Tests-Vitest%20%2B%20fast--check-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [How Scoring Works](#how-scoring-works)
+- [Architecture](#architecture)
+- [Repository Layout](#repository-layout)
+- [Routes](#routes)
+- [Quickstart](#quickstart)
+- [Testing](#testing)
+- [CI/CD and Security](#cicd-and-security)
+- [Working with Claude Code](#working-with-claude-code)
+- [Project Status](#project-status)
+- [Documentation](#documentation)
+- [Team](#team)
+- [License](#license)
+
+---
+
+## Overview
+
+Hackathons and demo days ask a few judges to score dozens of teams in an hour or two. Assignments are made by hand, so some teams see four judges and others see one, and a judge can end up scoring a coworker's team. Judges also grade on different scales: one judge's 6 is another's 9, so a team that draws strict judges can lose to a weaker project. Awards wait on a spreadsheet tally, and the judges' notes rarely reach the teams.
+
+Fair-n-Square is built for organizers running events with 10 to 60 teams, for judges who score on their phones, and for teams who want their results and feedback.
+
+| For        | Fair-n-Square lets them                                                                                | Status                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Organizers | Create an event with a weighted rubric (weights sum to 100) and an integer score scale                 | Done                                                                                                                                   |
+| Organizers | Add teams and share invite links for judges and teams                                                  | Planned ([#42](https://github.com/Odiethebest/Fair-n-Square/issues/42))                                                                |
+| Judges     | Declare conflicts of interest, so they're never assigned a team they shouldn't score                   | Planned ([#45](https://github.com/Odiethebest/Fair-n-Square/issues/45))                                                                |
+| Organizers | Assign judges automatically: exactly _k_ judges per team, never a conflicted judge, load spread evenly | Planned ([#43](https://github.com/Odiethebest/Fair-n-Square/issues/43))                                                                |
+| Judges     | See their assigned teams and score them with a quick rubric form on a phone                            | Planned ([#57](https://github.com/Odiethebest/Fair-n-Square/issues/57))                                                                |
+| Organizers | Watch a live progress board that flags missing, flat, and outlier scores                               | Planned ([#44](https://github.com/Odiethebest/Fair-n-Square/issues/44), [#46](https://github.com/Odiethebest/Fair-n-Square/issues/46)) |
+| Organizers | Get a ranking that normalizes each judge's scores, then release it                                     | Scoring rules done; page planned ([#59](https://github.com/Odiethebest/Fair-n-Square/issues/59))                                       |
+| Teams      | Add project details, then see their scores and the judges' comments after release                      | Planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47), [#60](https://github.com/Odiethebest/Fair-n-Square/issues/60)) |
+
+**Live app:** not deployed yet. Production deploys from `main` arrive with [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55), and the URL will be added here.
+
+Out of scope: registration, ticketing, team formation, payments, and video streaming. The full requirements are in [docs/prd.md](docs/prd.md).
+
+---
+
+## How Scoring Works
+
+The rules live as pure, tested functions in [`src/domain/scoring.ts`](src/domain/scoring.ts).
+
+1. **Weighted score.** Each judge's score for a team is Σ(weight × criterion score) / 100, on the event's scale.
+2. **Normalize per judge.** For each judge, every weighted score becomes a z-score: (score − that judge's mean) / that judge's population standard deviation, over the judge's submitted scores. If all of a judge's scores are equal, all of their z-scores are 0.
+3. **Team score.** A team's score is the mean z-score over its submitted assignments. A team with no submissions is unranked.
+4. **Rank.** Team score descending. Ties go to the higher mean weighted score; teams still tied share a rank (1, 1, 3). Scores within 1e-9 count as equal.
+
+Why it matters: a strict judge and a lenient judge who agree on the order of the teams produce the same z-scores.
+
+| Team | Strict judge |     z | Lenient judge |     z |
+| ---- | -----------: | ----: | ------------: | ----: |
+| A    |            4 | −1.22 |             7 | −1.22 |
+| B    |            5 |  0.00 |             8 |  0.00 |
+| C    |            6 | +1.22 |             9 | +1.22 |
+
+A property test checks the general rule: adding a constant to every score from one judge, or multiplying them all by a positive constant, leaves every team's score unchanged.
+
+An event moves through four states. The rubric can change only in `DRAFT`, judges can edit their scores only while the event is `JUDGING`, and nobody but the organizers sees results before `RELEASED`.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> DRAFT
+    DRAFT --> JUDGING: open
+    JUDGING --> CLOSED: close
+    CLOSED --> JUDGING: reopen
+    CLOSED --> RELEASED: release
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Architecture
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```mermaid
+flowchart LR
+    user["Browser<br/>organizers, judges on phones, teams"]
 
-## Learn More
+    subgraph vercel["Next.js 16 on Vercel"]
+        direction TB
+        proxy["src/proxy.ts<br/>clerkMiddleware()"]
+        app["src/app<br/>routes, Server Components, Server Actions"]
+        server["src/server<br/>authenticate → authorize → validate (Zod)<br/>→ domain → Prisma → DTO"]
+        domain["src/domain<br/>pure rules: rubric, scoring,<br/>normalization, ranking, access"]
+        proxy --> app --> server --> domain
+    end
 
-To learn more about Next.js, take a look at the following resources:
+    clerk["Clerk<br/>sign-in and sessions"]
+    neon[("Neon Postgres<br/>Prisma 7")]
+    gha["GitHub Actions<br/>CI gates (planned)"]
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+    user -->|HTTPS| proxy
+    user -->|hosted sign-in| clerk
+    server -->|session check| clerk
+    server -->|"pooled connection<br/>(@prisma/adapter-neon)"| neon
+    gha -.->|"preview and production deploys (planned)"| vercel
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Dependencies point one way: `src/app` → `src/server` → `src/domain`.
 
-## Deploy on Vercel
+- **`src/domain/`**: pure TypeScript business rules. No imports from Next.js, Prisma, Clerk, or `src/server`, and no `Date.now()` or `Math.random()`: time and seeds are passed in, so every rule can be built test-first and property-tested.
+- **`src/server/`**: the only code that touches the database. Every action and query runs in the same order: authenticate, authorize the event role with `requireEventRole`, validate with Zod, call the domain, read or write with Prisma, return a DTO.
+- **`src/app/`**: routes and UI. Server Components load data through `src/server/queries`; Client Components are used only where interaction needs them.
+- **`src/lib/`**: dependency-free helpers shared by config and app code, such as the security-header builder.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Key decisions:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **One full-stack Next.js app on Vercel**, with no separate API server: one deploy target and a preview per PR.
+2. **Clerk handles identity only.** Roles live per event in our database (`EventMember`), so one person can organize one event and judge another, and authorization can be tested without Clerk.
+3. **Live progress by polling** about every 5 seconds: a few seconds of delay is fine for judging.
+4. **Expected failures are values** (`{ ok: false, error }`); code throws only for programmer errors.
+
+```text
+Fair-n-Square
+├── src/
+│   ├── app/                 # routes and UI (App Router)
+│   ├── server/              # auth, actions, queries, validation, db client
+│   ├── domain/              # pure business rules, with unit and property tests
+│   ├── lib/                 # dependency-free helpers (security headers)
+│   ├── generated/prisma/    # generated Prisma client (gitignored)
+│   └── proxy.ts             # Next.js 16 middleware: clerkMiddleware()
+├── prisma/
+│   ├── schema.prisma
+│   └── migrations/          # includes hand-written CHECK constraints
+├── tests/                   # integration tests and factories (with #71)
+├── docs/                    # requirements, plans, sprints, homework evidence
+├── .claude/                 # Claude Code settings and skills
+├── CLAUDE.md                # project rules for Claude Code
+└── .mcp.json                # MCP servers
+```
+
+---
+
+## Repository Layout
+
+| Path          | Purpose                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| `src/app/`    | Pages, layouts, and Server Actions wiring                                                                   |
+| `src/server/` | `auth.ts` (`requireUser`, `requireEventRole`), `actions/`, `queries/`, `validation/` (Zod parsers), `db.ts` |
+| `src/domain/` | Rubric validation, scoring and ranking, event access, event list                                            |
+| `src/lib/`    | CSP, `frame-ancestors`, and `Referrer-Policy` builder used by `next.config.ts`                              |
+| `prisma/`     | Schema and migrations: Event, Criterion, EventMember, Team, Invite, Conflict, Assignment, Score             |
+| `tests/`      | Postgres integration tests and test-data factories (with #71)                                               |
+| `docs/`       | Product requirements, CLAUDE.md modules, explore notes, plans, sprints, session exports, HW4 and HW5        |
+| `.claude/`    | Permission rules and the project skills                                                                     |
+
+---
+
+## Routes
+
+| Route                                                         | Who                                                | Status                                                                                                                                 |
+| ------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                                                           | Everyone                                           | Done                                                                                                                                   |
+| `/events`                                                     | Events I belong to, in any role                    | Done                                                                                                                                   |
+| `/events/new`                                                 | Any signed-in user: create an event with a rubric  | Done                                                                                                                                   |
+| `/events/[eventId]/manage`                                    | Organizer: event summary and rubric                | Done; invites, assignments, progress, and results planned                                                                              |
+| `/events/[eventId]/judge`, `/events/[eventId]/judge/[teamId]` | Judge: assigned teams and the scoring form         | Planned ([#57](https://github.com/Odiethebest/Fair-n-Square/issues/57))                                                                |
+| `/events/[eventId]/team`                                      | Team: project details and released results         | Planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47), [#60](https://github.com/Odiethebest/Fair-n-Square/issues/60)) |
+| `/join/[token]`                                               | Accept an invite                                   | Planned ([#42](https://github.com/Odiethebest/Fair-n-Square/issues/42))                                                                |
+| `/api/events/[eventId]/progress`                              | Organizer-only JSON for the polling progress board | Planned ([#46](https://github.com/Odiethebest/Fair-n-Square/issues/46))                                                                |
+
+---
+
+## Quickstart
+
+### Prerequisites
+
+- Node.js 20.9 or later (required by Next.js 16) and npm
+- A [Neon](https://neon.com/) Postgres database, with both its pooled and direct connection strings
+- A [Clerk](https://clerk.com/) development instance
+- For integration tests only: any plain Postgres
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/Odiethebest/Fair-n-Square.git
+cd Fair-n-Square
+npm ci
+```
+
+### 2. Configure the environment
+
+```bash
+cp .env.example .env
+```
+
+| Variable                            | Used by                                                             | Where to get it                                           |
+| ----------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------- |
+| `DATABASE_URL`                      | The app at runtime (pooled, through `@prisma/adapter-neon`)         | Neon: the connection string whose host contains `-pooler` |
+| `DATABASE_URL_UNPOOLED`             | The Prisma CLI, for migrations                                      | Neon: the direct connection string                        |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | The browser and the server                                          | Clerk Dashboard → API keys                                |
+| `CLERK_SECRET_KEY`                  | The server only                                                     | Clerk Dashboard → API keys                                |
+| `TEST_DATABASE_URL`                 | `npm run test:integration` only (with #71); export it in your shell | Any plain Postgres used only for tests                    |
+
+Only `NEXT_PUBLIC_*` variables reach the browser, so no secret ever gets that prefix.
+
+### 3. Generate the Prisma client and apply the migrations
+
+```bash
+npm run db:generate          # writes the client to src/generated/prisma (gitignored, no postinstall hook)
+npx prisma migrate deploy    # applies the committed migrations to DATABASE_URL_UNPOOLED
+```
+
+Run `npm run db:generate` again after every pull that changes `prisma/schema.prisma`. To change the schema, create a migration with `npm run db:migrate -- --name <name>`.
+
+### 4. Seed a demo event
+
+`npm run db:seed` is planned ([#40](https://github.com/Odiethebest/Fair-n-Square/issues/40)). Until then, sign in and create an event at `/events/new`.
+
+### 5. Start the dev server
+
+```bash
+npm run dev                  # http://localhost:3000
+```
+
+### 6. Secret scanning before commit
+
+A gitleaks pre-commit hook is planned ([#58](https://github.com/Odiethebest/Fair-n-Square/issues/58)). Its install step will go here.
+
+---
+
+## Testing
+
+| Command                      | What it runs                                                                                                                                                                                                  | Needs               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `npm test`                   | Unit tests in `src/**/*.test.ts`: domain rules with fast-check properties, form validation, security headers                                                                                                  | Nothing             |
+| `npm test -- <path>`         | One test file                                                                                                                                                                                                 | Nothing             |
+| `npx vitest run -t "<name>"` | Tests whose name matches                                                                                                                                                                                      | Nothing             |
+| `npm run test:watch`         | Vitest in watch mode                                                                                                                                                                                          | Nothing             |
+| `npm run test:integration`   | Server actions and queries in `tests/integration/` against a real Postgres. Each run creates and drops its own schema, each test starts from an empty database, and only Clerk identity is stubbed (with #71) | `TEST_DATABASE_URL` |
+| `npm run typecheck`          | `next typegen`, then `tsc --noEmit`                                                                                                                                                                           | Nothing             |
+| `npm run lint`               | ESLint                                                                                                                                                                                                        | Nothing             |
+| `npm run format:check`       | Prettier                                                                                                                                                                                                      | Nothing             |
+
+Business rules in `src/domain` and the authorization rules are built strictly test-first, one acceptance criterion at a time, with `[RED]`, `[GREEN]`, and `[REFACTOR]` commits.
+
+**Coverage scope (planned):** unit and integration tests together, at least 70% overall with CI failing below that ([#63](https://github.com/Odiethebest/Fair-n-Square/issues/63)), aiming for 90% or more in `src/domain`. Also planned: Playwright end-to-end tests, one happy path per role ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61), [#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)), and Stryker mutation testing on `src/domain` with a score of 80% or more ([#66](https://github.com/Odiethebest/Fair-n-Square/issues/66)).
+
+---
+
+## CI/CD and Security
+
+The GitHub Actions pipeline is being built in Sprint 1 and 2. Planned gates on every pull request:
+
+| Gate                                                                       | Issue                                                         |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Format, lint, typecheck, unit tests, and `npm audit`                       | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) |
+| Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) |
+| Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) |
+| Playwright end-to-end tests                                                | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) |
+| AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) |
+| Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) |
+| Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) |
+
+The security rules every feature follows, from [docs/claude/security.md](docs/claude/security.md) (OWASP Top 10):
+
+- **Access control on the server.** Every action and query calls `requireEventRole`. A malformed event ID, a missing event, and a missing role all return the same 404, so event IDs can't be probed. Middleware is never the authorization layer.
+- **Results stay hidden** until an event is `RELEASED`, and judge names are never shown to teams, both enforced on the server.
+- **Untrusted input.** Zod validates everything that crosses a trust boundary; the database is reached only through Prisma; team descriptions and judge comments are never rendered as HTML; the server never fetches URLs that teams or judges supply.
+- **Invite tokens** are random (at least 128 bits), stored only as a hash, expiring, and revocable.
+- **Headers.** A CSP with `frame-ancestors` and a `Referrer-Policy` are set in `next.config.ts`.
+
+---
+
+## Working with Claude Code
+
+This project is built with [Claude Code](https://docs.anthropic.com/en/docs/claude-code). The rules it follows are in [`CLAUDE.md`](CLAUDE.md), which imports its longer sections from [`docs/claude/`](docs/claude/).
+
+| Piece                       | Where                                                                   | What it does                                                                                                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/fix-issue` skill          | [`.claude/skills/fix-issue/`](.claude/skills/fix-issue/)                | Takes one GitHub issue from its acceptance criteria to an open PR: explore, plan, implement one step at a time with tests, check in a browser. Taken from v1 to v2 (tags `skill-v1`, `skill-v2`) |
+| `/clear-review` skill       | [`.claude/skills/clear-review/`](.claude/skills/clear-review/)          | Reads a pull request through GitHub MCP and drafts a C.L.E.A.R. review for separate approval                                                                                                     |
+| Playwright MCP              | [`.mcp.json`](.mcp.json)                                                | Lets Claude open the local app in a browser to check acceptance criteria                                                                                                                         |
+| GitHub MCP                  | [`.mcp.json`](.mcp.json)                                                | Read-only access to PRs and issues for reviews; the token comes from an environment variable                                                                                                     |
+| Permissions                 | [`.claude/settings.json`](.claude/settings.json)                        | Allow, ask, and deny rules: Claude can't read `.env`, force-push, or reset the database                                                                                                          |
+| Hooks                       | Planned ([#51](https://github.com/Odiethebest/Fair-n-Square/issues/51)) | Format files, protect evidence files, and run tests                                                                                                                                              |
+| Security-reviewer sub-agent | Planned ([#54](https://github.com/Odiethebest/Fair-n-Square/issues/54)) | Reviews changes against the security rules                                                                                                                                                       |
+
+Every issue goes Explore → Plan → Implement → Commit, with explore notes in [`docs/explore/`](docs/explore/) and plans in [`docs/plans/`](docs/plans/). Pull requests get a [C.L.E.A.R. review](docs/claude/clear-review.md) and an AI disclosure, and they're merged with a merge commit, never squashed, so the TDD history stays visible.
+
+---
+
+## Project Status
+
+Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odiethebest/Fair-n-Square/milestones):
+
+- **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md).
+- **Sprint 2 (Dec 7–9):** the judging path (invites, assignment, scoring, results) and the deliverables.
+
+Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page, the list of my events, security headers, the full judging data model, and the scoring rules (weighted scores, per-judge normalization, ranking).
+
+The blog post and demo video are coming with [#65](https://github.com/Odiethebest/Fair-n-Square/issues/65).
+
+---
+
+## Documentation
+
+- Product requirements and user stories: [docs/prd.md](docs/prd.md)
+- Index of everything in `docs/`: [docs/](docs/)
+- Domain rules: [docs/claude/domain-rules.md](docs/claude/domain-rules.md)
+- Coding conventions: [docs/claude/coding-conventions.md](docs/claude/coding-conventions.md)
+- Testing strategy: [docs/claude/testing-strategy.md](docs/claude/testing-strategy.md)
+- Security rules: [docs/claude/security.md](docs/claude/security.md)
+- C.L.E.A.R. review: [docs/claude/clear-review.md](docs/claude/clear-review.md)
+- Sprint docs: [docs/sprints/](docs/sprints/)
+- Homework write-ups: [HW4](docs/hw4/submission.md), [HW5 (Ziqi)](docs/hw5/README.md), [HW5 (Yunhong)](docs/hw5/yunhong/README.md)
+
+---
+
+## Team
+
+Project 3 for CS 6983, Fall 2026.
+
+- **Ziqi Yang** ([Odiethebest](https://github.com/Odiethebest)) · [odieyang.com/work](https://odieyang.com/work) · [LinkedIn](https://www.linkedin.com/in/ziqi-y-747530316/)
+- **Yunhong Huang** ([santiaojun](https://github.com/santiaojun))
+
+---
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
