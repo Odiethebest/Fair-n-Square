@@ -329,7 +329,7 @@ The blog post and demo video are coming with [#65](https://github.com/Odiethebes
 
 Project 3 for CS 6983, Fall 2026.
 
-- **Ziqi Yang** ([Odiethebest](https://github.com/Odiethebest)) · [odieyang.com/work](https://odieyang.com/work) · [LinkedIn](https://www.linkedin.com/in/ziqi-y-747530316/)
+- **Ziqi Yang** ([Odiethebest](https://github.com/Odiethebest))
 - **Yunhong Huang** ([santiaojun](https://github.com/santiaojun))
 
 ---
