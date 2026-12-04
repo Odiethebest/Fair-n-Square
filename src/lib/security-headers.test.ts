@@ -163,15 +163,53 @@ describe("securityHeaders Clerk allowances (AC2)", () => {
     );
   });
 
-  it("leaves out Clerk's optional Stripe, Google Maps, Turnstile, and protect origins", () => {
+  it("leaves out Clerk's optional Stripe, Google Maps, and Turnstile origins", () => {
     const sources = [
       ...directivesOf(securityHeaders(PRODUCTION)).values(),
     ].flat();
     expect(
-      sources.filter((source) =>
-        /stripe|googleapis|cloudflare|protect\.clerk\.com/.test(source),
-      ),
+      sources.filter((source) => /stripe|googleapis|cloudflare/.test(source)),
     ).toEqual([]);
+  });
+});
+
+const CLERK_PROTECT_SCRIPT_HOST = "https://cdn.protect.clerk.com";
+
+describe("securityHeaders Clerk Protect script (#82)", () => {
+  it.each([
+    ["production", PRODUCTION],
+    ["dev", DEV],
+  ])(
+    "allows Clerk Protect's script host in script-src in %s",
+    (_label, options) => {
+      expect(
+        directivesOf(securityHeaders(options)).get("script-src"),
+      ).toContain(CLERK_PROTECT_SCRIPT_HOST);
+    },
+  );
+
+  it.each([
+    ["production", PRODUCTION],
+    ["dev", DEV],
+  ])(
+    "allows protect.clerk.com in no directive but script-src in %s",
+    (_label, options) => {
+      const others = [...directivesOf(securityHeaders(options))]
+        .filter(([name]) => name !== "script-src")
+        .flatMap(([, sources]) => sources);
+      expect(
+        others.filter((source) => source.includes("protect.clerk.com")),
+      ).toEqual([]);
+    },
+  );
+
+  it("allows the exact Protect host, never a protect.clerk.com wildcard", () => {
+    const sources = [
+      ...directivesOf(securityHeaders(PRODUCTION)).values(),
+    ].flat();
+    expect(
+      sources.filter((source) => source.includes("protect.clerk.com")),
+    ).toEqual([CLERK_PROTECT_SCRIPT_HOST]);
   });
 });
 
