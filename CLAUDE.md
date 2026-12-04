@@ -86,6 +86,12 @@ Routes:
 - The client is generated to `src/generated/prisma/`. That folder is gitignored and has no postinstall hook, so run `npm run db:generate` after a fresh clone or a schema change, before code that imports the client will typecheck or build. Import it from `@/generated/prisma`, not `@prisma/client`.
 - Prisma can't express `CHECK` constraints. Add one by hand to a migration created with `npm run db:migrate -- --name <name> --create-only`, then apply it with `npm run db:migrate`; Prisma leaves it alone in later migrations. The `EventMember` and `Invite` team rules in `20261203193138_add_judging_models` are written this way.
 
+### Deploys
+
+- `.github/workflows/deploy.yml` is the only way to deploy: a Vercel preview for every PR, and production when `CI` passes on a push to `main`. Vercel's Git deploys are off (`vercel.json`). Never run `vercel deploy` by hand.
+- The build runs in Actions with placeholder database URLs, which must be set but are never used; deployments read the real ones from Vercel at runtime. So no page may query the database at build time: keep every route that reads data dynamic.
+- Previews use the shared Neon `preview` branch, and each preview migrates it first. `npm run db:seed` never runs against production.
+
 ### Architecture decisions
 
 1. Next.js full stack on Vercel with no separate API server: one deploy target and a preview per PR.

@@ -105,13 +105,14 @@ flowchart LR
 
     clerk["Clerk<br/>sign-in and sessions"]
     neon[("Neon Postgres<br/>Prisma 7")]
-    gha["GitHub Actions<br/>CI gates (planned)"]
+    gha["GitHub Actions<br/>deploy.yml; CI gates (planned)"]
 
     user -->|HTTPS| proxy
     user -->|hosted sign-in| clerk
     server -->|session check| clerk
     server -->|"pooled connection<br/>(@prisma/adapter-neon)"| neon
-    gha -.->|"preview and production deploys (planned)"| vercel
+    gha -->|"prebuilt preview and production deploys"| vercel
+    gha -->|prisma migrate deploy| neon
 ```
 
 Dependencies point one way: `src/app` → `src/server` → `src/domain`.
@@ -258,17 +259,35 @@ Business rules in `src/domain` and the authorization rules are built strictly te
 
 ## CI/CD and Security
 
-The GitHub Actions pipeline is being built in Sprint 1 and 2. Planned gates on every pull request:
+The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every pull request:
 
-| Gate                                                                       | Issue                                                         |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Format, lint, typecheck, unit tests, and `npm audit`                       | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) |
-| Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) |
-| Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) |
-| Playwright end-to-end tests                                                | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) |
-| AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) |
-| Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) |
-| Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) |
+| Gate                                                                       | Issue                                                         | Status  |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------- | ------- |
+| Format, lint, typecheck, unit tests, and `npm audit`                       | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Planned |
+| Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Planned |
+| Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Planned |
+| Playwright end-to-end tests                                                | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) | Planned |
+| AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Planned |
+| Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Planned |
+| Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) | Done    |
+
+### Deploys
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds every deploy in GitHub Actions with the Vercel CLI (`vercel pull`, `vercel build`, `vercel deploy --prebuilt`). Vercel's own Git deploys are off ([`vercel.json`](vercel.json)), so nothing else deploys.
+
+- **Previews:** every PR from this repo gets one, and the PR links it as "View deployment". Previews use a shared Neon `preview` branch, and the job runs `prisma migrate deploy` against it first, so a PR with a migration still gets a working preview. If a PR's migration changes after it was applied there, reset the `preview` branch from its parent in Neon.
+- **Production:** when the `CI` workflow passes on a push to `main`, and only if that commit is still the tip of `main`. The job builds, runs `prisma migrate deploy` against the production database, then deploys. A migration must still work with the version already running.
+- **Temporary manual trigger:** until `CI` ([#53](https://github.com/Odiethebest/Fair-n-Square/issues/53)) is on `main`, `gh workflow run deploy.yml --ref main` deploys production without it, after running format, lint, typecheck, and unit tests itself. It will be removed once `CI` lands.
+- **Placeholder URLs at build time:** `prisma generate` and `next build` need `DATABASE_URL_UNPOOLED` and `DATABASE_URL` to be set, but neither connects (every route is dynamic) and the build doesn't inline them. So the build gets placeholders, and deployments read the real values from Vercel at runtime. Only the migrate step sees a real database URL.
+
+Where the settings live (names only; no value is ever in the repo):
+
+| Where                                                 | Names                                                                                                                                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub repository secrets                             | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                                                                                             |
+| GitHub environment `preview`                          | `DATABASE_URL_UNPOOLED`: the Neon `preview` branch's direct URL, for migrations                                                                                                  |
+| GitHub environment `production` (deploys from `main`) | `DATABASE_URL_UNPOOLED`: the production branch's direct URL, for migrations                                                                                                      |
+| Vercel, Preview and Production                        | `DATABASE_URL` (Secret, that environment's pooled URL), `CLERK_SECRET_KEY` (Secret), `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (Config). Both use Clerk's development instance for now |
 
 The security rules every feature follows, from [docs/claude/security.md](docs/claude/security.md) (OWASP Top 10):
 
@@ -305,7 +324,7 @@ Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odie
 - **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md).
 - **Sprint 2 (Dec 7–9):** the judging path (invites, assignment, scoring, results) and the deliverables.
 
-Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page, the list of my events, security headers, the full judging data model, and the scoring rules (weighted scores, per-judge normalization, ranking).
+Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page, the list of my events, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), and Vercel preview and production deploys.
 
 The blog post and demo video are coming with [#65](https://github.com/Odiethebest/Fair-n-Square/issues/65).
 
