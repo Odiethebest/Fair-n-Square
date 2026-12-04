@@ -49,7 +49,7 @@ Fair-n-Square is built for organizers running events with 10 to 60 teams, for ju
 | Organizers | Get a ranking that normalizes each judge's scores, then release it                                     | Scoring rules done; page planned ([#59](https://github.com/Odiethebest/Fair-n-Square/issues/59))                                       |
 | Teams      | Add project details, then see their scores and the judges' comments after release                      | Planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47), [#60](https://github.com/Odiethebest/Fair-n-Square/issues/60)) |
 
-**Live app:** not deployed yet. Production deploys from `main` arrive with [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55), and the URL will be added here.
+**Live app:** <https://fair-n-square-ten.vercel.app>, deployed from `main` (see [Deploys](#deploys)). It uses Clerk's development instance for now.
 
 Out of scope: registration, ticketing, team formation, payments, and video streaming. The full requirements are in [docs/prd.md](docs/prd.md).
 
@@ -285,6 +285,7 @@ The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every
 - **Previews:** every PR from this repo gets one, and the PR links it as "View deployment". Previews use a shared Neon `preview` branch, and the job runs `prisma migrate deploy` against it first, so a PR with a migration still gets a working preview. If a PR's migration changes after it was applied there, reset the `preview` branch from its parent in Neon.
 - **Production:** when the `CI` workflow passes on a push to `main`, and only if that commit is still the tip of `main`. The job builds, runs `prisma migrate deploy` against the production database, then deploys. A migration must still work with the version already running.
 - **Temporary manual trigger:** until `CI` ([#53](https://github.com/Odiethebest/Fair-n-Square/issues/53)) is on `main`, `gh workflow run deploy.yml --ref main` deploys production without it, after running format, lint, typecheck, and unit tests itself. It will be removed once `CI` lands.
+- **A new Vercel project's first deployment is always production,** whatever the flags, and a deleted deployment doesn't count. That is how this workflow's first preview run ([#86](https://github.com/Odiethebest/Fair-n-Square/pull/86)) went to production. If the project is ever recreated, make its first deployment the manual production run from `main`.
 - **Placeholder URLs at build time:** `prisma generate` and `next build` need `DATABASE_URL_UNPOOLED` and `DATABASE_URL` to be set, but neither connects (every route is dynamic) and the build doesn't inline them. So the build gets placeholders, and deployments read the real values from Vercel at runtime. Only the migrate step sees a real database URL.
 
 Where the settings live (names only; no value is ever in the repo):
