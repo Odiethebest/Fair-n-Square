@@ -130,7 +130,7 @@ Routes:
 - Use Explore → Plan → Implement → Commit for every issue. Read the relevant code first without editing. Plan in plan mode; plans are saved to `docs/plans/`. Implement one plan step at a time and commit each step.
 - Acceptance criteria live in the GitHub issue as Given/When/Then. Reference the issue in commits and PRs.
 - One task per session. State lives in issues, plans, and commits, so `/clear` between tasks is safe.
-- Explore notes go in `docs/explore/<issue>-<slug>.md`, plans in `docs/plans/`, and session exports in `docs/hw4/sessions/` (HW4) or `docs/hw5/sessions/` (HW5). Session exports are evidence: never edit or reformat them.
+- Explore notes go in `docs/explore/<issue>-<slug>.md`, plans in `docs/plans/`, and session exports in `docs/hw4/sessions/` (HW4), `docs/hw5/sessions/` (HW5), or `docs/sessions/` (Project 3 work, named `<date>-<person>-<slug>.md`). Session exports are evidence: never edit or reformat them. `docs/README.md` indexes every folder; add new folders there.
 
 ## HW5: custom skill and MCP
 
