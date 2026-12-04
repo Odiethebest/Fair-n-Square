@@ -154,7 +154,7 @@ export function CreateEventForm() {
   }
 
   function addRow() {
-    setRows((current) => addBlankRow(current));
+    setRows((current) => addBlankRow(current, submittedKeys));
   }
 
   function removeRow(key: number) {
