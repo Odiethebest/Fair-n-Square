@@ -3,10 +3,14 @@
  * DEMO_EVENT_ID, and so every row under it, then creates it again, all in one
  * transaction. No other event is read or written.
  *
- * Node runs this file directly, so its only project import is the generated
- * client, by relative path: no `@/` alias and no other `.mts` file.
+ * Node runs this file directly (`prisma db seed` runs `node prisma/seed.mts`),
+ * so its only project import is the generated client, by relative path: no
+ * `@/` alias and no other `.mts` file. The tests import seedDemoEvent; the
+ * CLI at the bottom runs only when Node starts this file.
  */
-import type { PrismaClient } from "../src/generated/prisma/index.js";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { z } from "zod";
+import { PrismaClient } from "../src/generated/prisma/index.js";
 
 /** Fixed, so a second run finds and resets the demo. Must pass `z.cuid()`. */
 export const DEMO_EVENT_ID = "cdemo0fair0n0square0event";
@@ -339,4 +343,62 @@ function lookup(ids: ReadonlyMap<string, string>, key: string): string {
     throw new Error(`seed: no row for "${key}"`);
   }
   return id;
+}
+
+// CLI: `npm run db:seed`.
+
+/**
+ * A real Clerk user ID. The made-up `user_demo_…` IDs and `.env.example`'s
+ * `user_replace_me` contain more underscores, so neither can pass.
+ */
+const CLERK_USER_ID = /^user_[A-Za-z0-9]+$/;
+
+const seedEnvSchema = z.object({
+  DATABASE_URL_UNPOOLED: z.string().min(1),
+  SEED_USER_ID: z.string().regex(CLERK_USER_ID),
+});
+
+async function main(): Promise<void> {
+  // Variables already set in the environment win over .env, as with Prisma.
+  await import("dotenv/config");
+
+  const env = seedEnvSchema.safeParse(process.env);
+  if (!env.success) {
+    // Name the variables only: one is a database URL with a password.
+    const names = [
+      ...new Set(env.error.issues.map((issue) => String(issue.path[0]))),
+    ];
+    console.error(
+      `db:seed: ${names.join(" and ")} is missing or invalid. Set it in .env ` +
+        "(see .env.example). SEED_USER_ID is your own Clerk user ID, from " +
+        "Clerk Dashboard > Users.",
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const db = new PrismaClient({
+    adapter: new PrismaPg({
+      connectionString: env.data.DATABASE_URL_UNPOOLED,
+    }),
+  });
+  try {
+    const summary = await seedDemoEvent(db, {
+      userId: env.data.SEED_USER_ID,
+      now: new Date(),
+    });
+    console.log(
+      `Seeded "${EVENT.name}": ${summary.teams} teams, ${summary.judges} ` +
+        `judges, ${summary.assignments} assignments ` +
+        `(${summary.submitted} submitted).\n` +
+        `Signed in as SEED_USER_ID, open /events/${summary.eventId}/manage`,
+    );
+  } finally {
+    await db.$disconnect();
+  }
+}
+
+// True only when Node starts this file, not when a test imports it.
+if (import.meta.main) {
+  await main();
 }
