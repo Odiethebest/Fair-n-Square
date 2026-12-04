@@ -209,6 +209,7 @@ cp .env.example .env
 | `DATABASE_URL_UNPOOLED`             | The Prisma CLI, for migrations                                      | Neon: the direct connection string                        |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | The browser and the server                                          | Clerk Dashboard → API keys                                |
 | `CLERK_SECRET_KEY`                  | The server only                                                     | Clerk Dashboard → API keys                                |
+| `SEED_USER_ID`                      | `npm run db:seed` only                                              | Clerk Dashboard → Users: your own user ID (`user_…`)      |
 | `TEST_DATABASE_URL`                 | `npm run test:integration` only (with #71); export it in your shell | Any plain Postgres used only for tests                    |
 
 Only `NEXT_PUBLIC_*` variables reach the browser, so no secret ever gets that prefix.
@@ -224,7 +225,13 @@ Run `npm run db:generate` again after every pull that changes `prisma/schema.pri
 
 ### 4. Seed a demo event
 
-`npm run db:seed` is planned ([#40](https://github.com/Odiethebest/Fair-n-Square/issues/40)). Until then, sign in and create an event at `/events/new`.
+Put your own Clerk user ID in `SEED_USER_ID` (Clerk Dashboard → Users), then:
+
+```bash
+npm run db:seed              # rebuilds the demo event; touches no other event
+```
+
+The seed (`prisma/seed.mts`) creates "Fair-n-Square Demo Day" in `JUDGING`: a four-criterion rubric, 6 teams, 4 judges, and 3 judges per team. Some scores are submitted and some aren't, one judge gave the same score to every team they scored (flat), one score is an outlier, and two judge–team pairs are conflicts. Your user is the organizer, one of the judges, and the member of one team, so one account can check every role's pages. Everyone else is a made-up `user_demo_…` ID. Running it again deletes the demo event, with any changes you made inside it, and creates it fresh.
 
 ### 5. Start the dev server
 

@@ -19,6 +19,7 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 - `npx vitest run -t "test name"` — tests matching a name
 - `npm run db:generate` — generate the Prisma client into `src/generated/prisma`
 - `npm run db:migrate -- --name <name>` — create a Prisma migration
+- `npm run db:seed` — rebuild the demo event (`prisma/seed.mts`): deletes the event with the fixed demo ID and creates it again, and touches no other event. Needs `SEED_USER_ID` (your own Clerk user ID) in `.env`; that user gets the organizer, judge, and team roles
 
 Copy `.env.example` to `.env` and fill it in before running the app or Prisma commands.
 
@@ -34,7 +35,6 @@ Planned (not set up yet; do not run):
 - `npm run test:coverage` — unit + integration with coverage; CI fails below 70%
 - `npm run test:e2e` — Playwright
 - `npm run test:mutation` — Stryker on `src/domain`
-- `npm run db:seed` — load the demo event
 
 Before calling a task done, run `npm run typecheck`, `npm run lint`, and the tests that cover the change.
 
