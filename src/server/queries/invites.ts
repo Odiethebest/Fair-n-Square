@@ -1,4 +1,7 @@
-import type { InviteState } from "@/domain/invites";
+import { notFound } from "next/navigation";
+import { inviteState, type InviteState } from "@/domain/invites";
+import { requireEventRole } from "@/server/auth";
+import { db } from "@/server/db";
 
 /** The newest link for one target (the judges, or one team). Never the token or its hash. */
 export type InviteLinkStatusDto = {
@@ -16,9 +19,70 @@ export type InvitesPageDto = {
   teams: { id: string; name: string; link: InviteLinkStatusDto | null }[];
 };
 
-// RED stub (#42): replaced in the GREEN commit.
+/** Newest first; the ID breaks a tie so the order is always the same. */
+const NEWEST_FIRST = [{ createdAt: "desc" as const }, { id: "desc" as const }];
+
+/** Only what the page shows. tokenHash is never selected. */
+const LINK_FIELDS = { id: true, expiresAt: true, revokedAt: true } as const;
+
+/**
+ * The organizer's invites page: the event's judge link and its teams, each
+ * with the state of its newest link.
+ */
 export async function getInvitesPage(
-  _eventId: unknown,
+  eventId: unknown,
 ): Promise<InvitesPageDto> {
-  return { id: "", name: "", judgeLink: null, teams: [] };
+  const access = await requireEventRole(eventId, ["ORGANIZER"]);
+
+  const event = await db.event.findUnique({
+    where: { id: access.eventId },
+    select: {
+      id: true,
+      name: true,
+      invites: {
+        where: { role: "JUDGE" },
+        orderBy: NEWEST_FIRST,
+        take: 1,
+        select: LINK_FIELDS,
+      },
+      teams: {
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          name: true,
+          invites: { orderBy: NEWEST_FIRST, take: 1, select: LINK_FIELDS },
+        },
+      },
+    },
+  });
+  if (!event) {
+    // Deleted between the role check and this read.
+    notFound();
+  }
+
+  const now = new Date();
+  return {
+    id: event.id,
+    name: event.name,
+    judgeLink: toLinkStatus(event.invites[0], now),
+    teams: event.teams.map((team) => ({
+      id: team.id,
+      name: team.name,
+      link: toLinkStatus(team.invites[0], now),
+    })),
+  };
+}
+
+function toLinkStatus(
+  invite: { id: string; expiresAt: Date; revokedAt: Date | null } | undefined,
+  now: Date,
+): InviteLinkStatusDto | null {
+  if (invite === undefined) {
+    return null;
+  }
+  return {
+    inviteId: invite.id,
+    state: inviteState(invite, now),
+    expiresAt: invite.expiresAt,
+  };
 }
