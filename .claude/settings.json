@@ -31,7 +31,6 @@
       "Bash(npm install *)",
       "Bash(npm run db:migrate)",
       "Bash(npm run db:migrate *)",
-      "Bash(git commit *)",
       "Bash(git push *)"
     ],
     "deny": [
