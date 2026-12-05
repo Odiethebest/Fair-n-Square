@@ -15,15 +15,32 @@ export type StatusError = { code: StatusErrorCode; path: (string | number)[] };
 export type TransitionResult =
   { ok: true; value: EventStatus } | { ok: false; errors: StatusError[] };
 
-/** Stub for the RED step: the real rule comes in GREEN. */
+/**
+ * The allowed moves from each status: DRAFT → JUDGING → CLOSED → RELEASED,
+ * plus CLOSED → JUDGING to reopen. RELEASED is final.
+ */
+const NEXT_STATUSES: Record<EventStatus, readonly EventStatus[]> = {
+  DRAFT: ["JUDGING"],
+  JUDGING: ["CLOSED"],
+  CLOSED: ["JUDGING", "RELEASED"],
+  RELEASED: [],
+};
+
+/** Checks one status change. Every move not in the table is rejected. */
 export function transitionStatus(
-  _from: EventStatus,
-  _to: EventStatus,
+  from: EventStatus,
+  to: EventStatus,
 ): TransitionResult {
-  return { ok: false, errors: [] };
+  if (NEXT_STATUSES[from].includes(to)) {
+    return { ok: true, value: to };
+  }
+  return {
+    ok: false,
+    errors: [{ code: "transition_not_allowed", path: ["status"] }],
+  };
 }
 
-/** Stub for the RED step: the real rule comes in GREEN. */
-export function nextStatuses(_from: EventStatus): EventStatus[] {
-  return [];
+/** The statuses an event can move to from `from`, in lifecycle order. */
+export function nextStatuses(from: EventStatus): EventStatus[] {
+  return [...NEXT_STATUSES[from]];
 }
