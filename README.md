@@ -41,6 +41,7 @@ Fair-n-Square is built for organizers running events with 10 to 60 teams, for ju
 | For        | Fair-n-Square lets them                                                                                | Status                                                                                                                                 |
 | ---------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Organizers | Create an event with a weighted rubric (weights sum to 100) and an integer score scale                 | Done                                                                                                                                   |
+| Organizers | Open judging, close it, reopen it, and release the results; the rubric locks once judging opens        | Done                                                                                                                                   |
 | Organizers | Add teams and share invite links for judges and teams                                                  | Planned ([#42](https://github.com/Odiethebest/Fair-n-Square/issues/42))                                                                |
 | Judges     | Declare conflicts of interest, so they're never assigned a team they shouldn't score                   | Planned ([#45](https://github.com/Odiethebest/Fair-n-Square/issues/45))                                                                |
 | Organizers | Assign judges automatically: exactly _k_ judges per team, never a conflicted judge, load spread evenly | Planned ([#43](https://github.com/Odiethebest/Fair-n-Square/issues/43))                                                                |
@@ -172,7 +173,7 @@ Fair-n-Square
 | `/`                                                           | Everyone                                           | Done                                                                                                                                   |
 | `/events`                                                     | Events I belong to, in any role                    | Done                                                                                                                                   |
 | `/events/new`                                                 | Any signed-in user: create an event with a rubric  | Done                                                                                                                                   |
-| `/events/[eventId]/manage`                                    | Organizer: event summary and rubric                | Done; invites, assignments, progress, and results planned                                                                              |
+| `/events/[eventId]/manage`                                    | Organizer: summary, rubric, and status changes     | Done; invites, assignments, progress, and results planned                                                                              |
 | `/events/[eventId]/judge`, `/events/[eventId]/judge/[teamId]` | Judge: assigned teams and the scoring form         | Planned ([#57](https://github.com/Odiethebest/Fair-n-Square/issues/57))                                                                |
 | `/events/[eventId]/team`                                      | Team: project details and released results         | Planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47), [#60](https://github.com/Odiethebest/Fair-n-Square/issues/60)) |
 | `/join/[token]`                                               | Accept an invite                                   | Planned ([#42](https://github.com/Odiethebest/Fair-n-Square/issues/42))                                                                |
@@ -344,7 +345,7 @@ Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odie
 - **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md).
 - **Sprint 2 (Dec 7–9):** the judging path (invites, assignment, scoring, results) and the deliverables.
 
-Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page, the list of my events, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), Vercel preview and production deploys, and an AI review of every PR.
+Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), Vercel preview and production deploys, and an AI review of every PR.
 
 The blog post and demo video are coming with [#65](https://github.com/Odiethebest/Fair-n-Square/issues/65).
 
