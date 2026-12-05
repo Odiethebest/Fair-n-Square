@@ -15,6 +15,7 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 - `npm test` — unit tests (fast, no database); `npm test -- <path>` runs one file
 - `npm run test:integration` — server-layer tests in `tests/integration/` against the plain Postgres at `TEST_DATABASE_URL`, in a schema the run creates and drops; each test starts from an empty database. Fails if the variable is unset. `npm run test:integration -- <path>` runs one file
 - `npm run test:watch` — Vitest watch mode
+- `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`, temp git repos, no database)
 - `npx vitest run src/path/to/file.test.ts` — one test file
 - `npx vitest run -t "test name"` — tests matching a name
 - `npm run db:generate` — generate the Prisma client into `src/generated/prisma`
@@ -138,6 +139,15 @@ Routes:
 - One task per session. State lives in issues, plans, and commits, so `/clear` between tasks is safe.
 - Explore notes go in `docs/explore/<issue>-<slug>.md`, plans in `docs/plans/`, and session exports in `docs/hw4/sessions/` (HW4), `docs/hw5/sessions/` (HW5), or `docs/sessions/` (Project 3 work, named `<date>-<person>-<slug>.md`). Session exports are evidence: never edit or reformat them. `docs/README.md` indexes every folder; add new folders there.
 
+## Hooks
+
+`.claude/settings.json` runs three hooks from `.claude/hooks/` in every permission mode, including auto mode. They're workflow guardrails, not a security boundary. Details, limits, and manual checks are in `.claude/hooks/README.md`.
+
+- **PreToolUse `protect-evidence.mjs`** (Write, Edit, NotebookEdit): blocks edits and overwrites of files git already tracks (committed or staged) under `prisma/migrations/`, `docs/plans/`, `docs/hw5/sessions/`, `docs/hw4/sessions/`, and `docs/sessions/`. New and untracked files stay writable, so a `--create-only` migration, a draft plan, and `docs/plans/README.md` can be edited. This is "tracked by git", not #51's literal "exists on disk".
+- **PostToolUse `format-file.mjs`** (Write, Edit): runs the project's Prettier on the file, except anywhere under those folders.
+- **Stop `stop-tests.mjs`**: when `src/` has uncommitted changes, runs `npm test` and, if it fails, tells Claude to fix it before stopping; it skips when `stop_hook_active` is set.
+- **Bash isn't checked:** `sed -i`, redirects, `cp`, or `mv` can still change a protected file, so never use them on evidence or migrations.
+
 ## HW5: custom skill and MCP
 
 Ziqi and Yunhong each do HW5 separately in this repo, and each person's work is graded on its own. The graded evidence includes each skill's v1 → v2 history, so how a run went matters as much as its result.
@@ -154,7 +164,7 @@ Ziqi and Yunhong each do HW5 separately in this repo, and each person's work is 
 
 Append a dated, one-line rule whenever Claude repeats a mistake or a retro produces a new rule.
 
-- 2026-11-19: Format a new test file with `npx prettier --write <file>` before the RED review, so GREEN never has to touch the test.
+- 2026-11-19: Format a new test file with `npx prettier --write <file>` before the RED review, so GREEN never has to touch the test. (Since #51 the PostToolUse hook does this for files Claude writes with Write or Edit; run it by hand for files made another way.)
 - 2026-11-19: docs/hw4/sessions/ and docs/plans/ are evidence: never edit or reformat them, and run `/export` before `/compact`.
 - 2026-11-19: settings.json `ask` rules don't override the permission mode; in auto mode a commit can go through without a prompt, so check the mode before letting Claude commit.
 - 2026-11-19: Setup or chore work still gets an issue first, so every commit and branch can reference one.
