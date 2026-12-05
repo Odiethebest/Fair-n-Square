@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import {
+  decideJoin,
   inviteState,
   type InviteState,
   type JoinDecision,
 } from "@/domain/invites";
-import { requireEventRole } from "@/server/auth";
+import { requireEventRole, requireUser } from "@/server/auth";
 import { db } from "@/server/db";
+import { findJoinableInvite, membershipsInEvent } from "@/server/invite-lookup";
 
 /** The newest link for one target (the judges, or one team). Never the token or its hash. */
 export type InviteLinkStatusDto = {
@@ -107,15 +109,32 @@ export type InvitePreviewDto =
       decision: JoinDecision;
     };
 
-// RED stub (#42): replaced in the GREEN commit.
+/**
+ * The join page's view of a token. Reads only: joining is acceptInvite's
+ * job. A signed-out page request is redirected to sign-in, which returns
+ * here afterwards.
+ *
+ * The third authorization exception (docs/claude/security.md): it calls
+ * requireUser(), not requireEventRole, because the user isn't a member yet.
+ * The token selects the one invite it reads, and it shows only that
+ * invite's event name, role, and team name.
+ */
 export async function getInvitePreview(
-  _token: unknown,
+  token: unknown,
 ): Promise<InvitePreviewDto> {
+  const { userId } = await requireUser();
+
+  const invite = await findJoinableInvite(token, new Date());
+  if (!invite) {
+    return { ok: false, error: "invite_invalid" };
+  }
+
+  const memberships = await membershipsInEvent(userId, invite.eventId);
   return {
     ok: true,
-    eventName: "",
-    role: "JUDGE",
-    teamName: null,
-    decision: { ok: false, errors: [] },
+    eventName: invite.eventName,
+    role: invite.grant.role,
+    teamName: invite.teamName,
+    decision: decideJoin(memberships, invite.grant),
   };
 }

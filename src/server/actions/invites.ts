@@ -1,12 +1,15 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import {
+  decideJoin,
   inviteExpiresAt,
   validateTeamName,
   type JoinInvite,
 } from "@/domain/invites";
-import { requireEventRole } from "@/server/auth";
+import { requireEventRole, requireUser } from "@/server/auth";
 import { db } from "@/server/db";
+import { findJoinableInvite, membershipsInEvent } from "@/server/invite-lookup";
 import { generateInviteToken } from "@/server/invite-token";
 import { isUniqueViolation } from "@/server/prisma-errors";
 import {
@@ -181,10 +184,52 @@ export async function revokeInvite(
   return { errors: [], revoked: true };
 }
 
-// RED stub (#42): replaced in the GREEN commit.
+/**
+ * Joins the signed-in user to the invite's event with the invite's role (and
+ * team), then redirects to /events. Joining again with a role the user
+ * holds writes nothing and redirects the same way. A refused overlap comes
+ * back as its code; every unusable token is invite_invalid.
+ *
+ * The third authorization exception (docs/claude/security.md): it calls
+ * requireUser(), not requireEventRole, because the user isn't a member yet.
+ * The token's hash selects the one invite it acts on, and it writes only a
+ * membership in that invite's event, with that invite's role and team.
+ */
 export async function acceptInvite(
   _prevState: AcceptInviteState,
-  _formData: FormData,
+  formData: FormData,
 ): Promise<AcceptInviteState> {
-  return { errors: [] };
+  const { userId } = await requireUser();
+
+  const invite = await findJoinableInvite(formData.get("token"), new Date());
+  if (!invite) {
+    return { errors: [{ code: "invite_invalid", path: [] }] };
+  }
+
+  const memberships = await membershipsInEvent(userId, invite.eventId);
+  const decision = decideJoin(memberships, invite.grant);
+  if (!decision.ok) {
+    return { errors: decision.errors };
+  }
+
+  if (decision.value === "join") {
+    try {
+      await db.eventMember.create({
+        data: {
+          eventId: invite.eventId,
+          userId,
+          role: invite.grant.role,
+          teamId: invite.grant.role === "TEAM" ? invite.grant.teamId : null,
+        },
+        select: { id: true },
+      });
+    } catch (error) {
+      // A double click: the first request already added this membership.
+      if (!isUniqueViolation(error)) {
+        throw error;
+      }
+    }
+  }
+
+  redirect("/events");
 }
