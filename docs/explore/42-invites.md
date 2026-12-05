@@ -88,3 +88,28 @@ Answered by the user in plan mode on 2026-12-05. The plan is [`atomic-soaring-gi
 3. **Join confirmation.** Join on a button press, or as soon as the page opens? **On a button press:** the page only reads, and a Server Action writes.
 4. **The judge-and-team race** (see Risks). **Accepted** and documented in the PR, not guarded with a serializable transaction.
 5. **Team names.** Not asked; the plan's default follows criteria names: trimmed, required, at most 60 characters, duplicates compared ignoring case. Renaming and deleting teams stay out of scope (#47 asks who may rename).
+
+## Results (2026-12-05, after steps 1–9)
+
+All nine plan steps landed on `feat/42-invites`, one commit per step (RED and GREEN separate for steps 1, 2, 3, 5, and 6). After the step 5 RED, Ziqi asked Claude to make the remaining decisions itself without review stops; the choices it made are listed below and in the commit bodies.
+
+| Check                                                                      | Result                                                                       |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `npm run typecheck`, `lint`, `format:check`                                | Pass                                                                         |
+| `npm test`                                                                 | 12 files, 257 tests pass                                                     |
+| `npm run test:integration`                                                 | 10 files, 136 tests pass (36 in `invites.test.ts`, 29 in `join.test.ts`)     |
+| `npm run build` with placeholder DB URLs and a dummy Clerk publishable key | Compiles; `/events/[eventId]/manage/invites` and `/join/[token]` are dynamic |
+
+Decisions made during implementation:
+
+- A link is `/join/<token>`; the page shows it as an absolute URL built in the browser.
+- `invite_not_found` has path `[]`. A missing name field returns `invalid_request` without `entered`, as `createEvent` does.
+- Replacing a link revokes only the target's active link; an expired one keeps its expired state.
+- A bad token is logged as `{ msg: "invite_rejected", reason }`, with reason `malformed`, `unknown`, `expired`, `revoked`, or `unsupported_role`. `unsupported_role` covers an `ORGANIZER` invite, which the app never creates; joining never grants that role (tested by inserting one directly).
+- Expiry times on the invites page are formatted in UTC and labeled so, because the page renders on the server.
+- Replace and Revoke ask for confirmation. The join page is `noindex`.
+
+Not verified yet, because the worktree has no `.env` for Clerk:
+
+- The Clerk round trip for a signed-out visitor (`redirect_url` back to `/join/<token>`), the invites page in a browser, and the join page at 375 px. The plan's Verification lists the manual steps.
+- Not covered by automated tests: the P2002 paths (a team name added twice at once, a double click on Join) and the judge-and-team race (accepted).
