@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { STATUS_LABELS } from "@/app/events/event-labels";
 import { StatusActions } from "@/app/events/[eventId]/manage/status-actions";
 import { isRubricEditable, nextStatuses } from "@/domain/event-status";
@@ -34,6 +35,13 @@ export default async function ManageEventPage({
           </dd>
         </div>
       </dl>
+
+      <Link
+        href={`/events/${event.id}/manage/invites`}
+        className="mt-6 inline-block rounded-md border border-zinc-300 px-4 py-2 text-base font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+      >
+        Teams and invites
+      </Link>
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Judging</h2>
