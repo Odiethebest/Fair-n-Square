@@ -45,7 +45,10 @@ export function nextStatuses(from: EventStatus): EventStatus[] {
   return [...NEXT_STATUSES[from]];
 }
 
-/** Stub for the RED step: the real rule comes in GREEN. */
-export function isRubricEditable(_status: EventStatus): boolean {
-  return false;
+/**
+ * The rubric (the criteria and their weights) can change only in DRAFT, so
+ * every judge scores the same rubric. Any rubric write must check this.
+ */
+export function isRubricEditable(status: EventStatus): boolean {
+  return status === "DRAFT";
 }
