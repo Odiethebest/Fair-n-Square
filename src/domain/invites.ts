@@ -99,10 +99,30 @@ export type TeamNameError = {
 export type TeamNameResult =
   { ok: true; value: string } | { ok: false; errors: TeamNameError[] };
 
-// RED stub (#42): replaced in the GREEN commit.
+/**
+ * Checks a new team's name against the event's existing team names, the way
+ * src/domain/rubric.ts checks criterion names: trimmed, required, at most
+ * MAX_TEAM_NAME_LENGTH characters, and unique ignoring case. Reports the
+ * first rule that fails.
+ */
 export function validateTeamName(
-  _name: string,
-  _existingNames: readonly string[],
+  name: string,
+  existingNames: readonly string[],
 ): TeamNameResult {
-  return { ok: false, errors: [] };
+  const trimmed = name.trim();
+  if (trimmed.length === 0) {
+    return rejectTeamName("team_name_required");
+  }
+  if (trimmed.length > MAX_TEAM_NAME_LENGTH) {
+    return rejectTeamName("team_name_too_long");
+  }
+  const key = trimmed.toLowerCase();
+  if (existingNames.some((existing) => existing.toLowerCase() === key)) {
+    return rejectTeamName("team_name_duplicate");
+  }
+  return { ok: true, value: trimmed };
+}
+
+function rejectTeamName(code: TeamNameErrorCode): TeamNameResult {
+  return { ok: false, errors: [{ code, path: ["name"] }] };
 }
