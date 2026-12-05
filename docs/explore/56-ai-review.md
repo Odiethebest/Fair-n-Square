@@ -66,9 +66,25 @@ The repo has one workflow, `deploy.yml`. Nothing reviews PRs automatically, and 
 
 - **Quota.** Every push to a PR starts a review on Ziqi's Claude subscription, including "merge main into the branch" pushes. The concurrency group drops reviews that a newer push replaces, and a 20-minute timeout bounds a run that hangs.
 - **`pull-requests: write` is broader than "comments".** GitHub has no narrower scope. The same scope can also edit a PR's title or body. Only the `post` job has it, that job runs only `gh pr review`, and it doesn't check out the repo.
-- **What Claude can read.** In `default` mode the read tools work inside the checkout. The token values sit in the environment of Claude's process. No allowed command prints the environment, and GitHub drops a job output that contains a secret, so a leaked value would make the `post` job fail rather than post it.
-- **Prompt injection.** PR text, issue text, and code comments are written by the two collaborators. Only people with write access can start a run, and fork PRs are skipped. The prompt still tells Claude to treat all of it as data.
+- **What Claude can read.** In `default` mode the read tools work inside the checkout. The token values sit in the environment of Claude's process. ~~No allowed command prints the environment~~ (wrong: see "After the first runs" below), and GitHub drops a job output that contains a secret, so a leaked value would make the `post` job fail rather than post it.
+- **Prompt injection.** PR text, ~~issue text,~~ and code comments are written by the two collaborators (anyone can open an issue on a public repo: see "After the first runs" below). Only people with write access can start a run, and fork PRs are skipped. The prompt still tells Claude to treat all of it as data.
 - **The PR can change its own review.** For a `pull_request` event, the workflow file and the `docs/claude/` rules come from the PR, so a PR could weaken its own review. `CLAUDE.md` and `.claude/` come from `main`. With two collaborators and a human reviewer on every PR, this is acceptable.
 - **Hooks in CI.** `.claude/settings.json` from `main` loads in the action's session. Claude can't edit files, so the format and evidence hooks never fire, and the Stop hook finds no changes under `src/` and does nothing.
 - **Untested assumptions.** The docs don't say whether agent mode works with a token that has no write permission at all, and they don't say whether a `GITHUB_TOKEN` can post a COMMENT review while approvals by Actions are off. The first run tests both. If either fails, the fallbacks are `pull-requests: write` on `review`, or `gh pr comment` in place of `gh pr review --comment`.
 - **Stale worktrees** from earlier sessions are still registered: `/private/tmp/fair-n-square-issue-39` and `/private/tmp/fair-n-square-issue-50`. Both of their PRs have merged. They're outside this issue, so they were left alone.
+
+## After the first runs (2026-12-04, PR #87)
+
+- **Run 47471893283 (89e1327):** both jobs passed, and one COMMENT review came from `github-actions`. The review said it had read only the first part of the diff: `gh pr diff` output of about 30K characters was cut off. Commit 110f873 changed three things. The checkout fetches depth 2. `Bash(git diff:*)` is allowed. The prompt says to read each file's diff with `git diff HEAD^1 HEAD -- <path>`, and to put every word that starts with `@` in backticks (the review's own nit).
+- **Run 47473195064 (110f873):** both jobs passed, and a second review was posted, one per run. That review found that the risk bullet "No allowed command prints the environment" is wrong:
+  - `grep . /proc/self/environ` prints the environment of Claude's process, including `CLAUDE_CODE_OAUTH_TOKEN`.
+  - `git diff --no-index` can read any file.
+  - Checked locally: `gh --jq '$ENV.NAME'` prints an environment variable, so `gh pr view` can too.
+
+  A prompt injection could get Claude to put the token, encoded, into the public review. GitHub masks only the exact value.
+
+- **Decision (Ziqi): document the risk; leave the workflow as it is.** Only people with write access can start a run. They can already read every secret by editing the workflow in their own PR (a `pull_request` run uses the PR's workflow file), so write access is the real boundary. The risk that remains is text written by someone outside the team, such as an issue that a PR links: the repo is public, so anyone can open an issue. The README's AI review section says so. Hardening is still possible later:
+  - `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` (subprocess env scrub, plus bubblewrap PID isolation);
+  - a deny rule for `Read(//proc/**)`;
+  - removing `grep` and `ls`;
+  - allowing only `git diff HEAD^1 HEAD -- ` as a prefix.

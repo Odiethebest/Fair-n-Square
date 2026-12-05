@@ -287,6 +287,7 @@ The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every
 - **Advice, not a gate.** The review follows [docs/claude/clear-review.md](docs/claude/clear-review.md) and the security rules, and ends with what it checked and what it didn't (it runs no tests or builds). Findings never fail the job; it fails only when no review comes back. It isn't the partner's independent review or a sign-off, so it shouldn't become a required check.
 - **Cost.** Each run uses the Claude subscription behind `CLAUDE_CODE_OAUTH_TOKEN` (made with `claude setup-token`). A newer push cancels a review that's still running.
 - **Pinned.** The action is pinned to the commit of `v1.0.295`. Update it in a reviewed PR.
+- **Known risk: the OAuth token is readable in the review job.** Claude's allowed commands can print the environment of its own process, which holds `CLAUDE_CODE_OAUTH_TOKEN`: `grep` on `/proc/self/environ`, `git diff --no-index`, or `gh --jq '$ENV'`. Only people with write access can start a run, and they can already read the repo's secrets by changing the workflow in their own PR, so write access is the real boundary. What's left is text from outside the team, such as an issue a PR links (anyone can open one on a public repo). A prompt injection there could get Claude to post the token, encoded, in the public review; GitHub masks only the exact value. If a review ever shows something like that, replace the secret with a new token. Options for hardening it later are in the [explore note](docs/explore/56-ai-review.md).
 
 ### Deploys
 
