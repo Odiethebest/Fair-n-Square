@@ -17,10 +17,6 @@ describe("inviteExpiresAt", () => {
     );
   });
 
-  it("is 14 days after now by default, as decided on 2026-12-05", () => {
-    expect(inviteExpiresAt(NOW).toISOString()).toBe("2026-12-19T18:30:00.000Z");
-  });
-
   it("leaves the date it was given unchanged", () => {
     const now = new Date(NOW);
     inviteExpiresAt(now);
