@@ -43,10 +43,46 @@ export type JoinDecision =
   | { ok: true; value: "join" | "already_member" }
   | { ok: false; errors: JoinError[] };
 
-// RED stub (#42): replaced in the GREEN commit.
+const JOIN: JoinDecision = { ok: true, value: "join" };
+
+/**
+ * Whether a user with these memberships in the invite's event may join with
+ * it (decided on 2026-12-05). Holding the invite's role already is
+ * "already_member", whatever else the user holds, so joining again does
+ * nothing. Otherwise a team member can't become a judge, and a judge or a
+ * member of another team can't join a team; every reason that applies is
+ * reported. Organizing never blocks.
+ */
 export function decideJoin(
-  _memberships: readonly JoinMembership[],
-  _invite: JoinInvite,
+  memberships: readonly JoinMembership[],
+  invite: JoinInvite,
 ): JoinDecision {
-  return { ok: false, errors: [] };
+  const isJudge = memberships.some((m) => m.role === "JUDGE");
+  const isOnATeam = memberships.some((m) => m.role === "TEAM");
+
+  if (invite.role === "JUDGE") {
+    if (isJudge) {
+      return { ok: true, value: "already_member" };
+    }
+    return isOnATeam ? refuse(["team_member_cannot_judge"]) : JOIN;
+  }
+
+  const isOnInviteTeam = memberships.some(
+    (m) => m.role === "TEAM" && m.teamId === invite.teamId,
+  );
+  if (isOnInviteTeam) {
+    return { ok: true, value: "already_member" };
+  }
+  const codes: JoinErrorCode[] = [];
+  if (isOnATeam) {
+    codes.push("already_on_another_team");
+  }
+  if (isJudge) {
+    codes.push("judge_cannot_join_team");
+  }
+  return codes.length > 0 ? refuse(codes) : JOIN;
+}
+
+function refuse(codes: JoinErrorCode[]): JoinDecision {
+  return { ok: false, errors: codes.map((code) => ({ code, path: [] })) };
 }
