@@ -84,3 +84,9 @@ test("security-reviewer findings name the file and line, rule, and fix", () => {
   assert.ok(body.includes("Fix:"));
   assert.ok(body.includes("No findings."), '"No findings" is a valid answer');
 });
+
+test("security-reviewer cites lines in the file, not in the diff file", () => {
+  // The first real run (PR #89) cited the diff file's line numbers.
+  const { body } = readAgent("security-reviewer.md");
+  assert.ok(body.includes("never a line number in the diff file"));
+});
