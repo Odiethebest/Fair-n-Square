@@ -13,6 +13,7 @@ import {
   parseAddTeamForm,
   parseCreateInviteForm,
   parseRevokeInviteForm,
+  type AcceptInviteState,
   type AddTeamState,
   type CreateInviteState,
   type RevokeInviteState,
@@ -178,4 +179,12 @@ export async function revokeInvite(
   }
 
   return { errors: [], revoked: true };
+}
+
+// RED stub (#42): replaced in the GREEN commit.
+export async function acceptInvite(
+  _prevState: AcceptInviteState,
+  _formData: FormData,
+): Promise<AcceptInviteState> {
+  return { errors: [] };
 }

@@ -1,5 +1,9 @@
 import { notFound } from "next/navigation";
-import { inviteState, type InviteState } from "@/domain/invites";
+import {
+  inviteState,
+  type InviteState,
+  type JoinDecision,
+} from "@/domain/invites";
 import { requireEventRole } from "@/server/auth";
 import { db } from "@/server/db";
 
@@ -84,5 +88,34 @@ function toLinkStatus(
     inviteId: invite.id,
     state: inviteState(invite, now),
     expiresAt: invite.expiresAt,
+  };
+}
+
+/**
+ * What the join page shows for a token: `invite_invalid` for a malformed,
+ * unknown, expired, or revoked one alike, or what the invite grants and
+ * whether this user may join with it.
+ */
+export type InvitePreviewDto =
+  | { ok: false; error: "invite_invalid" }
+  | {
+      ok: true;
+      eventName: string;
+      role: "JUDGE" | "TEAM";
+      /** Set exactly when the role is TEAM. */
+      teamName: string | null;
+      decision: JoinDecision;
+    };
+
+// RED stub (#42): replaced in the GREEN commit.
+export async function getInvitePreview(
+  _token: unknown,
+): Promise<InvitePreviewDto> {
+  return {
+    ok: true,
+    eventName: "",
+    role: "JUDGE",
+    teamName: null,
+    decision: { ok: false, errors: [] },
   };
 }
