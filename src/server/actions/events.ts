@@ -8,6 +8,7 @@ import {
   parseCreateEventForm,
   type CreateEventState,
 } from "@/server/validation/create-event-form";
+import type { ChangeEventStatusState } from "@/server/validation/event-status-form";
 
 /**
  * Creates a DRAFT event with its rubric and makes the caller its organizer,
@@ -53,4 +54,12 @@ export async function createEvent(
   });
 
   redirect(`/events/${event.id}/manage`);
+}
+
+/** Stub for the RED step: the real action comes in GREEN. */
+export async function changeEventStatus(
+  prevState: ChangeEventStatusState,
+  _formData: FormData,
+): Promise<ChangeEventStatusState> {
+  return prevState;
 }
