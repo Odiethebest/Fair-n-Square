@@ -1,14 +1,18 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { transitionStatus } from "@/domain/event-status";
 import { validateEventDraft } from "@/domain/rubric";
-import { requireUser } from "@/server/auth";
+import { requireEventRole, requireUser } from "@/server/auth";
 import { db } from "@/server/db";
 import {
   parseCreateEventForm,
   type CreateEventState,
 } from "@/server/validation/create-event-form";
-import type { ChangeEventStatusState } from "@/server/validation/event-status-form";
+import {
+  parseChangeEventStatusForm,
+  type ChangeEventStatusState,
+} from "@/server/validation/event-status-form";
 
 /**
  * Creates a DRAFT event with its rubric and makes the caller its organizer,
@@ -56,10 +60,48 @@ export async function createEvent(
   redirect(`/events/${event.id}/manage`);
 }
 
-/** Stub for the RED step: the real action comes in GREEN. */
+/**
+ * Moves an event to the status named by the form's `to` field, if
+ * src/domain/event-status.ts allows the move from its current status, then
+ * redirects to the manage page so it shows the new status. Organizers only.
+ * Failures come back as error codes and change nothing.
+ */
 export async function changeEventStatus(
-  prevState: ChangeEventStatusState,
-  _formData: FormData,
+  _prevState: ChangeEventStatusState,
+  formData: FormData,
 ): Promise<ChangeEventStatusState> {
-  return prevState;
+  const { eventId } = await requireEventRole(formData.get("eventId"), [
+    "ORGANIZER",
+  ]);
+
+  const form = parseChangeEventStatusForm(formData);
+  if (!form.ok) {
+    return { errors: [{ code: form.error, path: [] }] };
+  }
+
+  const event = await db.event.findUnique({
+    where: { id: eventId },
+    select: { status: true },
+  });
+  if (!event) {
+    // Deleted between the role check and this read.
+    notFound();
+  }
+
+  const transition = transitionStatus(event.status, form.value.to);
+  if (!transition.ok) {
+    return { errors: transition.errors };
+  }
+
+  // Write only if the status is still the one the rule was checked against,
+  // so a concurrent change can't be overwritten by a move it no longer allows.
+  const { count } = await db.event.updateMany({
+    where: { id: eventId, status: event.status },
+    data: { status: transition.value },
+  });
+  if (count === 0) {
+    return { errors: [{ code: "status_changed", path: ["status"] }] };
+  }
+
+  redirect(`/events/${eventId}/manage`);
 }
