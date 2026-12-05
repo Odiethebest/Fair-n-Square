@@ -1,3 +1,5 @@
+import type { EventRole } from "@/domain/event-access";
+
 /** How long a new invite link works. Decided on 2026-12-05; change it here. */
 export const INVITE_TTL_DAYS = 14;
 
@@ -22,4 +24,29 @@ export function inviteState(invite: InviteValidity, now: Date): InviteState {
     return "revoked";
   }
   return now.getTime() >= invite.expiresAt.getTime() ? "expired" : "active";
+}
+
+/** One of the user's memberships in the invite's event. */
+export type JoinMembership = { role: EventRole; teamId: string | null };
+
+/** What an invite grants. Organizer invites don't exist. */
+export type JoinInvite = { role: "JUDGE" } | { role: "TEAM"; teamId: string };
+
+export type JoinErrorCode =
+  | "team_member_cannot_judge"
+  | "judge_cannot_join_team"
+  | "already_on_another_team";
+
+export type JoinError = { code: JoinErrorCode; path: (string | number)[] };
+
+export type JoinDecision =
+  | { ok: true; value: "join" | "already_member" }
+  | { ok: false; errors: JoinError[] };
+
+// RED stub (#42): replaced in the GREEN commit.
+export function decideJoin(
+  _memberships: readonly JoinMembership[],
+  _invite: JoinInvite,
+): JoinDecision {
+  return { ok: false, errors: [] };
 }

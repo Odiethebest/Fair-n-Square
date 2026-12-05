@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  decideJoin,
   INVITE_TTL_DAYS,
   inviteExpiresAt,
   inviteState,
+  type JoinDecision,
+  type JoinErrorCode,
+  type JoinInvite,
+  type JoinMembership,
   type InviteState,
   type InviteValidity,
 } from "@/domain/invites";
@@ -69,5 +74,103 @@ describe("inviteState", () => {
     ],
   ])("is %s", (_label, invite, now, expected) => {
     expect(inviteState(invite, now)).toBe(expected);
+  });
+});
+
+describe("decideJoin", () => {
+  const THIS_TEAM = "team_this";
+  const OTHER_TEAM = "team_other";
+
+  const ORGANIZER: JoinMembership = { role: "ORGANIZER", teamId: null };
+  const JUDGE: JoinMembership = { role: "JUDGE", teamId: null };
+  const ON_THIS_TEAM: JoinMembership = { role: "TEAM", teamId: THIS_TEAM };
+  const ON_OTHER_TEAM: JoinMembership = { role: "TEAM", teamId: OTHER_TEAM };
+
+  const JUDGE_INVITE: JoinInvite = { role: "JUDGE" };
+  const TEAM_INVITE: JoinInvite = { role: "TEAM", teamId: THIS_TEAM };
+
+  const JOIN: JoinDecision = { ok: true, value: "join" };
+  const ALREADY_MEMBER: JoinDecision = { ok: true, value: "already_member" };
+  function refused(...codes: JoinErrorCode[]): JoinDecision {
+    return { ok: false, errors: codes.map((code) => ({ code, path: [] })) };
+  }
+
+  /**
+   * Every set of non-organizer memberships a user can hold in one event,
+   * including judge-and-team, which the rules forbid but the database allows
+   * (the demo seed has it). Each set is tried with both invites.
+   */
+  type Row = [string, JoinMembership[], JoinInvite, JoinDecision];
+  const rows: Row[] = [
+    ["no role, judge invite", [], JUDGE_INVITE, JOIN],
+    ["a judge, judge invite", [JUDGE], JUDGE_INVITE, ALREADY_MEMBER],
+    [
+      "on the invite's team, judge invite",
+      [ON_THIS_TEAM],
+      JUDGE_INVITE,
+      refused("team_member_cannot_judge"),
+    ],
+    [
+      "on another team, judge invite",
+      [ON_OTHER_TEAM],
+      JUDGE_INVITE,
+      refused("team_member_cannot_judge"),
+    ],
+    [
+      "a judge on the invite's team, judge invite",
+      [JUDGE, ON_THIS_TEAM],
+      JUDGE_INVITE,
+      ALREADY_MEMBER,
+    ],
+    [
+      "a judge on another team, judge invite",
+      [ON_OTHER_TEAM, JUDGE],
+      JUDGE_INVITE,
+      ALREADY_MEMBER,
+    ],
+
+    ["no role, team invite", [], TEAM_INVITE, JOIN],
+    [
+      "a judge, team invite",
+      [JUDGE],
+      TEAM_INVITE,
+      refused("judge_cannot_join_team"),
+    ],
+    [
+      "on the invite's team, team invite",
+      [ON_THIS_TEAM],
+      TEAM_INVITE,
+      ALREADY_MEMBER,
+    ],
+    [
+      "on another team, team invite",
+      [ON_OTHER_TEAM],
+      TEAM_INVITE,
+      refused("already_on_another_team"),
+    ],
+    [
+      "a judge on the invite's team, team invite",
+      [ON_THIS_TEAM, JUDGE],
+      TEAM_INVITE,
+      ALREADY_MEMBER,
+    ],
+    [
+      "a judge on another team, team invite",
+      [JUDGE, ON_OTHER_TEAM],
+      TEAM_INVITE,
+      refused("already_on_another_team", "judge_cannot_join_team"),
+    ],
+  ];
+
+  describe("for a user who doesn't organize the event", () => {
+    it.each(rows)("%s", (_label, memberships, invite, expected) => {
+      expect(decideJoin(memberships, invite)).toEqual(expected);
+    });
+  });
+
+  describe("for an organizer of the event, the same: organizing never blocks", () => {
+    it.each(rows)("%s", (_label, memberships, invite, expected) => {
+      expect(decideJoin([ORGANIZER, ...memberships], invite)).toEqual(expected);
+    });
   });
 });
