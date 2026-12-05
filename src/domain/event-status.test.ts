@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EVENT_STATUSES,
+  isRubricEditable,
   nextStatuses,
   transitionStatus,
 } from "@/domain/event-status";
@@ -69,4 +70,17 @@ describe("nextStatuses (AC1)", () => {
       }
     }
   });
+});
+
+describe("isRubricEditable (AC3)", () => {
+  it("allows rubric changes in DRAFT", () => {
+    expect(isRubricEditable("DRAFT")).toBe(true);
+  });
+
+  it.each<EventStatus>(["JUDGING", "CLOSED", "RELEASED"])(
+    "locks the rubric in %s",
+    (status) => {
+      expect(isRubricEditable(status)).toBe(false);
+    },
+  );
 });

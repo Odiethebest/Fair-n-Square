@@ -44,3 +44,8 @@ export function transitionStatus(
 export function nextStatuses(from: EventStatus): EventStatus[] {
   return [...NEXT_STATUSES[from]];
 }
+
+/** Stub for the RED step: the real rule comes in GREEN. */
+export function isRubricEditable(_status: EventStatus): boolean {
+  return false;
+}
