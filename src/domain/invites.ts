@@ -2,6 +2,7 @@ import type { EventRole } from "@/domain/event-access";
 
 /** How long a new invite link works. Decided on 2026-12-05; change it here. */
 export const INVITE_TTL_DAYS = 14;
+export const MAX_TEAM_NAME_LENGTH = 60;
 
 /** The stored fields that decide whether an invite still works. */
 export type InviteValidity = { expiresAt: Date; revokedAt: Date | null };
@@ -85,4 +86,23 @@ export function decideJoin(
 
 function refuse(codes: JoinErrorCode[]): JoinDecision {
   return { ok: false, errors: codes.map((code) => ({ code, path: [] })) };
+}
+
+export type TeamNameErrorCode =
+  "team_name_required" | "team_name_too_long" | "team_name_duplicate";
+
+export type TeamNameError = {
+  code: TeamNameErrorCode;
+  path: (string | number)[];
+};
+
+export type TeamNameResult =
+  { ok: true; value: string } | { ok: false; errors: TeamNameError[] };
+
+// RED stub (#42): replaced in the GREEN commit.
+export function validateTeamName(
+  _name: string,
+  _existingNames: readonly string[],
+): TeamNameResult {
+  return { ok: false, errors: [] };
 }

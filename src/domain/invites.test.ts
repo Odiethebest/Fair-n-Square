@@ -4,6 +4,9 @@ import {
   INVITE_TTL_DAYS,
   inviteExpiresAt,
   inviteState,
+  MAX_TEAM_NAME_LENGTH,
+  validateTeamName,
+  type TeamNameErrorCode,
   type JoinDecision,
   type JoinErrorCode,
   type JoinInvite,
@@ -172,5 +175,72 @@ describe("decideJoin", () => {
     it.each(rows)("%s", (_label, memberships, invite, expected) => {
       expect(decideJoin([ORGANIZER, ...memberships], invite)).toEqual(expected);
     });
+  });
+});
+
+describe("validateTeamName", () => {
+  const EXISTING = ["Lunchbox Labs", "Green Commute"];
+
+  function rejected(code: TeamNameErrorCode) {
+    return { ok: false, errors: [{ code, path: ["name"] }] };
+  }
+
+  it.each([
+    ["a new name", "Quiet Hours", "Quiet Hours"],
+    [
+      "a name with spaces around it, trimmed",
+      "  Quiet Hours \t",
+      "Quiet Hours",
+    ],
+    [
+      "a name that only starts like an existing one",
+      "Lunchbox Labs 2",
+      "Lunchbox Labs 2",
+    ],
+  ])("accepts %s", (_label, name, expected) => {
+    expect(validateTeamName(name, EXISTING)).toEqual({
+      ok: true,
+      value: expected,
+    });
+  });
+
+  it("accepts the first team of an event", () => {
+    expect(validateTeamName("Quiet Hours", [])).toEqual({
+      ok: true,
+      value: "Quiet Hours",
+    });
+  });
+
+  it.each([
+    ["an empty name", ""],
+    ["a name of only whitespace", " \t "],
+  ])("rejects %s as required", (_label, name) => {
+    expect(validateTeamName(name, EXISTING)).toEqual(
+      rejected("team_name_required"),
+    );
+  });
+
+  it("accepts a name of exactly MAX_TEAM_NAME_LENGTH characters after trimming", () => {
+    const name = "a".repeat(MAX_TEAM_NAME_LENGTH);
+    expect(validateTeamName(`  ${name}  `, EXISTING)).toEqual({
+      ok: true,
+      value: name,
+    });
+  });
+
+  it("rejects a name one character longer as too long", () => {
+    expect(
+      validateTeamName("a".repeat(MAX_TEAM_NAME_LENGTH + 1), EXISTING),
+    ).toEqual(rejected("team_name_too_long"));
+  });
+
+  it.each([
+    ["the same name", "Green Commute"],
+    ["the same name in other case", "GREEN commute"],
+    ["the same name with spaces around it", "  green commute "],
+  ])("rejects %s as a duplicate", (_label, name) => {
+    expect(validateTeamName(name, EXISTING)).toEqual(
+      rejected("team_name_duplicate"),
+    );
   });
 });
