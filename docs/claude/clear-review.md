@@ -24,3 +24,5 @@ How a review runs:
 2. **Every finding has evidence:** a `file:line`, a failing test, or command output, plus which letter it falls under. A finding without evidence is a question, not a blocker.
 3. **The writer revises,** answers each finding as fixed, or explains why not, and the reviewer checks the fix.
 4. **A human team member signs off before merge.** An AI agent (Claude, Codex) answering a checkpoint is not a sign-off. The independent reviewer records all five results, each with its evidence, in a GitHub PR review comment, and any human sign-off is recorded separately.
+
+The `AI review` workflow (`.github/workflows/ai-review.yml`) also posts an automated C.L.E.A.R. review on every push to a PR from this repo (PRs from forks get none). It is input for the human reviewer: it doesn't replace the independent review (step 1) or the sign-off (step 4).

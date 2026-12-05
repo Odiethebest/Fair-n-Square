@@ -105,7 +105,7 @@ flowchart LR
 
     clerk["Clerk<br/>sign-in and sessions"]
     neon[("Neon Postgres<br/>Prisma 7")]
-    gha["GitHub Actions<br/>deploy.yml; CI gates (planned)"]
+    gha["GitHub Actions<br/>deploy.yml, ai-review.yml; CI gates (planned)"]
 
     user -->|HTTPS| proxy
     user -->|hosted sign-in| clerk
@@ -275,9 +275,19 @@ The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every
 | Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Planned |
 | Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Planned |
 | Playwright end-to-end tests                                                | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) | Planned |
-| AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Planned |
+| AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Done    |
 | Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Planned |
 | Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) | Done    |
+
+### AI review
+
+[`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) runs [`claude-code-action`](https://github.com/anthropics/claude-code-action) each time a PR from this repo is opened or updated, and posts one C.L.E.A.R. review on it as a PR review from `github-actions[bot]`.
+
+- **Two jobs.** `review` runs Claude with a token that can only read, in the `default` permission mode with a short tool list (`gh pr view`, `gh pr diff`, `gh issue view`, `git diff`, `grep`, `ls`), so it can't edit files, run the repo's code, or post anything. It returns the review as structured output. `post` holds the workflow's only write permission (`pull-requests: write`), runs no Claude, and posts the review under a fixed header that names the reviewed commit.
+- **Advice, not a gate.** The review follows [docs/claude/clear-review.md](docs/claude/clear-review.md) and the security rules, and ends with what it checked and what it didn't (it runs no tests or builds). Findings never fail the job; it fails only when no review comes back. It isn't the partner's independent review or a sign-off, so it shouldn't become a required check.
+- **Cost.** Each run uses the Claude subscription behind `CLAUDE_CODE_OAUTH_TOKEN` (made with `claude setup-token`). A newer push cancels a review that's still running.
+- **Pinned.** The action is pinned to the commit of `v1.0.295`. Update it in a reviewed PR.
+- **Known risk: the OAuth token is readable in the review job.** Claude's allowed commands can print the environment of its own process, which holds `CLAUDE_CODE_OAUTH_TOKEN`: `grep` on `/proc/self/environ`, `git diff --no-index`, or `gh --jq '$ENV'`. Only people with write access can start a run, and they can already read the repo's secrets by changing the workflow in their own PR, so write access is the real boundary. What's left is text from outside the team, such as an issue a PR links (anyone can open one on a public repo). A prompt injection there could get Claude to post the token, encoded, in the public review; GitHub masks only the exact value. If a review ever shows something like that, replace the secret with a new token. Options for hardening it later are in the [explore note](docs/explore/56-ai-review.md).
 
 ### Deploys
 
@@ -293,7 +303,7 @@ Where the settings live (names only; no value is ever in the repo):
 
 | Where                                                 | Names                                                                                                                                                                            |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub repository secrets                             | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                                                                                             |
+| GitHub repository secrets                             | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; `CLAUDE_CODE_OAUTH_TOKEN` for the AI review                                                                                |
 | GitHub environment `preview`                          | `DATABASE_URL_UNPOOLED`: the Neon `preview` branch's direct URL, for migrations                                                                                                  |
 | GitHub environment `production` (deploys from `main`) | `DATABASE_URL_UNPOOLED`: the production branch's direct URL, for migrations                                                                                                      |
 | Vercel, Preview and Production                        | `DATABASE_URL` (Secret, that environment's pooled URL), `CLERK_SECRET_KEY` (Secret), `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (Config). Both use Clerk's development instance for now |
@@ -320,6 +330,7 @@ This project is built with [Claude Code](https://docs.anthropic.com/en/docs/clau
 | GitHub MCP                  | [`.mcp.json`](.mcp.json)                                                | Read-only access to PRs and issues for reviews; the token comes from an environment variable                                                                                                     |
 | Permissions                 | [`.claude/settings.json`](.claude/settings.json)                        | Allow, ask, and deny rules: Claude can't read `.env`, force-push, or reset the database                                                                                                          |
 | Hooks                       | [`.claude/hooks/`](.claude/hooks/)                                      | Format files Claude writes with Prettier, block edits to committed migrations, plans, and session exports, and make Claude fix failing unit tests before it stops when `src/` has changes        |
+| AI review workflow          | [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml)    | Reviews every PR with `claude-code-action` against the C.L.E.A.R. and security rules, read-only, and posts the review as advice                                                                  |
 | Security-reviewer sub-agent | Planned ([#54](https://github.com/Odiethebest/Fair-n-Square/issues/54)) | Reviews changes against the security rules                                                                                                                                                       |
 
 Every issue goes Explore → Plan → Implement → Commit, with explore notes in [`docs/explore/`](docs/explore/) and plans in [`docs/plans/`](docs/plans/). Pull requests get a [C.L.E.A.R. review](docs/claude/clear-review.md) and an AI disclosure, and they're merged with a merge commit, never squashed, so the TDD history stays visible.
@@ -333,7 +344,7 @@ Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odie
 - **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md).
 - **Sprint 2 (Dec 7–9):** the judging path (invites, assignment, scoring, results) and the deliverables.
 
-Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page, the list of my events, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), and Vercel preview and production deploys.
+Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page, the list of my events, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), Vercel preview and production deploys, and an AI review of every PR.
 
 The blog post and demo video are coming with [#65](https://github.com/Odiethebest/Fair-n-Square/issues/65).
 
