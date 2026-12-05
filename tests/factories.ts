@@ -5,6 +5,7 @@
  * same kind can live in one event without breaking a unique constraint.
  */
 import type { EventRole } from "@/domain/event-access";
+import { inviteExpiresAt } from "@/domain/invites";
 import {
   DEFAULT_JUDGES_PER_TEAM,
   DEFAULT_SCALE_MAX,
@@ -14,6 +15,7 @@ import {
   type EventStatus,
 } from "@/domain/rubric";
 import type { PrismaClient } from "@/generated/prisma";
+import { generateInviteToken } from "@/server/invite-token";
 
 let counter = 0;
 
@@ -68,6 +70,8 @@ export type TeamInput = {
   description?: string;
   tableNumber?: string;
   demoUrl?: string;
+  /** Set it when a test depends on the order teams were added. */
+  createdAt?: Date;
 };
 
 export async function createTeam(db: PrismaClient, input: TeamInput) {
@@ -78,8 +82,41 @@ export async function createTeam(db: PrismaClient, input: TeamInput) {
       description: input.description,
       tableNumber: input.tableNumber,
       demoUrl: input.demoUrl,
+      createdAt: input.createdAt,
     },
   });
+}
+
+/** A TEAM invite needs its team; a JUDGE invite has none. */
+export type InviteInput = (
+  | { eventId: string; role: "JUDGE" }
+  | { eventId: string; role: "TEAM"; teamId: string }
+) & {
+  /** Defaults to INVITE_TTL_DAYS from now, so the invite is active. */
+  expiresAt?: Date;
+  revokedAt?: Date;
+  /** Set it when a test depends on which invite is newest. */
+  createdAt?: Date;
+};
+
+/**
+ * Stores an invite the way the app does, by the token's hash only, and
+ * returns the token too so a test can use the link.
+ */
+export async function createInvite(db: PrismaClient, input: InviteInput) {
+  const { token, tokenHash } = generateInviteToken();
+  const invite = await db.invite.create({
+    data: {
+      eventId: input.eventId,
+      role: input.role,
+      teamId: input.role === "TEAM" ? input.teamId : null,
+      tokenHash,
+      expiresAt: input.expiresAt ?? inviteExpiresAt(new Date()),
+      revokedAt: input.revokedAt,
+      createdAt: input.createdAt,
+    },
+  });
+  return { invite, token };
 }
 
 /** A TEAM member needs its team; the other roles have none. */
