@@ -12,7 +12,20 @@
       "Bash(git diff *)",
       "Bash(git log *)",
       "Bash(git show *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(git --no-pager log)",
+      "Bash(git --no-pager log *)",
+      "Bash(git --no-pager diff)",
+      "Bash(git --no-pager diff *)",
+      "Bash(git --no-pager show *)",
+      "Bash(npx prettier --check *)",
+      "Bash(pdfinfo *)",
+      "mcp__playwright__browser_snapshot",
+      "mcp__playwright__browser_take_screenshot",
+      "mcp__playwright__browser_console_messages",
+      "mcp__playwright__browser_network_requests",
+      "mcp__playwright__browser_network_request",
+      "mcp__playwright__browser_wait_for"
     ],
     "ask": [
       "Bash(npm install *)",

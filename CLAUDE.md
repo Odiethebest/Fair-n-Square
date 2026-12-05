@@ -39,6 +39,15 @@ Planned (not set up yet; do not run):
 
 Before calling a task done, run `npm run typecheck`, `npm run lint`, and the tests that cover the change.
 
+### Writing shell commands that don't prompt
+
+Most permission prompts come from how a command is written, not from what it runs (#94). The Bash tool already starts in the repo root.
+
+- Don't prefix commands with `cd "<repo>" &&`, and don't `cd` into subfolders; use repo-relative paths. Claude Code always asks before a compound command that pairs `cd` with `git`, a write, an output redirect, or a relative file read (this repo denies `Read(./.env)`), even when every part is allowlisted.
+- Keep each command simple enough for a rule in `.claude/settings.json` to match. Shell variables (`F=...; cat $F`), `$(...)`, `for` loops, and heredocs can't be checked against the allowlist, so they usually ask. Make several plain calls instead, in parallel when they're independent.
+- Read and change files with Read, Edit, and Write. Search with plain `grep`, `find`, and `sed -n`. Don't use `python3`, `node -e`, `cat >>`, or `sed -i`: they ask, and the hooks don't see their edits.
+- When a read-only command keeps prompting, add a narrow pattern to `permissions.allow` in `.claude/settings.json`. Never add interpreters, `npx *`, or `gh api *`. Commits and pushes ask on purpose (the `ask` rules).
+
 ## Tech stack
 
 - Next.js (App Router, Server Components, Server Actions) with TypeScript in strict mode
