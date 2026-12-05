@@ -33,6 +33,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # The merge commit and its parents, so `git diff HEAD^1 HEAD` shows
+          # the PR's changes against the base branch, one file at a time.
+          fetch-depth: 2
           persist-credentials: false
       - name: Review with Claude
         id: claude
@@ -56,7 +59,7 @@ jobs:
             ## Read
 
             1. `gh pr view ${{ github.event.pull_request.number }}` and `gh pr view ${{ github.event.pull_request.number }} --json commits,files`.
-            2. `gh pr diff ${{ github.event.pull_request.number }}`.
+            2. `gh pr diff ${{ github.event.pull_request.number }}`. A long diff gets cut off, so if you can't read it whole, list the changed files with `gh pr diff ${{ github.event.pull_request.number }} --name-only` and read each file's diff with `git diff HEAD^1 HEAD -- <path>` (the working directory is the merge commit, and its first parent is the base branch). Read every changed file's diff before you write.
             3. The issue that the pull request closes or references, with `gh issue view <number>`, for its acceptance criteria. If there is none, say so under Context.
             4. `docs/claude/clear-review.md`, `docs/claude/security.md`, and the rules in CLAUDE.md. Open the changed files, and the code they call, when the diff alone isn't enough.
 
@@ -73,16 +76,16 @@ jobs:
                - Evidence: say which tests cover the change and whether they would fail if the behavior broke. For test-first work (`src/domain` and authorization rules), check the commits for `[RED]` and `[GREEN]`.
                - Risk: go through each rule in `docs/claude/security.md` that the change touches, and the visibility rules (no results before `RELEASED`, no judge names shown to teams).
                - A section with nothing to report says "No findings" and what you checked for it.
-            3. `### What I checked`: the files and docs you read, and what you didn't check. You ran no code, tests, or builds, and you didn't read CI results; the CI workflow checks those.
+            3. `### What I checked`: the files and docs you read, any changed file whose diff you didn't read, and what you didn't check. You ran no code, tests, or builds, and you didn't read CI results; the CI workflow checks those.
 
-            Keep it short enough to read in a few minutes. Don't praise, and don't restate the diff.
+            Keep it short enough to read in a few minutes. Don't praise, and don't restate the diff. Put every GitHub username, team, or other word that starts with `@` in backticks, so the review notifies no one.
 
             Return the review only in the `review` field of the structured output. Don't post it, or anything else, to GitHub.
           # `default` mode denies whatever these rules don't allow, since no one
           # can approve a prompt here. Claude runs no repo code.
           claude_args: |
             --permission-mode default
-            --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(grep:*),Bash(ls:*)"
+            --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(git diff:*),Bash(grep:*),Bash(ls:*)"
             --disallowedTools "Edit,Write,NotebookEdit,Skill,WebFetch,WebSearch"
             --json-schema '{"type":"object","properties":{"review":{"type":"string","minLength":1}},"required":["review"],"additionalProperties":false}'
 
