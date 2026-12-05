@@ -1,4 +1,6 @@
 import { STATUS_LABELS } from "@/app/events/event-labels";
+import { StatusActions } from "@/app/events/[eventId]/manage/status-actions";
+import { isRubricEditable, nextStatuses } from "@/domain/event-status";
 import { getManageEvent } from "@/server/queries/events";
 
 export default async function ManageEventPage({
@@ -34,7 +36,21 @@ export default async function ManageEventPage({
       </dl>
 
       <section className="mt-8">
+        <h2 className="text-lg font-semibold">Judging</h2>
+        <StatusActions
+          eventId={event.id}
+          status={event.status}
+          targets={nextStatuses(event.status)}
+        />
+      </section>
+
+      <section className="mt-8">
         <h2 className="text-lg font-semibold">Rubric</h2>
+        {!isRubricEditable(event.status) && (
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            The rubric is locked because judging has started.
+          </p>
+        )}
         <table className="mt-3 w-full text-left">
           <thead>
             <tr className="border-b border-zinc-200 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
