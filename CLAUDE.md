@@ -147,6 +147,7 @@ Routes:
 - **PostToolUse `format-file.mjs`** (Write, Edit): runs the project's Prettier on the file, except anywhere under those folders.
 - **Stop `stop-tests.mjs`**: when `src/` has uncommitted changes, runs `npm test` and, if it fails, tells Claude to fix it before stopping; it skips when `stop_hook_active` is set.
 - **Bash isn't checked:** `sed -i`, redirects, `cp`, or `mv` can still change a protected file, so never use them on evidence or migrations.
+- **Worktrees aren't covered by a session that moved into them:** the hooks resolve paths against `CLAUDE_PROJECT_DIR`, the folder the session started in. After a session started in the main checkout moves into a worktree (`EnterWorktree` or `cd`), committed evidence there isn't protected, Prettier doesn't format its files, and the Stop hook checks the main checkout's `src/`. This holds for worktrees under `.claude/worktrees/` too, because their paths match none of the protected folders. For parallel work, run `npm ci` in the worktree and start a new session there. Otherwise run `npx prettier --write` and the checks by hand, and never edit committed evidence in the worktree (#91).
 
 ## HW5: custom skill and MCP
 
