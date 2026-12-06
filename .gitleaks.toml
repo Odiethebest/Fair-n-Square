@@ -1,0 +1,42 @@
+# gitleaks rules for this project's secrets that the default rules miss
+# (#105). gitleaks reads this file on its own when it scans the repo root, so
+# the pre-commit hook (.githooks/pre-commit) and the `secrets` job in
+# .github/workflows/ci.yml both use it. That job also checks that each rule
+# below still catches a random sample of its format.
+
+title = "Fair-n-Square"
+
+# Keep every default rule; the rules below only add to them.
+[extend]
+useDefault = true
+
+# A Postgres URL with a password, such as Neon's DATABASE_URL and
+# DATABASE_URL_UNPOOLED. gitleaks 8.30.1 catches a Neon password (npg_...)
+# after a key name like PGPASSWORD=, but not inside a connection string.
+# The password is the secret. Six characters at least, so a masked password
+# such as *** in a session export isn't a finding.
+[[rules]]
+id = "postgres-url-with-password"
+description = "Postgres connection string with a password"
+regex = '''postgres(?:ql)?://[^:@/\s'"]+:([^@/\s'"]{6,})@'''
+secretGroup = 1
+keywords = ["postgres://", "postgresql://"]
+
+  # Placeholders, not secrets:
+  # - PASSWORD: the template in .env.example (USER:PASSWORD@HOST).
+  # - postgres: the throwaway password of the integration job's Postgres
+  #   service in ci.yml.
+  [[rules.allowlists]]
+  description = "Placeholder passwords"
+  regexTarget = "secret"
+  regexes = ['''^(?:PASSWORD|postgres)$''']
+
+# A Claude OAuth token from `claude setup-token`: an access token
+# (sk-ant-oat01-) such as the AI review's CLAUDE_CODE_OAUTH_TOKEN, or a
+# refresh token (sk-ant-ort01-). The default anthropic rules know only API
+# keys (sk-ant-api03-) and admin keys.
+[[rules]]
+id = "anthropic-oauth-token"
+description = "Claude OAuth token"
+regex = '''\bsk-ant-o[ar]t\d{2}-[A-Za-z0-9_-]{20,}'''
+keywords = ["sk-ant-o"]

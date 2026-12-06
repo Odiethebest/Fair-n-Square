@@ -181,3 +181,22 @@ jobs:
       # --redact keeps any secret it finds out of this public log.
       - name: Scan the git history
         run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose .'
+      # The custom rules in .gitleaks.toml (#105) must keep catching the formats
+      # they were written for. The samples are random, made here, and never
+      # committed, and the report is redacted.
+      - name: Check the custom rules
+        run: |
+          samples="$RUNNER_TEMP/gitleaks-samples"
+          report="$RUNNER_TEMP/gitleaks-samples.json"
+          mkdir -p "$samples"
+          {
+            echo "DATABASE_URL=postgresql://neondb_owner:npg_$(openssl rand -hex 6)@ep-sample-$(openssl rand -hex 4)-pooler.us-east-2.aws.neon.tech/neondb"
+            echo "CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-$(openssl rand -hex 48)"
+          } > "$samples/samples.txt"
+          "$RUNNER_TEMP/gitleaks" dir "$samples" --config .gitleaks.toml \
+            --redact --no-banner --exit-code 0 \
+            --report-format json --report-path "$report"
+          if ! jq -e 'map(.RuleID) | any(. == "postgres-url-with-password") and any(. == "anthropic-oauth-token")' "$report" > /dev/null; then
+            echo "::error::A custom rule in .gitleaks.toml missed its sample. Rules that reported: $(jq -r 'map(.RuleID) | join(", ")' "$report")"
+            exit 1
+          fi
