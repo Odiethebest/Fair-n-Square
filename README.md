@@ -284,9 +284,9 @@ gitleaks' default rules miss two of this project's secrets, so [`.gitleaks.toml`
 | `npm run test:hooks`         | The Claude Code hooks in `.claude/hooks/`, run with `node:test` against temp git repos; the sub-agent definitions in `.claude/agents/`; the AI review workflow's tool rules and token guard; the deploy workflow's token scope; and the E2E workflow's secret scope (`.github/tests/`) | Git, Bash, jq       |
 | `npm run typecheck`          | `next typegen`, then `tsc --noEmit`                                                                                                                                                                                                                                                    | Nothing             |
 | `npm run lint`               | ESLint                                                                                                                                                                                                                                                                                 | Nothing             |
+| `npm run format:check`       | Prettier                                                                                                                                                                                                                                                                               | Nothing             |
 | `npm run format`             | Prettier, rewriting files in place                                                                                                                                                                                                                                                     | Nothing             |
 | `npm run build`              | The production build (`next build`), as the E2E tests run it. Deploys build with `vercel build` instead. Needs the generated client, and `DATABASE_URL` set (the build never connects)                                                                                                 | `.env`              |
-| `npm run format:check`       | Prettier                                                                                                                                                                                                                                                                               | Nothing             |
 
 Business rules in `src/domain` and the authorization rules are built strictly test-first, one acceptance criterion at a time, with `[RED]`, `[GREEN]`, and `[REFACTOR]` commits.
 
@@ -313,7 +313,7 @@ Every pull request from this repo goes through these GitHub Actions gates:
 | Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Done    |
 | Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) | Done    |
 
-"Written" means the `E2E` job runs the spec, but the job fails until the Clerk test setup in [E2E](#e2e) exists.
+"Written" means the spec is committed and the `E2E` job picks it up, but the job stops before any spec runs until the Clerk test setup in [E2E](#e2e) exists.
 
 ### CI
 
