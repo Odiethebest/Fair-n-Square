@@ -1,6 +1,20 @@
 # Vercel deploys (#55). Every deploy is built here with the Vercel CLI and
 # uploaded as prebuilt output; Vercel's own Git deploys are off (vercel.json).
 # Design and checks: docs/explore/55-vercel-deploys.md.
+#
+# The Vercel token can read every Vercel environment's variables, so only the
+# steps that call the Vercel API get it, with the org and project IDs (#109):
+# `vercel pull` and `vercel deploy`. The install steps, `prisma generate`, the
+# migration, and `vercel build`, which reads what `vercel pull` wrote to
+# .vercel/, run without it. The CLI reads all three from the environment;
+# never pass --token. .github/tests/deploy.test.mjs checks this.
+#
+# Code that runs without the token can still change what a later step runs on
+# the same runner, through $GITHUB_PATH, $GITHUB_ENV, or the global CLI. So
+# the CLI install and `vercel pull` run before `npm ci`, the first step that
+# runs the project's dependency code. `vercel deploy` still runs after
+# `vercel build`, which runs that code; only a separate deploy job, given just
+# the build output, would close that gap.
 name: Deploy
 
 on:
@@ -38,11 +52,6 @@ jobs:
     concurrency:
       group: preview-${{ github.event.pull_request.number }}
       cancel-in-progress: true
-    env:
-      # The CLI reads these from the environment; never pass --token.
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -51,17 +60,23 @@ jobs:
         with:
           node-version: 26
           cache: npm
-      - run: npm ci
       - run: npm install -g "vercel@$VERCEL_CLI_VERSION"
       - name: Pull the Preview settings and variables
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: vercel pull --yes --environment=preview
+      - run: npm ci
+      - name: Generate the Prisma client
+        env:
+          DATABASE_URL_UNPOOLED: ${{ env.BUILD_PLACEHOLDER_DATABASE_URL }}
+        run: npm run db:generate
       - name: Build
         env:
           DATABASE_URL: ${{ env.BUILD_PLACEHOLDER_DATABASE_URL }}
           DATABASE_URL_UNPOOLED: ${{ env.BUILD_PLACEHOLDER_DATABASE_URL }}
-        run: |
-          npm run db:generate
-          vercel build
+        run: vercel build
       # After the build, so a broken build migrates nothing. The `preview`
       # environment's URL points at the shared Neon `preview` branch.
       - name: Migrate the preview database
@@ -70,6 +85,10 @@ jobs:
         run: npx prisma migrate deploy
       - name: Deploy
         id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: echo "url=$(vercel deploy --prebuilt)" >> "$GITHUB_OUTPUT"
 
   tip:
@@ -115,10 +134,6 @@ jobs:
     concurrency:
       group: production
       cancel-in-progress: false
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -128,10 +143,14 @@ jobs:
         with:
           node-version: 26
           cache: npm
-      - run: npm ci
       - run: npm install -g "vercel@$VERCEL_CLI_VERSION"
       - name: Pull the Production settings and variables
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: vercel pull --yes --environment=production
+      - run: npm ci
       - name: Generate the Prisma client
         env:
           DATABASE_URL_UNPOOLED: ${{ env.BUILD_PLACEHOLDER_DATABASE_URL }}
@@ -150,4 +169,8 @@ jobs:
         run: npx prisma migrate deploy
       - name: Deploy
         id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: echo "url=$(vercel deploy --prebuilt --prod)" >> "$GITHUB_OUTPUT"

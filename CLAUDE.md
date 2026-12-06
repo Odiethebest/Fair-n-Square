@@ -16,7 +16,7 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 - `npm run test:integration` — server-layer tests in `tests/integration/` against the plain Postgres at `TEST_DATABASE_URL`, in a schema the run creates and drops; each test starts from an empty database. Fails if the variable is unset. `npm run test:integration -- <path>` runs one file
 - `npm run test:coverage` — unit and integration tests in one run (`vitest.coverage.config.mts`), measuring `src/domain`, `src/server`, and `src/lib`; fails below 70% lines. Needs `TEST_DATABASE_URL`. The HTML report is in `coverage/` (gitignored)
 - `npm run test:watch` — Vitest watch mode
-- `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`, temp git repos, no database), for the sub-agent definitions in `.claude/agents/`, and for the AI review workflow's tool rules and token guard (`.github/tests/`)
+- `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`, temp git repos, no database), for the sub-agent definitions in `.claude/agents/`, and for the AI review workflow's tool rules and token guard and the deploy workflow's token scope (`.github/tests/`)
 - `npx vitest run src/path/to/file.test.ts` — one test file
 - `npx vitest run -t "test name"` — tests matching a name
 - `npm run db:generate` — generate the Prisma client into `src/generated/prisma`
