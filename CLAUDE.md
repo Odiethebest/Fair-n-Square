@@ -16,7 +16,8 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 - `npm run test:integration` — server-layer tests in `tests/integration/` against the plain Postgres at `TEST_DATABASE_URL`, in a schema the run creates and drops; each test starts from an empty database. Fails if the variable is unset. `npm run test:integration -- <path>` runs one file
 - `npm run test:coverage` — unit and integration tests in one run (`vitest.coverage.config.mts`), measuring `src/domain`, `src/server`, and `src/lib`; fails below 70% lines. Needs `TEST_DATABASE_URL`. The HTML report is in `coverage/` (gitignored)
 - `npm run test:watch` — Vitest watch mode
-- `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`, temp git repos, no database), for the sub-agent definitions in `.claude/agents/`, and for the AI review workflow's tool rules and token guard and the deploy workflow's token scope (`.github/tests/`)
+- `npm run test:e2e` — Playwright tests in `e2e/` (`playwright.config.ts`): builds the app and starts it on port 3100 with `DATABASE_ADAPTER=pg` on `E2E_DATABASE_URL`, migrates that database, and signs in to the E2E Clerk instance with `@clerk/testing`. Needs the four `E2E_*` variables (`.env.example`) and `npx playwright install chromium` once. The HTML report is in `playwright-report/` (gitignored)
+- `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`, temp git repos, no database), for the sub-agent definitions in `.claude/agents/`, and for the AI review workflow's tool rules and token guard, the deploy workflow's token scope, and the E2E workflow's secret scope (`.github/tests/`)
 - `npx vitest run src/path/to/file.test.ts` — one test file
 - `npx vitest run -t "test name"` — tests matching a name
 - `npm run db:generate` — generate the Prisma client into `src/generated/prisma`
@@ -29,6 +30,8 @@ Turn on the secret-scanning pre-commit hook once per clone: install gitleaks (`b
 
 CI (`.github/workflows/ci.yml`, workflow name `CI`) runs on every PR and every push to `main`, with one job each for `format:check`, lint, typecheck, `npm test`, `test:hooks`, the integration tests against a Postgres service, `test:coverage` (uploads the `coverage-report` artifact), `npm audit --audit-level=high`, and gitleaks over the git history (`secrets`). It needs no secrets. `package.json` overrides `effect` to 3.22.1 because Prisma 7.10.1 pins a version with a high advisory; drop the override once Prisma ships a fixed `@prisma/config`.
 
+E2E (`.github/workflows/e2e.yml`, workflow name `E2E`, #61) runs `npm run test:e2e` on every PR from this repo and every push to `main`, against a Postgres service; fork PRs skip it. Only its test step gets the secret `E2E_CLERK_SECRET_KEY` and the variables `E2E_CLERK_PUBLISHABLE_KEY` and `E2E_ORGANIZER_EMAIL`, and Playwright records no traces or videos (a trace holds Clerk's cookies); `.github/tests/e2e.test.mjs` checks both.
+
 Integration tests need only a plain Postgres, with no Neon or Clerk. In CI, once the job has exported `TEST_DATABASE_URL` and installed dependencies:
 
 ```sh
@@ -38,7 +41,6 @@ npm run test:integration
 
 Planned (not set up yet; do not run):
 
-- `npm run test:e2e` — Playwright
 - `npm run test:mutation` — Stryker on `src/domain`
 
 Before calling a task done, run `npm run typecheck`, `npm run lint`, and the tests that cover the change.
@@ -97,6 +99,7 @@ Routes:
 
 - The datasource URL is set in `prisma.config.ts`, not in `schema.prisma`, as Prisma 7 requires. The CLI (migrations) uses the direct connection `DATABASE_URL_UNPOOLED`.
 - At runtime the app uses the pooled `DATABASE_URL` through `@prisma/adapter-neon`. The shared client is `db` in `src/server/db.ts`; only `src/server` may import it.
+- `DATABASE_ADAPTER=pg` switches that client to `@prisma/adapter-pg` over TCP (`src/server/db-adapter.ts`), for the E2E tests' plain Postgres; any other value throws. Production and development leave it unset; never set it in Vercel.
 - The client is generated to `src/generated/prisma/`. That folder is gitignored and has no postinstall hook, so run `npm run db:generate` after a fresh clone or a schema change, before code that imports the client will typecheck or build. Import it from `@/generated/prisma`, not `@prisma/client`.
 - Prisma can't express `CHECK` constraints. Add one by hand to a migration created with `npm run db:migrate -- --name <name> --create-only`, then apply it with `npm run db:migrate`; Prisma leaves it alone in later migrations. The `EventMember` and `Invite` team rules in `20261203193138_add_judging_models` are written this way.
 
