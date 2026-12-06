@@ -90,8 +90,12 @@ A probe ran with the final `claude_args` and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1
    - Repeating `--tools`, in case it is ever dropped: `Bash`, `Monitor`, `Task`, the editing tools, the web tools, and skills.
    - Read of `.git/`, `/proc`, `/home/runner/work/_temp`, `~/.claude`, `~/.claude.json`, and `~/.config`.
 4. **A collect step** writes the PR, its issues, the diff, and the file list into `.ai-review/` before Claude starts, using the job's read-only token. Claude never runs `gh`, so it never needs a token.
+   - The issues come in order: the ones the PR closes first, then `#numbers` from its title and body, without repeats, at most 10.
+   - It fails if the PR tracks files in `.ai-review/`.
+   - It runs before the action writes the token into `.git/config` (the checkout uses `persist-credentials: false`), so nothing it copies can hold that token.
 5. **`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"`** on the `review` job, without bubblewrap. With no shell there is nothing to isolate. Installing bubblewrap would mean an apt step plus relaxing an AppArmor sysctl.
-6. **A token check in `review`:**
+6. **A check step in `review`:**
+   - It first proves Claude's tool set on the runner. It fails unless the session's init message lists exactly `Read` and `StructuredOutput` and no MCP servers. The action's log hides that message, and `--tools` covers only built-in tools, so this is what catches an MCP server or a tool added by a later action version. In agent mode, v1.0.295 adds an MCP server only when `allowedTools` names its tools, or for commit signing (`src/mcp/install-mcp-server.ts`).
    - It reads the review from the execution file and refuses an Anthropic or GitHub token shape, using `grep -qE`.
    - Only a review that passes becomes the job output, so a refused one appears in no log and never reaches `post`.
    - The prompt tells Claude never to copy a token, key, or password into the review, even a fake one from the diff.
@@ -99,6 +103,18 @@ A probe ran with the final `claude_args` and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1
 8. **Test:** `.github/tests/ai-review.test.mjs`, run by `npm run test:hooks`. It runs the collect, check, and post scripts for real.
 
 Considered and left out: `allowed_non_write_users`. It would switch the action to a credential helper, so `.git/config` holds no token, and it would turn on the scrub and install bubblewrap. But it also turns off the action's check that the actor has write access, and the action's docs say to use it "with extreme caution".
+
+## Second pass of the security review
+
+The `security-reviewer` checked 97ada3d. It found both fixes landed and that no secret is reachable. It also raised:
+
+- **A question:** `--tools` doesn't cover MCP tools that the action might add. Answered by the tool check in decision 6.
+- **A bug:** `unique` sorted the issue numbers, so `.[:10]` kept the 10 smallest, and a PR naming `#1`–`#10` lost its closing issue. Fixed by the order in decision 4.
+- **An optional guard:** fail when the PR tracks `.ai-review/`. Added.
+
+Each of these has a test, and putting back `unique` or disabling the tool check makes its test fail.
+
+The result message that the action logs with `show_full_output: "false"` is a summary (`run-claude-sdk.ts`, `sanitizeSdkOutput`: subtype, turns, cost, denial count). It doesn't include `structured_output`, so a refused review doesn't reach the Claude step's log either.
 
 ## What this doesn't fix
 

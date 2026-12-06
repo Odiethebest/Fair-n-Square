@@ -16,7 +16,7 @@
     - `ai-review.yml` loads no project settings (`--setting-sources user`).
     - Claude gets only the Read tool (`--tools Read`), inside the checkout. A step before it writes the PR, its issues, and the diff into `.ai-review/`, so Claude never runs a command.
     - It denies `Bash`, `Monitor`, and `Task`, and Read of `.git/` (the action writes the job's token there), `/proc`, the runner's temp folder, and home config.
-    - A step after Claude refuses a review shaped like it holds a token, before the review becomes a job output.
+    - A step after Claude fails unless the session had only Read, with no MCP servers. It refuses a review shaped like it holds a token before the review becomes a job output.
     - Don't give the review a shell back. Claude Code allows read-only commands such as `rg --hidden` inside the checkout without a rule, and they can read `.git/config`.
     - `.github/tests/ai-review.test.mjs` checks all of this.
   - These rules (OWASP Top 10), loaded into every Claude Code session through CLAUDE.md.
