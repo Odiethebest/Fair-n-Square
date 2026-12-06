@@ -40,26 +40,47 @@ export function assignJudges(input: AssignmentInput): AssignmentResult {
   const judgeIds = uniqueSorted(input.judgeIds);
   const teamIds = uniqueSorted(input.teamIds);
   const conflicted = new Set(input.conflicts.map(pairKey));
+
+  // Existing pairs of judges and teams still in the input stay put: they
+  // count toward k, even if the pair has since been conflicted, and they
+  // set each judge's starting load. Pairs of anyone else are ignored.
+  const judgesOn = new Map(
+    teamIds.map((teamId) => [teamId, new Set<string>()]),
+  );
+  const load = new Map(judgeIds.map((judgeId) => [judgeId, 0]));
+  const loadOf = (judgeId: string) => load.get(judgeId) ?? 0;
+  for (const { judgeId, teamId } of input.existing) {
+    const onTeam = judgesOn.get(teamId);
+    if (onTeam && load.has(judgeId) && !onTeam.has(judgeId)) {
+      onTeam.add(judgeId);
+      load.set(judgeId, loadOf(judgeId) + 1);
+    }
+  }
+  const judgesOnTeam = (teamId: string) => judgesOn.get(teamId) ?? new Set();
+  const needOf = (teamId: string) =>
+    Math.max(0, input.judgesPerTeam - judgesOnTeam(teamId).size);
   const eligibleFor = (teamId: string) =>
-    judgeIds.filter((judgeId) => !conflicted.has(pairKey({ judgeId, teamId })));
+    judgeIds.filter(
+      (judgeId) =>
+        !judgesOnTeam(teamId).has(judgeId) &&
+        !conflicted.has(pairKey({ judgeId, teamId })),
+    );
 
   const errors: AssignmentError[] = teamIds
-    .filter((teamId) => eligibleFor(teamId).length < input.judgesPerTeam)
+    .filter((teamId) => eligibleFor(teamId).length < needOf(teamId))
     .map((teamId) => ({ code: "not_enough_judges", path: ["teams", teamId] }));
   if (errors.length > 0) {
     return { ok: false, errors };
   }
 
   const random = mulberry32(input.seed);
-  const load = new Map(judgeIds.map((judgeId) => [judgeId, 0]));
-  const loadOf = (judgeId: string) => load.get(judgeId) ?? 0;
   const pairs: AssignmentPair[] = [];
   for (const teamId of shuffled(teamIds, random)) {
     // Array.prototype.sort is stable, so judges with equal loads keep their
     // shuffled order.
     const picked = shuffled(eligibleFor(teamId), random)
       .sort((a, b) => loadOf(a) - loadOf(b))
-      .slice(0, input.judgesPerTeam);
+      .slice(0, needOf(teamId));
     for (const judgeId of picked) {
       load.set(judgeId, loadOf(judgeId) + 1);
       pairs.push({ judgeId, teamId });
