@@ -11,7 +11,7 @@ Don't:
 
 - Import Prisma, Clerk, or Next.js in `src/domain`.
 - Edit or weaken a test to make it pass.
-- Read, print, or modify `.env` or `.env.local`.
+- Read, print, or modify any env file other than `.env.example`, or anything in `.vercel/`.
 - Run destructive database commands (`prisma migrate reset`, `prisma db push --force-reset`) or edit a merged migration. Create a new migration instead.
 - Show judge identities to teams, or results before release.
 - Fetch URLs that teams or judges supplied.
