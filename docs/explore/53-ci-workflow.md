@@ -29,7 +29,7 @@ The repo has two workflows, `deploy.yml` (#55) and `ai-review.yml` (#56), and no
 2. **One job per check,** so a PR shows which check failed: `format`, `lint`, `typecheck`, `unit`, `hooks`, `integration`, `audit`. `hooks` isn't in the issue, but the user asked for the hook tests in CI, and they cost about 10 s.
 3. **`npm ci` in every job,** as the issue asks, including `audit`, even though `npm audit` reads only the lockfile.
 4. **Postgres 17** service, health-checked with `pg_isready`.
-5. **Concurrency:** a newer push cancels an older PR run, but runs on `main` are never cancelled, because `deploy.yml` deploys only after a `CI` run succeeds.
+5. **Concurrency:** a newer push cancels an older PR run, but runs on `main` are never cancelled, because `deploy.yml` deploys only after a `CI` run succeeds. Each push to `main` gets a concurrency group of its own commit: the first version shared one group per ref with `cancel-in-progress: false`, which still cancels a pending run when a third push queues (found by the AI review on PR #99).
 6. **Out of scope:** the temporary `workflow_dispatch` trigger in `deploy.yml` says to remove it "once CI is on main". That belongs to #55's owner after this merges, so this PR leaves it. Requiring the checks on `main` is Ziqi's step after merge.
 
 ## Gaps

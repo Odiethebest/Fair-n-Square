@@ -14,10 +14,11 @@ on:
 permissions:
   contents: read
 
-# A newer push replaces an older PR run. Runs on main are never cancelled,
-# because each one may be the run that a production deploy waits for.
+# A newer push replaces an older PR run. A push to main gets a group of its
+# own commit, so no run on main is ever cancelled, not even one still pending
+# (a shared group would cancel a pending run when a third push queues).
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
