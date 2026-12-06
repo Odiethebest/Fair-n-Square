@@ -42,6 +42,14 @@ export default async function MyEventsPage() {
                 Status: {STATUS_LABELS[event.status]} · Your roles:{" "}
                 {event.roles.map((role) => ROLE_LABELS[role]).join(", ")}
               </p>
+              {event.roles.includes("TEAM") && (
+                <Link
+                  href={`/events/${event.id}/team`}
+                  className="mt-1 inline-block text-sm underline underline-offset-4 hover:text-zinc-600 dark:hover:text-zinc-300"
+                >
+                  Team page
+                </Link>
+              )}
             </li>
           ))}
         </ul>
