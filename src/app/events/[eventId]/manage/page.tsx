@@ -44,6 +44,12 @@ export default async function ManageEventPage({
           Teams and invites
         </Link>
         <Link
+          href={`/events/${event.id}/manage/assignments`}
+          className="inline-block rounded-md border border-zinc-300 px-4 py-2 text-base font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+        >
+          Assignments
+        </Link>
+        <Link
           href={`/events/${event.id}/manage/results`}
           className="inline-block rounded-md border border-zinc-300 px-4 py-2 text-base font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
         >
