@@ -80,3 +80,26 @@ What happened along the way:
 The 42 survivors listed above, minus the one fixed, are the accepted ones: 20 comparator ties, 10 seeded-shuffle internals, and 11 defensive or equivalent. Any new survivor after a change to `src/domain` is either a missing test or belongs in one of these groups, with a reason.
 
 Not done here: a `mutation` job in `ci.yml` (Yunhong's file). It would take about a minute with `npm ci`.
+
+## The security review (after step 3)
+
+The `security-reviewer` sub-agent on `git diff origin/main...94eddd7` (lockfile left out) had one should-fix finding: **Stryker copied every file in the project root into its sandbox, env files included.** This note said above that Stryker deleted its sandbox after the run. That holds only for a successful run.
+
+- Stryker 10.1.1 doesn't read `.gitignore`. Its fixed ignore list is `node_modules`, `.git`, `*.tsbuildinfo`, `/stryker.log`, `.next`, `.nuxt`, `.svelte-kit`, and its own output (`node_modules/@stryker-mutator/core/dist/src/fs/project-reader.js`). So `.env`, `.vercel/`, `.claude/`, and `.playwright-mcp/` would be copied into `.stryker-tmp/sandbox-*/`.
+- After an error, Stryker keeps the sandbox unless `cleanTempDir` is `"always"` (`stryker.js`). An interrupted run keeps it too.
+- `.claude/settings.json` denies `Read(./.env)` and similar by root path, so a later session could read a copy in the sandbox and print it into a committed session export.
+
+The fix (in `stryker.config.mjs`):
+
+- `ignorePatterns` is now an allow-list: everything at the root is ignored except `src/`, `package.json`, `tsconfig.json`, and `vitest.config.mts`.
+- `cleanTempDir: "always"`.
+
+How it was checked:
+
+| Check                                                                         | Result                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A run with `--cleanTempDir false`, then the sandbox's top level, by name only | `src/`, `package.json`, `tsconfig.json`, `vitest.config.mts`, a link to `node_modules`, and `.next/` holding only a link to the project's `.next/node_modules` (Stryker links every `node_modules` it finds). Score unchanged at 95.04%. The sandbox was then deleted with `find -delete` |
+| A failing probe test that imports a domain module                             | The dry run failed (exit 1) and no sandbox was left. With `--cleanTempDir true`, Stryker's default, the same run left `.stryker-tmp/sandbox-*`. The probe and the leftover sandbox were deleted                                                                                           |
+
+- **The first probe didn't import a domain module, so Stryker never ran it.** The Vitest runner's `related` mode runs only tests that import the mutated files: 259 of the 351 unit tests.
+- **Not changed:** the reviewer also suggested denying `Read(./.stryker-tmp/**)` in `.claude/settings.json` as a backstop. With the allow-list, no env file reaches the sandbox, and `settings.json` is a shared file (#37), so it's left as a suggestion for Yunhong. `docs/claude/security.md` now states the rule for tools that copy the project.
