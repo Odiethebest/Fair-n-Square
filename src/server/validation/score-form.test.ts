@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { MAX_COMMENT_LENGTH } from "@/domain/judging";
 import {
+  MAX_COMMENT_FIELD_LENGTH,
   MAX_SCORE_FIELD_LENGTH,
   MAX_SCORE_FIELDS,
   parseScoreForm,
 } from "@/server/validation/score-form";
-import { MAX_FORM_FIELD_LENGTH } from "@/server/validation/create-event-form";
 
 const TEAM = "ckteam000000000000000001";
 const IMPACT = "ckcrit000000000000000001";
@@ -54,6 +55,37 @@ describe("parseScoreForm", () => {
     expect(result.ok && result.value.scores[DEMO]).toBeNaN();
   });
 
+  it("leaves the comment's length to the domain, up to the payload cap", () => {
+    const longest = "a".repeat(MAX_COMMENT_FIELD_LENGTH);
+    const result = parseScoreForm(
+      form([
+        ["teamId", TEAM],
+        ["comment", longest],
+      ]),
+    );
+
+    // The cap must leave room for the domain's limit, so the domain, not the
+    // parser, reports a comment that's too long (comment_too_long).
+    expect(MAX_COMMENT_FIELD_LENGTH).toBeGreaterThan(MAX_COMMENT_LENGTH);
+    expect(result.ok && result.value.comment).toBe(longest);
+  });
+
+  it("turns the CRLF line breaks a browser sends into LF, in the value and in what's echoed", () => {
+    const result = parseScoreForm(
+      form([
+        ["teamId", TEAM],
+        ["comment", "Line one\r\nLine two\rLine three"],
+      ]),
+    );
+
+    expect(result.ok && result.value.comment).toBe(
+      "Line one\nLine two\nLine three",
+    );
+    expect(result.ok && result.entered.comment).toBe(
+      "Line one\nLine two\nLine three",
+    );
+  });
+
   it("treats a missing comment as empty", () => {
     const result = parseScoreForm(form([["teamId", TEAM]]));
 
@@ -81,7 +113,7 @@ describe("parseScoreForm", () => {
       "a comment longer than the cap",
       [
         ["teamId", TEAM],
-        ["comment", "a".repeat(MAX_FORM_FIELD_LENGTH + 1)],
+        ["comment", "a".repeat(MAX_COMMENT_FIELD_LENGTH + 1)],
       ],
     ],
     [

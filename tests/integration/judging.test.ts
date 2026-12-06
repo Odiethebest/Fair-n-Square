@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_COMMENT_LENGTH } from "@/domain/judging";
 import type { EventStatus } from "@/domain/rubric";
 import { submitScores } from "@/server/actions/judging";
 import { getJudgeAssignments, getScoringForm } from "@/server/queries/judging";
@@ -563,6 +564,60 @@ describe("submitScores", () => {
       entered: {
         scores: { [s.impact.id]: "11", [s.execution.id]: "" },
         comment: "Draft note",
+      },
+    });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it(`saves a comment of ${MAX_COMMENT_LENGTH} characters, counting a browser's CRLF line break as one`, async () => {
+    const s = await seed();
+    signInAs(s.judge.userId);
+    // MAX_COMMENT_LENGTH characters once the CRLF becomes LF.
+    const half = MAX_COMMENT_LENGTH / 2;
+    const typed = `${"x".repeat(half - 1)}\r\n${"y".repeat(half)}`;
+
+    await expect(
+      submitScores(
+        INITIAL_STATE,
+        scoreForm(
+          s.event.id,
+          s.alpha.id,
+          { [s.impact.id]: "8", [s.execution.id]: "5" },
+          typed,
+        ),
+      ),
+    ).rejects.toMatchObject({
+      digest: expect.stringMatching(/^NEXT_REDIRECT;/),
+    });
+
+    const saved = await testDb.assignment.findUniqueOrThrow({
+      where: { id: s.judgeAlpha.id },
+    });
+    expect(saved.comment).toBe(`${"x".repeat(half - 1)}\n${"y".repeat(half)}`);
+    expect(saved.comment).toHaveLength(MAX_COMMENT_LENGTH);
+  });
+
+  it("returns comment_too_long with what was typed for a longer comment, and writes nothing", async () => {
+    const s = await seed();
+    signInAs(s.judge.userId);
+    const before = await snapshot();
+    const typed = "a".repeat(MAX_COMMENT_LENGTH + 1);
+
+    const result = await submitScores(
+      INITIAL_STATE,
+      scoreForm(
+        s.event.id,
+        s.alpha.id,
+        { [s.impact.id]: "8", [s.execution.id]: "5" },
+        typed,
+      ),
+    );
+
+    expect(result).toEqual({
+      errors: [{ code: "comment_too_long", path: ["comment"] }],
+      entered: {
+        scores: { [s.impact.id]: "8", [s.execution.id]: "5" },
+        comment: typed,
       },
     });
     expect(await snapshot()).toEqual(before);

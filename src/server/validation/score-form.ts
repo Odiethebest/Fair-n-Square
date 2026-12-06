@@ -1,6 +1,5 @@
 import { z } from "zod";
-import type { ScoreErrorCode } from "@/domain/judging";
-import { MAX_FORM_FIELD_LENGTH } from "@/server/validation/create-event-form";
+import { MAX_COMMENT_LENGTH, type ScoreErrorCode } from "@/domain/judging";
 
 /** The prefix of each score field's name: `score.<criterionId>`. */
 export const SCORE_FIELD_PREFIX = "score.";
@@ -8,12 +7,18 @@ export const SCORE_FIELD_PREFIX = "score.";
 /** Payload sanity limits. The real rules live in src/domain/judging.ts. */
 export const MAX_SCORE_FIELDS = 50;
 export const MAX_SCORE_FIELD_LENGTH = 20;
+/**
+ * Room for the domain's MAX_COMMENT_LENGTH even if every character were a
+ * CRLF line break, so a comment that's too long reaches the domain and gets
+ * comment_too_long instead of invalid_request.
+ */
+export const MAX_COMMENT_FIELD_LENGTH = 2 * MAX_COMMENT_LENGTH;
 
 const INTEGER_PATTERN = /^-?\d+$/;
 
 const scoreFormSchema = z.object({
   teamId: z.cuid(),
-  comment: z.string().max(MAX_FORM_FIELD_LENGTH),
+  comment: z.string().max(MAX_COMMENT_FIELD_LENGTH),
   scores: z
     .array(z.tuple([z.cuid(), z.string().max(MAX_SCORE_FIELD_LENGTH)]))
     .max(MAX_SCORE_FIELDS),
@@ -80,14 +85,14 @@ export function parseScoreForm(formData: FormData): ParseScoreFormResult {
     scores[criterionId] = toScore(raw);
   }
 
+  // Browsers send a textarea's line breaks as CRLF, but its maxLength counts
+  // each as one character; store LF so both agree with the domain's limit.
+  const comment = parsed.data.comment.replace(/\r\n?/g, "\n");
+
   return {
     ok: true,
-    value: {
-      teamId: parsed.data.teamId,
-      scores,
-      comment: parsed.data.comment,
-    },
-    entered: { scores: enteredScores, comment: parsed.data.comment },
+    value: { teamId: parsed.data.teamId, scores, comment },
+    entered: { scores: enteredScores, comment },
   };
 }
 
