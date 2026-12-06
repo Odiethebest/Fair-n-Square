@@ -89,7 +89,7 @@ Every planned issue is closed, or closes with this retro. Nothing moves to Sprin
 - **No merge without the partner's C.L.E.A.R. review on GitHub.** Turn on branch protection for `main` on 12/7: 1 approval and the CI checks, adding `E2E` once it is green. Yunhong reviews #120 (the #61 follow-up) first.
 - **One standup per person per day, 12/7, 12/8, and 12/9,** on Sprint 2's standup issue. Sprint 2 has 3 days, so nobody can miss one.
 - **The Clerk E2E setup on 12/7** (Ziqi), so #61's job goes green and #62 can start.
-- **Contribution balance:** Yunhong owns #62 and her parts of #65 (blog, video, reflection). Ziqi takes #64's remaining links, the Clerk setup, and reviews of Yunhong's PRs. Yunhong reviews every one of Ziqi's PRs from her own account. She starts with post-merge C.L.E.A.R. reviews of #120 and #123, which merged without one.
+- **Contribution balance:** Yunhong owns #62 and her parts of #65 (blog, video, reflection). Ziqi takes #64's remaining links, the Clerk setup, and reviews of Yunhong's PRs. Yunhong reviews every one of Ziqi's PRs from Yunhong's own account. #120 and #123 merged before Yunhong's review, so those two reviews were posted after the merge, on 12/6.
 - **Start each parallel session inside its own worktree,** after `npm ci` there (#91).
 - **File each session export on the day of its PR.**
 - **Stop after every `[RED]` commit for a human look before GREEN.** If a session is told not to stop, the PR says so, and the reviewer checks the RED runs first.
