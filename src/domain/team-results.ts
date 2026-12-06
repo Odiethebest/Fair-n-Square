@@ -77,14 +77,9 @@ export function buildTeamResults(input: TeamResultsInput): TeamResults {
   const scores = teamScores(weighted);
   const ranks = new Map(
     rankTeams(
-      // TEMPORARY can-fail check for #128: ranks by raw mean. Reverted next.
-      [...scores].map(([teamId]) => ({
+      [...scores].map(([teamId, score]) => ({
         teamId,
-        score: mean(
-          weighted
-            .filter((w) => w.teamId === teamId)
-            .map((w) => w.weightedScore),
-        ),
+        score,
         meanWeightedScore: mean(
           weighted
             .filter((w) => w.teamId === teamId)
