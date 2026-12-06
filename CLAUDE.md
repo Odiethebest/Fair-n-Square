@@ -15,7 +15,7 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 - `npm test` — unit tests (fast, no database); `npm test -- <path>` runs one file
 - `npm run test:integration` — server-layer tests in `tests/integration/` against the plain Postgres at `TEST_DATABASE_URL`, in a schema the run creates and drops; each test starts from an empty database. Fails if the variable is unset. `npm run test:integration -- <path>` runs one file
 - `npm run test:watch` — Vitest watch mode
-- `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`, temp git repos, no database)
+- `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`, temp git repos, no database) and for the sub-agent definitions in `.claude/agents/`
 - `npx vitest run src/path/to/file.test.ts` — one test file
 - `npx vitest run -t "test name"` — tests matching a name
 - `npm run db:generate` — generate the Prisma client into `src/generated/prisma`
@@ -23,6 +23,8 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 - `npm run db:seed` — rebuild the demo event (`prisma/seed.mts`): deletes the event with the fixed demo ID and creates it again, and touches no other event. Needs `SEED_USER_ID` (your own Clerk user ID) in `.env`; that user gets the organizer, judge, and team roles
 
 Copy `.env.example` to `.env` and fill it in before running the app or Prisma commands.
+
+CI (`.github/workflows/ci.yml`, workflow name `CI`) runs on every PR and every push to `main`, with one job each for `format:check`, lint, typecheck, `npm test`, `test:hooks`, the integration tests against a Postgres service, and `npm audit --audit-level=high`. It needs no secrets. `package.json` overrides `effect` to 3.22.1 because Prisma 7.10.1 pins a version with a high advisory; drop the override once Prisma ships a fixed `@prisma/config`.
 
 Integration tests need only a plain Postgres, with no Neon or Clerk. In CI, once the job has exported `TEST_DATABASE_URL` and installed dependencies:
 
@@ -46,7 +48,7 @@ Most permission prompts come from how a command is written, not from what it run
 - Don't prefix commands with `cd "<repo>" &&`, and don't `cd` into subfolders; use repo-relative paths. Claude Code always asks before a compound command that pairs `cd` with `git`, a write, an output redirect, or a relative file read (this repo denies `Read(./.env)`), even when every part is allowlisted.
 - Keep each command simple enough for a rule in `.claude/settings.json` to match. Shell variables (`F=...; cat $F`), `$(...)`, `for` loops, and heredocs can't be checked against the allowlist, so they usually ask. Make several plain calls instead, in parallel when they're independent.
 - Read and change files with Read, Edit, and Write. Search with plain `grep`, `find`, and `sed -n`. Don't use `python3`, `node -e`, `cat >>`, or `sed -i`: they ask, and the hooks don't see their edits.
-- When a read-only command keeps prompting, add a narrow pattern to `permissions.allow` in `.claude/settings.json`. Never add interpreters, `npx *`, or `gh api *`. Commits and pushes ask on purpose (the `ask` rules).
+- When a read-only command keeps prompting, add a narrow pattern to `permissions.allow` in `.claude/settings.json`. Never add interpreters, `npx *`, or `gh api *`. Pushes ask on purpose (the `ask` rules). Commits don't (#97): after a `[RED]` commit, Claude must stop for review on its own, because no prompt will stop it.
 
 ## Tech stack
 
@@ -158,6 +160,10 @@ Routes:
 - **Bash isn't checked:** `sed -i`, redirects, `cp`, or `mv` can still change a protected file, so never use them on evidence or migrations.
 - **Worktrees aren't covered by a session that moved into them:** the hooks resolve paths against `CLAUDE_PROJECT_DIR`, the folder the session started in. After a session started in the main checkout moves into a worktree (`EnterWorktree` or `cd`), committed evidence there isn't protected, Prettier doesn't format its files, and the Stop hook checks the main checkout's `src/`. This holds for worktrees under `.claude/worktrees/` too, because their paths match none of the protected folders. For parallel work, run `npm ci` in the worktree and start a new session there. Otherwise run `npx prettier --write` and the checks by hand, and never edit committed evidence in the worktree (#91).
 
+## Sub-agents
+
+- **`security-reviewer`** (`.claude/agents/security-reviewer.md`, #54): reviews a diff against the Security rules and reports each finding with `path:line`, rule, and fix, or "No findings". Use it before opening a PR that touches `src/`, `prisma/`, `next.config.ts`, `src/proxy.ts`, workflows, or `package.json`. Its tools are only Read, Grep, and Glob, because a sub-agent's `tools` can't limit Bash to read-only commands. So save the diff to a file first (for example `git --no-pager diff origin/main...HEAD` into your scratchpad), and pass the path, the range, the head commit, and, for another branch, a worktree at that head. From a terminal: `claude -p --agent security-reviewer -- "<the same inputs>"`. A test in `.claude/agents/tests/` keeps its tools read-only. Its report is input for the reviewer, not the independent C.L.E.A.R. review or a sign-off.
+
 ## HW5: custom skill and MCP
 
 Ziqi and Yunhong each do HW5 separately in this repo, and each person's work is graded on its own. The graded evidence includes each skill's v1 → v2 history, so how a run went matters as much as its result.
@@ -179,7 +185,7 @@ Append a dated, one-line rule whenever Claude repeats a mistake or a retro produ
 - 2026-11-19: settings.json `ask` rules don't override the permission mode; in auto mode a commit can go through without a prompt, so check the mode before letting Claude commit.
 - 2026-11-19: Setup or chore work still gets an issue first, so every commit and branch can reference one.
 - 2026-11-19: Native Claude Code builds on macOS and Linux (2.1.117 and later) have no Glob/Grep tools; search with Read and read-only shell commands. Part 3 on Windows also searched through Bash.
-- 2026-11-19: Some of this file describes what the repo doesn't have yet: shadcn/ui isn't installed (use plain Tailwind), and there is no CI.
+- 2026-11-19: Some of this file describes what the repo doesn't have yet: shadcn/ui isn't installed (use plain Tailwind).
 - 2026-11-19: Clerk's sign-up page has a bot check, so a human creates test users through the Clerk Backend API; never give Claude the secret key.
 - 2026-11-20: Claude can't see what happens outside its session (merges, deleted files, pushes from a terminal); tell it, and run `git status -sb` before reporting ahead or behind counts.
 - 2026-11-20: Use `git --no-pager` for diff and log, and check `git status -sb` after every push to confirm it landed.

@@ -1,0 +1,158 @@
+# CI (#53). The checks every pull request and every push to main must pass:
+# format, lint, typecheck, unit tests, hook tests, integration tests against
+# Postgres, and npm audit, one job each so a PR shows which check failed.
+# deploy.yml deploys production only after this workflow, by its name `CI`,
+# succeeds on a push to main. Design and checks: docs/explore/53-ci-workflow.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# No job writes anything, and no job reads a secret.
+permissions:
+  contents: read
+
+# A newer push replaces an older PR run. A push to main gets a group of its
+# own commit, so no run on main is ever cancelled, not even one still pending
+# (a shared group would cancel a pending run when a third push queues).
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: 26
+  # `prisma generate` needs DATABASE_URL_UNPOOLED set (env() in
+  # prisma.config.ts) but never connects to it.
+  PLACEHOLDER_DATABASE_URL: postgresql://ci-placeholder@localhost:5432/unused
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # The generated client is gitignored, and code that imports it doesn't
+      # typecheck without it.
+      - name: Generate the Prisma client
+        env:
+          DATABASE_URL_UNPOOLED: ${{ env.PLACEHOLDER_DATABASE_URL }}
+        run: npm run db:generate
+      - run: npm run typecheck
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  hooks:
+    # The Claude Code hooks in .claude/hooks/, tested against temp git repos.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run test:hooks
+
+  integration:
+    # Server actions and queries against a real Postgres. The run creates its
+    # own schema, migrates it, and drops it (tests/integration/global-setup.ts).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # A throwaway password for a database that exists only in this job.
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: fair_n_square_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fair_n_square_test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Generate the Prisma client
+        env:
+          DATABASE_URL_UNPOOLED: ${{ env.TEST_DATABASE_URL }}
+        run: npm run db:generate
+      - run: npm run test:integration
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # Fails on high and critical advisories. The effect override in
+      # package.json is why this passes with Prisma 7.10.1 (#53).
+      - run: npm audit --audit-level=high
