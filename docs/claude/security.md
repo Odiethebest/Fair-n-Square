@@ -12,6 +12,13 @@
   - Dependency audit (#53): `npm audit --audit-level=high` in the `audit` job of `CI`.
   - SAST: CodeQL (`.github/workflows/codeql.yml`, `security-extended` queries) on every PR, every push to `main`, and weekly (#58); and the read-only `security-reviewer` sub-agent (`.claude/agents/`, #54), run by hand on a diff before a PR.
   - Review: the security items in the Definition of Done, checked in every PR's C.L.E.A.R. review; the AI review workflow (#56) posts its own on every PR.
+  - What the AI review can reach (#110):
+    - `ai-review.yml` loads no project settings (`--setting-sources user`).
+    - Claude gets only the Read tool (`--tools Read`), inside the checkout. A step before it writes the PR, its issues, and the diff into `.ai-review/`, so Claude never runs a command.
+    - It denies `Bash`, `Monitor`, and `Task`, and Read of `.git/` (the action writes the job's token there), `/proc`, the runner's temp folder, and home config.
+    - A step after Claude fails unless the session had only Read, with no MCP servers. It refuses a review shaped like it holds a token before the review becomes a job output.
+    - Don't give the review a shell back. Claude Code allows read-only commands such as `rg --hidden` inside the checkout without a rule, and they can read `.git/config`.
+    - `.github/tests/ai-review.test.mjs` checks all of this.
   - These rules (OWASP Top 10), loaded into every Claude Code session through CLAUDE.md.
 - **Logging:** log authorization denials and edits rejected by locking, without secrets or personal data.
 - **AI feature (stretch):** treat judges' notes as untrusted input that may contain prompt injection. The agent gets read-only tools scoped to one team and writes drafts only. Nothing reaches a team until an organizer approves it.

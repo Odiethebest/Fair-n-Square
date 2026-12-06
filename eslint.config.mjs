@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "src/generated/**",
+    // The HTML report from npm run test:coverage (#63).
+    "coverage/**",
   ]),
 ]);
 

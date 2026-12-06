@@ -45,10 +45,10 @@ Fair-n-Square is built for organizers running events with 10 to 60 teams, for ju
 | Organizers | Add teams and share invite links for judges and teams                                                  | Done                                                                                                                                   |
 | Judges     | Declare conflicts of interest, so they're never assigned a team they shouldn't score                   | Planned ([#45](https://github.com/Odiethebest/Fair-n-Square/issues/45))                                                                |
 | Organizers | Assign judges automatically: exactly _k_ judges per team, never a conflicted judge, load spread evenly | Planned ([#43](https://github.com/Odiethebest/Fair-n-Square/issues/43))                                                                |
-| Judges     | See their assigned teams and score them with a quick rubric form on a phone                            | Planned ([#57](https://github.com/Odiethebest/Fair-n-Square/issues/57))                                                                |
+| Judges     | See their assigned teams and score them with a quick rubric form on a phone                            | Done                                                                                                                                   |
 | Organizers | Watch a live progress board that flags missing, flat, and outlier scores                               | Planned ([#44](https://github.com/Odiethebest/Fair-n-Square/issues/44), [#46](https://github.com/Odiethebest/Fair-n-Square/issues/46)) |
 | Organizers | Get a ranking that normalizes each judge's scores, then release it                                     | Scoring rules done; page planned ([#59](https://github.com/Odiethebest/Fair-n-Square/issues/59))                                       |
-| Teams      | Add project details, then see their scores and the judges' comments after release                      | Planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47), [#60](https://github.com/Odiethebest/Fair-n-Square/issues/60)) |
+| Teams      | Add project details, then see their scores and the judges' comments after release                      | Results after release done; editing project details planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47))            |
 
 **Live app:** <https://fair-n-square-ten.vercel.app>, deployed from `main` (see [Deploys](#deploys)). It uses Clerk's development instance for now.
 
@@ -153,32 +153,32 @@ Fair-n-Square
 
 ## Repository Layout
 
-| Path          | Purpose                                                                                                     |
-| ------------- | ----------------------------------------------------------------------------------------------------------- |
-| `src/app/`    | Pages, layouts, and Server Actions wiring                                                                   |
-| `src/server/` | `auth.ts` (`requireUser`, `requireEventRole`), `actions/`, `queries/`, `validation/` (Zod parsers), `db.ts` |
-| `src/domain/` | Rubric validation, scoring and ranking, event access, event list, invites and joining                       |
-| `src/lib/`    | CSP, `frame-ancestors`, and `Referrer-Policy` builder used by `next.config.ts`                              |
-| `prisma/`     | Schema and migrations: Event, Criterion, EventMember, Team, Invite, Conflict, Assignment, Score             |
-| `tests/`      | Postgres integration tests and test-data factories (with #71)                                               |
-| `docs/`       | Product requirements, CLAUDE.md modules, explore notes, plans, sprints, session exports, HW4 and HW5        |
-| `.claude/`    | Permission rules, hooks, the project skills, and the security-reviewer sub-agent                            |
+| Path          | Purpose                                                                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`    | Pages, layouts, and Server Actions wiring                                                                                                    |
+| `src/server/` | `auth.ts` (`requireUser`, `requireEventRole`), `actions/`, `queries/`, `validation/` (Zod parsers), `db.ts`                                  |
+| `src/domain/` | Rubric validation, scoring and ranking, event access, event list, invites and joining, score submission and locking, team results visibility |
+| `src/lib/`    | CSP, `frame-ancestors`, and `Referrer-Policy` builder used by `next.config.ts`                                                               |
+| `prisma/`     | Schema and migrations: Event, Criterion, EventMember, Team, Invite, Conflict, Assignment, Score                                              |
+| `tests/`      | Postgres integration tests and test-data factories (with #71)                                                                                |
+| `docs/`       | Product requirements, CLAUDE.md modules, explore notes, plans, sprints, session exports, HW4 and HW5                                         |
+| `.claude/`    | Permission rules, hooks, the project skills, and the security-reviewer sub-agent                                                             |
 
 ---
 
 ## Routes
 
-| Route                                                         | Who                                                  | Status                                                                                                                                 |
-| ------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                                                           | Everyone                                             | Done                                                                                                                                   |
-| `/events`                                                     | Events I belong to, in any role                      | Done                                                                                                                                   |
-| `/events/new`                                                 | Any signed-in user: create an event with a rubric    | Done                                                                                                                                   |
-| `/events/[eventId]/manage`                                    | Organizer: summary, rubric, and status changes       | Done; assignments, progress, and results planned                                                                                       |
-| `/events/[eventId]/manage/invites`                            | Organizer: add teams, create and revoke invite links | Done                                                                                                                                   |
-| `/events/[eventId]/judge`, `/events/[eventId]/judge/[teamId]` | Judge: assigned teams and the scoring form           | Planned ([#57](https://github.com/Odiethebest/Fair-n-Square/issues/57))                                                                |
-| `/events/[eventId]/team`                                      | Team: project details and released results           | Planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47), [#60](https://github.com/Odiethebest/Fair-n-Square/issues/60)) |
-| `/join/[token]`                                               | Any signed-in user with a valid link: join the event | Done                                                                                                                                   |
-| `/api/events/[eventId]/progress`                              | Organizer-only JSON for the polling progress board   | Planned ([#46](https://github.com/Odiethebest/Fair-n-Square/issues/46))                                                                |
+| Route                                                         | Who                                                  | Status                                                                                        |
+| ------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `/`                                                           | Everyone                                             | Done                                                                                          |
+| `/events`                                                     | Events I belong to, in any role                      | Done                                                                                          |
+| `/events/new`                                                 | Any signed-in user: create an event with a rubric    | Done                                                                                          |
+| `/events/[eventId]/manage`                                    | Organizer: summary, rubric, and status changes       | Done; assignments, progress, and results planned                                              |
+| `/events/[eventId]/manage/invites`                            | Organizer: add teams, create and revoke invite links | Done                                                                                          |
+| `/events/[eventId]/judge`, `/events/[eventId]/judge/[teamId]` | Judge: assigned teams and the scoring form           | Done                                                                                          |
+| `/events/[eventId]/team`                                      | Team: project details and released results           | Done; editing details planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47)) |
+| `/join/[token]`                                               | Any signed-in user with a valid link: join the event | Done                                                                                          |
+| `/api/events/[eventId]/progress`                              | Organizer-only JSON for the polling progress board   | Planned ([#46](https://github.com/Odiethebest/Fair-n-Square/issues/46))                       |
 
 ---
 
@@ -258,21 +258,22 @@ gitleaks' default rules miss two of this project's secrets, so [`.gitleaks.toml`
 
 ## Testing
 
-| Command                      | What it runs                                                                                                                                                                                                  | Needs               |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `npm test`                   | Unit tests in `src/**/*.test.ts`: domain rules with fast-check properties, form validation, security headers                                                                                                  | Nothing             |
-| `npm test -- <path>`         | One test file                                                                                                                                                                                                 | Nothing             |
-| `npx vitest run -t "<name>"` | Tests whose name matches                                                                                                                                                                                      | Nothing             |
-| `npm run test:watch`         | Vitest in watch mode                                                                                                                                                                                          | Nothing             |
-| `npm run test:integration`   | Server actions and queries in `tests/integration/` against a real Postgres. Each run creates and drops its own schema, each test starts from an empty database, and only Clerk identity is stubbed (with #71) | `TEST_DATABASE_URL` |
-| `npm run test:hooks`         | The Claude Code hooks in `.claude/hooks/`, run with `node:test` against temp git repos, and the sub-agent definitions in `.claude/agents/`                                                                    | Git                 |
-| `npm run typecheck`          | `next typegen`, then `tsc --noEmit`                                                                                                                                                                           | Nothing             |
-| `npm run lint`               | ESLint                                                                                                                                                                                                        | Nothing             |
-| `npm run format:check`       | Prettier                                                                                                                                                                                                      | Nothing             |
+| Command                      | What it runs                                                                                                                                                                                                       | Needs               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| `npm test`                   | Unit tests in `src/**/*.test.ts`: domain rules with fast-check properties, form validation, security headers                                                                                                       | Nothing             |
+| `npm test -- <path>`         | One test file                                                                                                                                                                                                      | Nothing             |
+| `npx vitest run -t "<name>"` | Tests whose name matches                                                                                                                                                                                           | Nothing             |
+| `npm run test:watch`         | Vitest in watch mode                                                                                                                                                                                               | Nothing             |
+| `npm run test:integration`   | Server actions and queries in `tests/integration/` against a real Postgres. Each run creates and drops its own schema, each test starts from an empty database, and only Clerk identity is stubbed (with #71)      | `TEST_DATABASE_URL` |
+| `npm run test:coverage`      | Unit and integration tests in one run, with line coverage of `src/domain`, `src/server`, and `src/lib`; fails below 70%. HTML report in `coverage/`                                                                | `TEST_DATABASE_URL` |
+| `npm run test:hooks`         | The Claude Code hooks in `.claude/hooks/`, run with `node:test` against temp git repos; the sub-agent definitions in `.claude/agents/`; and the AI review workflow's tool rules and token guard (`.github/tests/`) | Git, Bash, jq       |
+| `npm run typecheck`          | `next typegen`, then `tsc --noEmit`                                                                                                                                                                                | Nothing             |
+| `npm run lint`               | ESLint                                                                                                                                                                                                             | Nothing             |
+| `npm run format:check`       | Prettier                                                                                                                                                                                                           | Nothing             |
 
 Business rules in `src/domain` and the authorization rules are built strictly test-first, one acceptance criterion at a time, with `[RED]`, `[GREEN]`, and `[REFACTOR]` commits.
 
-**Coverage scope (planned):** unit and integration tests together, at least 70% overall with CI failing below that ([#63](https://github.com/Odiethebest/Fair-n-Square/issues/63)), aiming for 90% or more in `src/domain`. Also planned: Playwright end-to-end tests, one happy path per role ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61), [#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)), and Stryker mutation testing on `src/domain` with a score of 80% or more ([#66](https://github.com/Odiethebest/Fair-n-Square/issues/66)).
+**Coverage scope:** `npm run test:coverage` runs the unit and integration tests together and measures `src/domain`, `src/server`, and `src/lib`. The UI in `src/app` is left to the end-to-end tests, and the generated Prisma client (`src/generated`) is outside the measured folders. CI fails below 70% line coverage and uploads the HTML report as the `coverage-report` artifact ([#63](https://github.com/Odiethebest/Fair-n-Square/issues/63)); the aim for `src/domain` is 90% or more. Also planned: Playwright end-to-end tests, one happy path per role ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61), [#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)), and Stryker mutation testing on `src/domain` with a score of 80% or more ([#66](https://github.com/Odiethebest/Fair-n-Square/issues/66)).
 
 ---
 
@@ -284,7 +285,7 @@ The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every
 | -------------------------------------------------------------------------- | ------------------------------------------------------------- | ------- |
 | Format, lint, typecheck, unit tests, hook tests, and `npm audit`           | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done    |
 | Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done    |
-| Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Planned |
+| Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Done    |
 | Playwright end-to-end tests                                                | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) | Planned |
 | AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Done    |
 | Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Done    |
@@ -302,6 +303,7 @@ The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every
 | `unit`        | `npm test`                                                                                                                                                                                                             |
 | `hooks`       | `npm run test:hooks`                                                                                                                                                                                                   |
 | `integration` | `npm run test:integration` against a `postgres:17` service container                                                                                                                                                   |
+| `coverage`    | `npm run test:coverage` against a `postgres:17` service container; fails below 70% lines and uploads the `coverage-report` artifact                                                                                    |
 | `audit`       | `npm audit --audit-level=high`                                                                                                                                                                                         |
 | `secrets`     | gitleaks (pinned release, checksum-verified) over the whole git history, with findings redacted and the extra rules in `.gitleaks.toml`; then a check that those rules, and a default rule, still catch random samples |
 
@@ -315,11 +317,22 @@ CodeQL runs in its own workflow, [`.github/workflows/codeql.yml`](.github/workfl
 
 [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) runs [`claude-code-action`](https://github.com/anthropics/claude-code-action) each time a PR from this repo is opened or updated, and posts one C.L.E.A.R. review on it as a PR review from `github-actions[bot]`.
 
-- **Two jobs.** `review` runs Claude with a token that can only read, in the `default` permission mode with a short tool list (`gh pr view`, `gh pr diff`, `gh issue view`, `git diff`, `grep`, `ls`), so it can't edit files, run the repo's code, or post anything. It returns the review as structured output. `post` holds the workflow's only write permission (`pull-requests: write`), runs no Claude, and posts the review under a fixed header that names the reviewed commit.
-- **Advice, not a gate.** The review follows [docs/claude/clear-review.md](docs/claude/clear-review.md) and the security rules, and ends with what it checked and what it didn't (it runs no tests or builds). Findings never fail the job; it fails only when no review comes back. It isn't the partner's independent review or a sign-off, so it shouldn't become a required check.
+- **Two jobs.** `review` has a token that can only read.
+  - A first step writes the PR, the issues it closes or names, the diff (one patch per file), and the list of tracked files into `.ai-review/`.
+  - Claude then runs in the `default` permission mode with one tool, Read, inside the checkout. So it can't run commands, edit files, or post anything. It returns the review as structured output.
+  - A last step checks the review for tokens.
+  - `post` holds the workflow's only write permission (`pull-requests: write`), runs no Claude, and posts the review under a fixed header that names the reviewed commit.
+- **Advice, not a gate.** The review follows [docs/claude/clear-review.md](docs/claude/clear-review.md) and the security rules, and ends with what it checked and what it didn't (it runs no tests or builds). Findings never fail the job; it fails only when no review comes back or the token check refuses it. It isn't the partner's independent review or a sign-off, so it shouldn't become a required check.
 - **Cost.** Each run uses the Claude subscription behind `CLAUDE_CODE_OAUTH_TOKEN` (made with `claude setup-token`). A newer push cancels a review that's still running.
 - **Pinned.** The action is pinned to the commit of `v1.0.295`. Update it in a reviewed PR.
-- **Known risk: the OAuth token is readable in the review job.** Claude's allowed commands can print the environment of its own process, which holds `CLAUDE_CODE_OAUTH_TOKEN`: `grep` on `/proc/self/environ`, `git diff --no-index`, or `gh --jq '$ENV'`. Only people with write access can start a run, and they can already read the repo's secrets by changing the workflow in their own PR, so write access is the real boundary. What's left is text from outside the team, such as an issue a PR links (anyone can open one on a public repo). A prompt injection there could get Claude to post the token, encoded, in the public review; GitHub masks only the exact value. If a review ever shows something like that, replace the secret with a new token. Options for hardening it later are in the [explore note](docs/explore/56-ai-review.md).
+- **What Claude can reach** ([#110](https://github.com/Odiethebest/Fair-n-Square/issues/110)). Before #110, Claude's commands could print `CLAUDE_CODE_OAUTH_TOKEN` and the job's GitHub token, which the action writes into `.git/config`. Now:
+  - `--tools Read` leaves Claude no shell, so no command can print the environment, search the checkout, or run the PR's code. Deny rules, which win over any allow, repeat that for `Bash`, `Monitor`, and `Task`.
+  - Read is denied for `.git/`, `/proc`, the runner's temp folder, and the home config folders. Reads outside the checkout are denied anyway, because nobody can approve one.
+  - `--setting-sources user` keeps `main`'s `.claude/settings.json` (its allow rules and hooks) and `.mcp.json` out of the session.
+  - `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` stays on as a second layer.
+  - The check step first fails unless the session's init message shows that Claude had only Read, with no MCP servers. Then it refuses a review that contains an Anthropic or GitHub token shape. It reads the review from the action's execution file, not from `env:`, so a refused review appears in no log. Only a review that passes becomes the job output, and GitHub also drops any output that holds a secret's exact value.
+  - `npm run test:hooks` checks the settings and runs the three step scripts. The [explore note](docs/explore/110-ai-review-secrets.md) has the probes behind each rule.
+- **What's left.** Only people with write access can start a run, and they can change the workflow in their own PR, so write access is still the boundary. An encoded token would pass both GitHub's check and the token check; what keeps the values away from Claude is having only Read. The review can't search the code, so it may miss context outside the diff. If the token check ever refuses a review, or GitHub drops one as containing a secret, replace `CLAUDE_CODE_OAUTH_TOKEN` with a new token (`claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`) and revoke the old one.
 
 ### Deploys
 
@@ -375,7 +388,7 @@ Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odie
 - **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md).
 - **Sprint 2 (Dec 7–9):** the judging path (invites, assignment, scoring, results) and the deliverables.
 
-Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), Vercel preview and production deploys, CI on every PR, and an AI review of every PR.
+Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, judges scoring their assigned teams on a phone, the team page with results after release, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), Vercel preview and production deploys, CI on every PR, and an AI review of every PR.
 
 The blog post and demo video are coming with [#65](https://github.com/Odiethebest/Fair-n-Square/issues/65).
 
