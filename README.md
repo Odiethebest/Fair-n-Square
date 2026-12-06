@@ -100,13 +100,13 @@ flowchart LR
         proxy["src/proxy.ts<br/>clerkMiddleware()"]
         app["src/app<br/>routes, Server Components, Server Actions"]
         server["src/server<br/>authenticate → authorize → validate (Zod)<br/>→ domain → Prisma → DTO"]
-        domain["src/domain<br/>pure rules: rubric, scoring,<br/>normalization, ranking, access"]
+        domain["src/domain<br/>pure rules: rubric, status, invites,<br/>assignment, scoring, normalization,<br/>ranking, access"]
         proxy --> app --> server --> domain
     end
 
     clerk["Clerk<br/>sign-in and sessions"]
     neon[("Neon Postgres<br/>Prisma 7")]
-    gha["GitHub Actions<br/>ci.yml, e2e.yml, deploy.yml, ai-review.yml"]
+    gha["GitHub Actions<br/>ci.yml, e2e.yml, codeql.yml,<br/>ai-review.yml, deploy.yml"]
 
     user -->|HTTPS| proxy
     user -->|hosted sign-in| clerk
@@ -142,10 +142,12 @@ Fair-n-Square
 ├── prisma/
 │   ├── schema.prisma
 │   └── migrations/          # includes hand-written CHECK constraints
-├── tests/                   # integration tests and factories (with #71)
+├── tests/                   # integration tests and factories
 ├── e2e/                     # Playwright end-to-end tests (playwright.config.ts at the root)
 ├── docs/                    # requirements, plans, sprints, homework evidence
-├── .claude/                 # Claude Code settings and skills
+├── .github/                 # workflows, and tests of the workflows (.github/tests/)
+├── .githooks/               # the gitleaks pre-commit hook
+├── .claude/                 # Claude Code settings, hooks, skills, and the security-reviewer agent
 ├── CLAUDE.md                # project rules for Claude Code
 └── .mcp.json                # MCP servers
 ```
@@ -154,17 +156,19 @@ Fair-n-Square
 
 ## Repository Layout
 
-| Path          | Purpose                                                                                                                                      |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`    | Pages, layouts, and Server Actions wiring                                                                                                    |
-| `src/server/` | `auth.ts` (`requireUser`, `requireEventRole`), `actions/`, `queries/`, `validation/` (Zod parsers), `db.ts`                                  |
-| `src/domain/` | Rubric validation, scoring and ranking, event access, event list, invites and joining, score submission and locking, team results visibility |
-| `src/lib/`    | CSP, `frame-ancestors`, and `Referrer-Policy` builder used by `next.config.ts`                                                               |
-| `prisma/`     | Schema and migrations: Event, Criterion, EventMember, Team, Invite, Conflict, Assignment, Score                                              |
-| `tests/`      | Postgres integration tests and test-data factories (with #71)                                                                                |
-| `e2e/`        | Playwright end-to-end tests, their global setup, and the data each test builds and deletes                                                   |
-| `docs/`       | Product requirements, CLAUDE.md modules, explore notes, plans, sprints, session exports, HW4 and HW5                                         |
-| `.claude/`    | Permission rules, hooks, the project skills, and the security-reviewer sub-agent                                                             |
+| Path          | Purpose                                                                                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`    | Pages, layouts, and Server Actions wiring                                                                                                                                          |
+| `src/server/` | `auth.ts` (`requireUser`, `requireEventRole`), `actions/`, `queries/`, `validation/` (Zod parsers), `db.ts`                                                                        |
+| `src/domain/` | Rubric validation, status transitions, invites and joining, judge assignment, score submission and locking, scoring and ranking, event access, event list, team results visibility |
+| `src/lib/`    | CSP, `frame-ancestors`, and `Referrer-Policy` builder used by `next.config.ts`                                                                                                     |
+| `prisma/`     | Schema and migrations: Event, Criterion, EventMember, Team, Invite, Conflict, Assignment, Score                                                                                    |
+| `tests/`      | Postgres integration tests and test-data factories                                                                                                                                 |
+| `e2e/`        | Playwright end-to-end tests, their global setup, and the data each test builds and deletes                                                                                         |
+| `docs/`       | Product requirements, CLAUDE.md modules, explore notes, plans, sprints, session exports, HW4 and HW5                                                                               |
+| `.github/`    | The CI, E2E, CodeQL, AI review, and deploy workflows, and the tests in `.github/tests/` that check the AI review, deploy, and E2E workflows                                        |
+| `.githooks/`  | The gitleaks pre-commit hook (see [Secret scanning before commit](#6-secret-scanning-before-commit))                                                                               |
+| `.claude/`    | Permission rules, hooks, the project skills, and the security-reviewer sub-agent                                                                                                   |
 
 ---
 
@@ -190,7 +194,7 @@ Fair-n-Square
 
 ### Prerequisites
 
-- Node.js 20.9 or later (required by Next.js 16) and npm
+- Node.js 20.19+, 22.12+, or 24+ (the range Prisma 7 supports; CI and deploys use Node 26) and npm
 - A [Neon](https://neon.com/) Postgres database, with both its pooled and direct connection strings
 - A [Clerk](https://clerk.com/) development instance
 - For integration and E2E tests only: any plain Postgres
@@ -210,18 +214,18 @@ npm ci
 cp .env.example .env
 ```
 
-| Variable                            | Used by                                                             | Where to get it                                           |
-| ----------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------- |
-| `DATABASE_URL`                      | The app at runtime (pooled, through `@prisma/adapter-neon`)         | Neon: the connection string whose host contains `-pooler` |
-| `DATABASE_URL_UNPOOLED`             | The Prisma CLI, for migrations                                      | Neon: the direct connection string                        |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | The browser and the server                                          | Clerk Dashboard → API keys                                |
-| `CLERK_SECRET_KEY`                  | The server only                                                     | Clerk Dashboard → API keys                                |
-| `SEED_USER_ID`                      | `npm run db:seed` only                                              | Clerk Dashboard → Users: your own user ID (`user_…`)      |
-| `TEST_DATABASE_URL`                 | `npm run test:integration` only (with #71); export it in your shell | Any plain Postgres used only for tests                    |
-| `E2E_DATABASE_URL`                  | `npm run test:e2e` only: the app under test and the tests' data     | Any plain Postgres used only for E2E tests                |
-| `E2E_CLERK_PUBLISHABLE_KEY`         | `npm run test:e2e` only, in place of the app's Clerk keys           | The E2E Clerk instance → API keys                         |
-| `E2E_CLERK_SECRET_KEY`              | `npm run test:e2e` only                                             | The E2E Clerk instance → API keys                         |
-| `E2E_ORGANIZER_EMAIL`               | `npm run test:e2e` only                                             | The E2E test user's email (see [E2E](#e2e))               |
+| Variable                            | Used by                                                                              | Where to get it                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `DATABASE_URL`                      | The app at runtime (pooled, through `@prisma/adapter-neon`)                          | Neon: the connection string whose host contains `-pooler` |
+| `DATABASE_URL_UNPOOLED`             | The Prisma CLI, for migrations                                                       | Neon: the direct connection string                        |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | The browser and the server                                                           | Clerk Dashboard → API keys                                |
+| `CLERK_SECRET_KEY`                  | The server only                                                                      | Clerk Dashboard → API keys                                |
+| `SEED_USER_ID`                      | `npm run db:seed` only                                                               | Clerk Dashboard → Users: your own user ID (`user_…`)      |
+| `TEST_DATABASE_URL`                 | `npm run test:integration` and `npm run test:coverage` only; export it in your shell | Any plain Postgres used only for tests                    |
+| `E2E_DATABASE_URL`                  | `npm run test:e2e` only: the app under test and the tests' data                      | Any plain Postgres used only for E2E tests                |
+| `E2E_CLERK_PUBLISHABLE_KEY`         | `npm run test:e2e` only, in place of the app's Clerk keys                            | The E2E Clerk instance → API keys                         |
+| `E2E_CLERK_SECRET_KEY`              | `npm run test:e2e` only                                                              | The E2E Clerk instance → API keys                         |
+| `E2E_ORGANIZER_EMAIL`               | `npm run test:e2e` only                                                              | The E2E test user's email (see [E2E](#e2e))               |
 
 Only `NEXT_PUBLIC_*` variables reach the browser, so no secret ever gets that prefix.
 
@@ -273,7 +277,7 @@ gitleaks' default rules miss two of this project's secrets, so [`.gitleaks.toml`
 | `npm test -- <path>`         | One test file                                                                                                                                                                                                                                                                          | Nothing             |
 | `npx vitest run -t "<name>"` | Tests whose name matches                                                                                                                                                                                                                                                               | Nothing             |
 | `npm run test:watch`         | Vitest in watch mode                                                                                                                                                                                                                                                                   | Nothing             |
-| `npm run test:integration`   | Server actions and queries in `tests/integration/` against a real Postgres. Each run creates and drops its own schema, each test starts from an empty database, and only Clerk identity is stubbed (with #71)                                                                          | `TEST_DATABASE_URL` |
+| `npm run test:integration`   | Server actions and queries in `tests/integration/` against a real Postgres. Each run creates and drops its own schema, each test starts from an empty database, and only Clerk identity is stubbed                                                                                     | `TEST_DATABASE_URL` |
 | `npm run test:coverage`      | Unit and integration tests in one run, with line coverage of `src/domain`, `src/server`, and `src/lib`; fails below 70%. HTML report in `coverage/`                                                                                                                                    | `TEST_DATABASE_URL` |
 | `npm run test:e2e`           | Playwright tests in `e2e/` in Chromium, against a production build on port 3100 that uses `E2E_DATABASE_URL`, signed in with Clerk's testing helpers. HTML report in `playwright-report/`                                                                                              | The `E2E_*` values  |
 | `npm run test:mutation`      | Stryker mutation testing of `src/domain` with the unit tests; fails below an 80% mutation score. HTML report in `reports/mutation/`                                                                                                                                                    | Nothing             |
@@ -281,12 +285,14 @@ gitleaks' default rules miss two of this project's secrets, so [`.gitleaks.toml`
 | `npm run typecheck`          | `next typegen`, then `tsc --noEmit`                                                                                                                                                                                                                                                    | Nothing             |
 | `npm run lint`               | ESLint                                                                                                                                                                                                                                                                                 | Nothing             |
 | `npm run format:check`       | Prettier                                                                                                                                                                                                                                                                               | Nothing             |
+| `npm run format`             | Prettier, rewriting files in place                                                                                                                                                                                                                                                     | Nothing             |
+| `npm run build`              | The production build (`next build`), as the E2E tests run it. Deploys build with `vercel build` instead. Needs the generated client, and `DATABASE_URL` set (the build never connects)                                                                                                 | `.env`              |
 
 Business rules in `src/domain` and the authorization rules are built strictly test-first, one acceptance criterion at a time, with `[RED]`, `[GREEN]`, and `[REFACTOR]` commits.
 
 **Coverage scope:** `npm run test:coverage` runs the unit and integration tests together and measures `src/domain`, `src/server`, and `src/lib`. The UI in `src/app` is left to the end-to-end tests, and the generated Prisma client (`src/generated`) is outside the measured folders. CI fails below 70% line coverage and uploads the HTML report as the `coverage-report` artifact ([#63](https://github.com/Odiethebest/Fair-n-Square/issues/63)); the aim for `src/domain` is 90% or more.
 
-**End-to-end tests:** the organizer's path runs in Playwright ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61)): an organizer releases a closed event and sees the teams in normalized order, with data where the raw mean would order them differently. The judge's path ([#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)) runs at 375 px: a judge scores one of two assigned teams, and only that team turns "Submitted" in their list. Neither page may scroll sideways. Both specs run in the `E2E` job, which can't pass until the E2E Clerk setup below exists.
+**End-to-end tests:** two Playwright specs run in the `E2E` job (see [E2E](#e2e)). In the organizer's path ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61)), an organizer releases a closed event and sees the teams in normalized order, with data where the raw mean would order them differently. The judge's path ([#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)) runs at 375 px: a judge scores one of two assigned teams, and only that team turns "Submitted" in their list. Neither page may scroll sideways. Both first passed on 2026-12-06, once the Clerk test application existed. Each was also shown to fail when its rule breaks: sorting the ranking by raw mean weighted score fails the organizer spec on the rank column, and not saving `submittedAt` fails the judge spec on "Submitted".
 
 **Mutation testing:** `npm run test:mutation` runs [Stryker](https://stryker-mutator.io/) on `src/domain` ([#66](https://github.com/Odiethebest/Fair-n-Square/issues/66)). It changes the domain code one small edit at a time and checks that some unit test fails on each change. The score was 95.04% on 2026-12-06, against a target of 80%. The mutants that survive and why they're accepted are in [docs/explore/66-stryker.md](docs/explore/66-stryker.md). It runs locally in about 10 seconds and isn't in CI yet.
 
@@ -294,18 +300,18 @@ Business rules in `src/domain` and the authorization rules are built strictly te
 
 ## CI/CD and Security
 
-The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every pull request:
+Every pull request from this repo goes through these GitHub Actions gates:
 
-| Gate                                                                       | Issue                                                         | Status  |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------- | ------- |
-| Format, lint, typecheck, unit tests, hook tests, and `npm audit`           | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done    |
-| Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done    |
-| Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Done    |
-| Playwright end-to-end tests: the organizer's path                          | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) | Done    |
-| Playwright end-to-end tests: the judge's path on a phone                   | [#62](https://github.com/Odiethebest/Fair-n-Square/issues/62) | Written |
-| AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Done    |
-| Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Done    |
-| Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) | Done    |
+| Gate                                                                       | Issue                                                         | Status |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------- | ------ |
+| Format, lint, typecheck, unit tests, hook tests, and `npm audit`           | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done   |
+| Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done   |
+| Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Done   |
+| Playwright end-to-end tests: the organizer's path                          | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) | Done   |
+| Playwright end-to-end tests: the judge's path on a phone                   | [#62](https://github.com/Odiethebest/Fair-n-Square/issues/62) | Done   |
+| AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Done   |
+| Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Done   |
+| Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) | Done   |
 
 ### CI
 
@@ -409,6 +415,8 @@ This project is built with [Claude Code](https://docs.anthropic.com/en/docs/clau
 
 Every issue goes Explore → Plan → Implement → Commit, with explore notes in [`docs/explore/`](docs/explore/) and plans in [`docs/plans/`](docs/plans/). Pull requests get a [C.L.E.A.R. review](docs/claude/clear-review.md) and an AI disclosure, and they're merged with a merge commit, never squashed, so the TDD history stays visible.
 
+Parallel work runs in git worktrees, one Claude Code session each: #41 (status transitions) and #42 (teams and invites) were each built in their own worktree, and both sessions are exported in [`docs/sessions/`](docs/sessions/). The hooks resolve paths against the folder a session started in, so CLAUDE.md's Hooks section says to start a new session inside each worktree.
+
 ---
 
 ## Project Status
@@ -418,7 +426,7 @@ Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odie
 - **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md) and [retrospective](docs/sprints/sprint-1/retro.md).
 - **Sprint 2 (Dec 7–9):** the judging path (invites, assignment, scoring, results) and the deliverables.
 
-Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, automatic judge assignment, judges scoring their assigned teams on a phone, the team page with results after release, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), the organizer's results page with the normalized ranking and release, Vercel preview and production deploys, CI on every PR, an AI review of every PR, a Playwright E2E test of the organizer's path, and mutation testing of the domain rules.
+Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, adding teams with invite links for judges and teams and joining through them, automatic judge assignment, judges scoring their assigned teams on a phone, the team page with results after release, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), the organizer's results page with the normalized ranking and release, Vercel preview and production deploys, CI on every PR, an AI review of every PR, mutation testing of the domain rules, and Playwright E2E tests of the organizer's path and the judge's path on a phone.
 
 The blog post and demo video are coming with [#65](https://github.com/Odiethebest/Fair-n-Square/issues/65).
 
