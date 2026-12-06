@@ -12,6 +12,7 @@
     "test:coverage": "vitest run --config vitest.coverage.config.mts --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:mutation": "stryker run",
     "test:hooks": "node --test \".claude/hooks/tests/*.test.mjs\" \".claude/agents/tests/*.test.mjs\" \".github/tests/*.test.mjs\"",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
@@ -34,6 +35,8 @@
   "devDependencies": {
     "@clerk/testing": "^2.3.3",
     "@playwright/test": "^1.65.2",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.2",
     "@types/react": "^19",

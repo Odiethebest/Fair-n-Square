@@ -19,6 +19,9 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "test-results/**",
     "blob-report/**",
+    // Stryker's report and sandbox (#66).
+    "reports/**",
+    ".stryker-tmp/**",
   ]),
 ]);
 
