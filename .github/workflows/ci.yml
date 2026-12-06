@@ -1,6 +1,7 @@
 # CI (#53). The checks every pull request and every push to main must pass:
 # format, lint, typecheck, unit tests, hook tests, integration tests against
-# Postgres, and npm audit, one job each so a PR shows which check failed.
+# Postgres, coverage of unit and integration tests together (#63), and npm
+# audit, one job each so a PR shows which check failed.
 # deploy.yml deploys production only after this workflow, by its name `CI`,
 # succeeds on a push to main. Design and checks: docs/explore/53-ci-workflow.md.
 name: CI
@@ -140,6 +141,51 @@ jobs:
           DATABASE_URL_UNPOOLED: ${{ env.TEST_DATABASE_URL }}
         run: npm run db:generate
       - run: npm run test:integration
+
+  coverage:
+    # Unit and integration tests together, measuring src/domain, src/server,
+    # and src/lib (vitest.coverage.config.mts, #63). Fails below 70% line
+    # coverage. The report is uploaded even when the threshold fails.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # A throwaway password for a database that exists only in this job.
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: fair_n_square_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fair_n_square_test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Generate the Prisma client
+        env:
+          DATABASE_URL_UNPOOLED: ${{ env.TEST_DATABASE_URL }}
+        run: npm run db:generate
+      - run: npm run test:coverage
+      - name: Upload the coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: error
 
   audit:
     runs-on: ubuntu-latest
