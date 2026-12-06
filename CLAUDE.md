@@ -15,7 +15,7 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 - `npm test` — unit tests (fast, no database); `npm test -- <path>` runs one file
 - `npm run test:integration` — server-layer tests in `tests/integration/` against the plain Postgres at `TEST_DATABASE_URL`, in a schema the run creates and drops; each test starts from an empty database. Fails if the variable is unset. `npm run test:integration -- <path>` runs one file
 - `npm run test:watch` — Vitest watch mode
-- `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`, temp git repos, no database)
+- `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`, temp git repos, no database) and for the sub-agent definitions in `.claude/agents/`
 - `npx vitest run src/path/to/file.test.ts` — one test file
 - `npx vitest run -t "test name"` — tests matching a name
 - `npm run db:generate` — generate the Prisma client into `src/generated/prisma`
@@ -159,6 +159,10 @@ Routes:
 - **Stop `stop-tests.mjs`**: when `src/` has uncommitted changes, runs `npm test` and, if it fails, tells Claude to fix it before stopping; it skips when `stop_hook_active` is set.
 - **Bash isn't checked:** `sed -i`, redirects, `cp`, or `mv` can still change a protected file, so never use them on evidence or migrations.
 - **Worktrees aren't covered by a session that moved into them:** the hooks resolve paths against `CLAUDE_PROJECT_DIR`, the folder the session started in. After a session started in the main checkout moves into a worktree (`EnterWorktree` or `cd`), committed evidence there isn't protected, Prettier doesn't format its files, and the Stop hook checks the main checkout's `src/`. This holds for worktrees under `.claude/worktrees/` too, because their paths match none of the protected folders. For parallel work, run `npm ci` in the worktree and start a new session there. Otherwise run `npx prettier --write` and the checks by hand, and never edit committed evidence in the worktree (#91).
+
+## Sub-agents
+
+- **`security-reviewer`** (`.claude/agents/security-reviewer.md`, #54): reviews a diff against the Security rules and reports each finding with `path:line`, rule, and fix, or "No findings". Use it before opening a PR that touches `src/`, `prisma/`, `next.config.ts`, `src/proxy.ts`, workflows, or `package.json`. Its tools are only Read, Grep, and Glob, because a sub-agent's `tools` can't limit Bash to read-only commands. So save the diff to a file first (for example `git --no-pager diff origin/main...HEAD` into your scratchpad), and pass the path, the range, the head commit, and, for another branch, a worktree at that head. From a terminal: `claude -p --agent security-reviewer -- "<the same inputs>"`. A test in `.claude/agents/tests/` keeps its tools read-only. Its report is input for the reviewer, not the independent C.L.E.A.R. review or a sign-off.
 
 ## HW5: custom skill and MCP
 
