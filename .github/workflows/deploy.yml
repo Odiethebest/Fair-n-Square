@@ -6,16 +6,13 @@ name: Deploy
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-  # Production deploys only after the CI workflow (#53) passes on a push to main.
+  # Production deploys only after the CI workflow (#53) passes on a push to
+  # main. There is no manual trigger (#105): to redeploy production, re-run
+  # the latest Deploy run on main, and `tip` still checks the commit.
   workflow_run:
     workflows: [CI]
     types: [completed]
     branches: [main]
-  # TEMPORARY: a manual production deploy from main, for the first deploy
-  # before #53's CI workflow exists (#55, decision 4 in the explore note). It
-  # skips the CI requirement, so a manual run does the checks that need no
-  # database itself. Remove this trigger, and that step, once CI is on main.
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -76,12 +73,11 @@ jobs:
         run: echo "url=$(vercel deploy --prebuilt)" >> "$GITHUB_OUTPUT"
 
   tip:
-    # A push to main whose CI run passed, or (temporarily) a manual run on main.
+    # A push to main whose CI run passed.
     if: >-
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -94,7 +90,7 @@ jobs:
         id: tip
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
@@ -140,14 +136,6 @@ jobs:
         env:
           DATABASE_URL_UNPOOLED: ${{ env.BUILD_PLACEHOLDER_DATABASE_URL }}
         run: npm run db:generate
-      # TEMPORARY, with workflow_dispatch: a manual run hasn't passed CI.
-      - name: Check (manual runs only)
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          npm run format:check
-          npm run lint
-          npm run typecheck
-          npm test
       - name: Build
         env:
           DATABASE_URL: ${{ env.BUILD_PLACEHOLDER_DATABASE_URL }}

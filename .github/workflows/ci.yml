@@ -224,6 +224,29 @@ jobs:
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tarball"
           echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$tarball" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
-      # --redact keeps any secret it finds out of this public log.
+      # --redact keeps any secret it finds out of this public log. The config is
+      # named, not found by gitleaks, so this scan and the check below load the
+      # same rules (#105).
       - name: Scan the git history
-        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose .'
+        run: '"$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --no-banner --verbose .'
+      # .gitleaks.toml (#105) must keep catching what it was written for: its
+      # two custom rules, and the default rules it extends (github-pat stands
+      # in for those). The samples are random, made here, and never committed,
+      # and the report is redacted.
+      - name: Check the rules
+        run: |
+          samples="$RUNNER_TEMP/gitleaks-samples"
+          report="$RUNNER_TEMP/gitleaks-samples.json"
+          mkdir -p "$samples"
+          {
+            echo "DATABASE_URL=postgresql://neondb_owner:npg_$(openssl rand -hex 6)@ep-sample-$(openssl rand -hex 4)-pooler.us-east-2.aws.neon.tech/neondb"
+            echo "CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-$(openssl rand -hex 48)"
+            echo "GITHUB_TOKEN=ghp_$(openssl rand -hex 18)"
+          } > "$samples/samples.txt"
+          "$RUNNER_TEMP/gitleaks" dir "$samples" --config .gitleaks.toml \
+            --redact --no-banner --exit-code 0 \
+            --report-format json --report-path "$report"
+          if ! jq -e 'map(.RuleID) | any(. == "postgres-url-with-password") and any(. == "anthropic-oauth-token") and any(. == "github-pat")' "$report" > /dev/null; then
+            echo "::error::.gitleaks.toml missed a sample. Rules that reported: $(jq -r 'map(.RuleID) | join(", ")' "$report")"
+            exit 1
+          fi
