@@ -15,6 +15,10 @@ const eslintConfig = defineConfig([
     "src/generated/**",
     // The HTML report from npm run test:coverage (#63).
     "coverage/**",
+    // Playwright's E2E output (#61).
+    "playwright-report/**",
+    "test-results/**",
+    "blob-report/**",
   ]),
 ]);
 
