@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { config as loadDotenv } from "dotenv";
-import { readE2eEnv } from "./e2e/support/env";
+import { assertTestClerkInstance, readE2eEnv } from "./e2e/support/env";
 
 /**
  * E2E tests (#61): `npm run test:e2e`. Playwright builds the app and starts
@@ -15,12 +15,17 @@ const env = readE2eEnv();
 
 // @clerk/testing reads Clerk's usual variable names, so the E2E instance's
 // keys go under them, replacing any app keys .env loaded. The server below
-// gets the same keys.
+// gets the same keys. Playwright loads this file again in each test worker,
+// which inherits the replaced keys, so the check against the app's own keys
+// runs once, in the first load, before they are replaced.
 const clerkEnv = {
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: env.E2E_CLERK_PUBLISHABLE_KEY,
   CLERK_SECRET_KEY: env.E2E_CLERK_SECRET_KEY,
 };
-Object.assign(process.env, clerkEnv);
+if (process.env.E2E_CLERK_KEYS_IN_PLACE !== "1") {
+  assertTestClerkInstance(env, process.env);
+  Object.assign(process.env, clerkEnv, { E2E_CLERK_KEYS_IN_PLACE: "1" });
+}
 
 const PORT = 3100;
 const BASE_URL = `http://localhost:${PORT}`;

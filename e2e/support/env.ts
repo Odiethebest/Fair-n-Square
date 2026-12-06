@@ -38,3 +38,37 @@ export function readE2eEnv(
   }
   return result as E2eEnv;
 }
+
+/**
+ * The E2E keys must belong to a Clerk development instance kept for tests,
+ * never the one real users are in: a secret key can manage every user of its
+ * instance, and production still runs on the development instance's keys.
+ * @clerk/testing 2.3.3 doesn't refuse a production key itself. `appEnv` holds
+ * the app's own keys as .env loaded them; CI has none, so there only the
+ * human setup keeps them apart. Errors name variables, never values.
+ */
+export function assertTestClerkInstance(
+  e2e: E2eEnv,
+  appEnv: Record<string, string | undefined>,
+): void {
+  const publishable = e2e.E2E_CLERK_PUBLISHABLE_KEY;
+  const secret = e2e.E2E_CLERK_SECRET_KEY;
+  if (!publishable.startsWith("pk_test_") || !secret.startsWith("sk_test_")) {
+    throw new Error(
+      "E2E_CLERK_PUBLISHABLE_KEY and E2E_CLERK_SECRET_KEY must be a Clerk development instance's keys (pk_test_ and sk_test_).",
+    );
+  }
+  const sameAsApp = [
+    sameValue(appEnv.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, publishable),
+    sameValue(appEnv.CLERK_SECRET_KEY, secret),
+  ];
+  if (sameAsApp.includes(true)) {
+    throw new Error(
+      "E2E_CLERK_PUBLISHABLE_KEY and E2E_CLERK_SECRET_KEY must come from a Clerk application kept for tests, not the app's own instance (NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY in .env).",
+    );
+  }
+}
+
+function sameValue(a: string | undefined, b: string): boolean {
+  return a !== undefined && a === b;
+}
