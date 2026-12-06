@@ -1,9 +1,13 @@
 import type { EventStatus } from "@/domain/rubric";
 
-// RED stub (#43): replaced in the GREEN commit.
+/**
+ * Judges can be assigned while the event is DRAFT or JUDGING (decided on
+ * 2026-12-05). During judging a re-run fills the gaps of teams and judges
+ * that joined late; once judging closes, no judge could score a new
+ * assignment. Every assignment write must check this.
+ */
 export function canAssignJudges(status: EventStatus): boolean {
-  void status;
-  return false;
+  return status === "DRAFT" || status === "JUDGING";
 }
 
 /** A judge (their JUDGE EventMember ID) and a team in one event. */
