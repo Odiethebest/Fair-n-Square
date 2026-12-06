@@ -32,6 +32,8 @@ const BASE_URL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  // Only specs: e2e/support/*.test.ts are Vitest unit tests (`npm test`).
+  testMatch: "**/*.spec.ts",
   globalSetup: "./e2e/global-setup.ts",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
