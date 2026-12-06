@@ -83,6 +83,7 @@ The repo has one workflow, `deploy.yml`. Nothing reviews PRs automatically, and 
 
   A prompt injection could get Claude to put the token, encoded, into the public review. GitHub masks only the exact value.
 
+- **Superseded by #110 (2026-12-05):** after run 47594362502 on PR #108 dropped its review as possibly containing a secret, the workflow was hardened. See [`110-ai-review-secrets.md`](110-ai-review-secrets.md).
 - **Decision (Ziqi): document the risk; leave the workflow as it is.** Only people with write access can start a run. They can already read every secret by editing the workflow in their own PR (a `pull_request` run uses the PR's workflow file), so write access is the real boundary. The risk that remains is text written by someone outside the team, such as an issue that a PR links: the repo is public, so anyone can open an issue. The README's AI review section says so. Hardening is still possible later:
   - `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` (subprocess env scrub, plus bubblewrap PID isolation);
   - a deny rule for `Read(//proc/**)`;
