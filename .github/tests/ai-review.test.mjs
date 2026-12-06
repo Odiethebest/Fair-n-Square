@@ -107,11 +107,14 @@ function postScript() {
   return body.join("\n");
 }
 
-/** The post step's TOKEN_PATTERN, as written in its env. */
+/**
+ * The post step's TOKEN_PATTERN. Prettier quotes it with ", and without a
+ * backslash in it a quoted YAML string is taken as written.
+ */
 function tokenPattern() {
-  const match = /^\s+TOKEN_PATTERN: '([^']+)'$/m.exec(job("post"));
-  assert.ok(match, "post sets TOKEN_PATTERN: '…'");
-  return match[1];
+  const match = /^\s+TOKEN_PATTERN: (["'])([^"'\\]+)\1$/m.exec(job("post"));
+  assert.ok(match, "post sets TOKEN_PATTERN to a quoted string without \\");
+  return match[2];
 }
 
 /**
@@ -184,14 +187,14 @@ test("post refuses an empty review", () => {
 test("post refuses a review that contains a token, and doesn't print it", () => {
   const word = `${ALNUM}_-`;
   const fakes = {
-    "Anthropic API key": `sk-ant-api03-${random(93, word)}AA`,
-    "Anthropic OAuth token": `sk-ant-oat01-${random(80, word)}`,
-    "GitHub Actions token": `ghs_${random(36)}`,
-    "GitHub classic PAT": `ghp_${random(36)}`,
-    "GitHub OAuth token": `gho_${random(36)}`,
-    "GitHub user-to-server token": `ghu_${random(36)}`,
-    "GitHub refresh token": `ghr_${random(36)}`,
-    "GitHub fine-grained PAT": `github_pat_${random(22)}_${random(59)}`,
+    "an Anthropic API key": `sk-ant-api03-${random(93, word)}AA`,
+    "an Anthropic OAuth token": `sk-ant-oat01-${random(80, word)}`,
+    "a GitHub Actions token": `ghs_${random(36)}`,
+    "a GitHub classic PAT": `ghp_${random(36)}`,
+    "a GitHub OAuth token": `gho_${random(36)}`,
+    "a GitHub user-to-server token": `ghu_${random(36)}`,
+    "a GitHub refresh token": `ghr_${random(36)}`,
+    "a GitHub fine-grained PAT": `github_pat_${random(22)}_${random(59)}`,
   };
   for (const [kind, fake] of Object.entries(fakes)) {
     for (const review of [
@@ -199,11 +202,11 @@ test("post refuses a review that contains a token, and doesn't print it", () => 
       `${fake}\n${ORDINARY_REVIEW}`,
     ]) {
       const run = runPost(review);
-      assert.ok(run.status !== 0, `post refuses a review with a ${kind}`);
-      assert.ok(!run.posted, `gh pr review didn't run for a ${kind}`);
+      assert.ok(run.status !== 0, `post refuses a review with ${kind}`);
+      assert.ok(!run.posted, `gh pr review didn't run for ${kind}`);
       assert.ok(
         !run.output.includes(fake),
-        `post's output doesn't contain the ${kind}`,
+        `post's output doesn't contain ${kind}`,
       );
     }
   }
