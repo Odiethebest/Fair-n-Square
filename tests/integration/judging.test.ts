@@ -22,7 +22,7 @@ const MISSING_ID = "ckmissing000000000000000";
 
 /**
  * Event A (scale 1–10, criteria Impact 60 and Execution 40) in `status`:
- * - judge: assigned Alpha (not submitted) and Bravo (submitted at 09:00 with
+ * - judge: assigned Alpha (not submitted) and Bravo (submitted on 2026-01-15, in the past, with
  *   Impact 4, Execution 6 and a comment)
  * - otherJudge: assigned Alpha and Charlie; their Alpha scores are 9 and 9
  * - Delta has no assignment
@@ -75,7 +75,7 @@ async function seed(status: EventStatus = "JUDGING") {
     judgeId: judge.id,
     teamId: bravo.id,
     comment: "Solid",
-    submittedAt: new Date("2026-12-06T09:00:00Z"),
+    submittedAt: new Date("2026-01-15T09:00:00Z"),
   });
   await testDb.score.createMany({
     data: [
@@ -88,7 +88,7 @@ async function seed(status: EventStatus = "JUDGING") {
     judgeId: otherJudge.id,
     teamId: alpha.id,
     comment: "Other judge's note",
-    submittedAt: new Date("2026-12-06T09:30:00Z"),
+    submittedAt: new Date("2026-01-15T09:30:00Z"),
   });
   await testDb.score.createMany({
     data: [
@@ -310,7 +310,7 @@ describe("getScoringForm", () => {
       ],
       scores: { [s.impact.id]: 4, [s.execution.id]: 6 },
       comment: "Solid",
-      submittedAt: new Date("2026-12-06T09:00:00Z"),
+      submittedAt: new Date("2026-01-15T09:00:00Z"),
     });
   });
 
@@ -416,7 +416,7 @@ describe("submitScores", () => {
     });
     expect(saved.comment).toBeNull();
     expect(saved.submittedAt?.getTime()).toBeGreaterThan(
-      new Date("2026-12-06T09:00:00Z").getTime(),
+      new Date("2026-01-15T09:00:00Z").getTime(),
     );
     expect(
       await testDb.score.count({ where: { assignmentId: s.judgeBravo.id } }),
