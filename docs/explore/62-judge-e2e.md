@@ -41,3 +41,19 @@
 - **No local run is possible in this session**, and the `E2E` job fails on `main` too. The repo has no Clerk test application, test user, `E2E_CLERK_SECRET_KEY` secret, or `E2E_*` variables yet. That setup is human-only (CLAUDE.md: never give Claude the secret key). So the spec can be typechecked, linted, and listed, but not run.
 - **The "can fail" proof** (the 2026-11-20 lesson) needs that run. The app already works, so the spec isn't a genuine RED. It's committed as `test(e2e):`, without a `[RED]` tag, as #61's organizer spec was. After the Clerk setup, break the submit once and see the spec fail. For example, comment out the `submittedAt` update in `src/server/actions/judging.ts`. Then revert.
 - **The `E2E` job's single job is named `organizer`.** The judge spec runs in it too. Renaming the job is cosmetic and is Ziqi's file, so this PR leaves it.
+
+## Results (2026-12-06, after steps 0–2)
+
+| Check                                                                                                       | Result                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`, `npm run lint`                                                                         | Pass                                                                                                                                                                                                                  |
+| `npm run format:check`                                                                                      | The committed files pass; it flags only an untracked local file outside this change                                                                                                                                   |
+| `npm test`                                                                                                  | 18 files, 351 tests pass (Vitest doesn't pick up the spec)                                                                                                                                                            |
+| `npm run test:hooks`                                                                                        | 90 tests: 86 pass, 4 fail. All 4 are in `.github/tests/ai-review.test.mjs` and fail with `jq: command not found`, because jq isn't installed on this Windows machine. No hook or workflow file changed; CI runs these |
+| `npx playwright test --list` with placeholder `E2E_*` values (`pk_test_`/`sk_test_` prefixes, no real keys) | Lists both specs in the `chromium` project, so `npm run test:e2e` and the `E2E` job run the judge spec                                                                                                                |
+| `npm run test:e2e`                                                                                          | **Not run.** The Clerk test application, its user, and the `E2E_*` values don't exist yet, here or in the repo                                                                                                        |
+
+Not verified here, and needed before #62 is done:
+
+- **The spec end to end, locally and in the `E2E` job,** once the human Clerk setup from #61 exists.
+- **That it can fail:** comment out the `submittedAt` update in `src/server/actions/judging.ts`, run the spec, see it fail on "Submitted", and revert.
