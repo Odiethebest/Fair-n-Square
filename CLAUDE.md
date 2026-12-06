@@ -24,6 +24,8 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 
 Copy `.env.example` to `.env` and fill it in before running the app or Prisma commands.
 
+CI (`.github/workflows/ci.yml`, workflow name `CI`) runs on every PR and every push to `main`, with one job each for `format:check`, lint, typecheck, `npm test`, `test:hooks`, the integration tests against a Postgres service, and `npm audit --audit-level=high`. It needs no secrets. `package.json` overrides `effect` to 3.22.1 because Prisma 7.10.1 pins a version with a high advisory; drop the override once Prisma ships a fixed `@prisma/config`.
+
 Integration tests need only a plain Postgres, with no Neon or Clerk. In CI, once the job has exported `TEST_DATABASE_URL` and installed dependencies:
 
 ```sh
@@ -179,7 +181,7 @@ Append a dated, one-line rule whenever Claude repeats a mistake or a retro produ
 - 2026-11-19: settings.json `ask` rules don't override the permission mode; in auto mode a commit can go through without a prompt, so check the mode before letting Claude commit.
 - 2026-11-19: Setup or chore work still gets an issue first, so every commit and branch can reference one.
 - 2026-11-19: Native Claude Code builds on macOS and Linux (2.1.117 and later) have no Glob/Grep tools; search with Read and read-only shell commands. Part 3 on Windows also searched through Bash.
-- 2026-11-19: Some of this file describes what the repo doesn't have yet: shadcn/ui isn't installed (use plain Tailwind), and there is no CI.
+- 2026-11-19: Some of this file describes what the repo doesn't have yet: shadcn/ui isn't installed (use plain Tailwind).
 - 2026-11-19: Clerk's sign-up page has a bot check, so a human creates test users through the Clerk Backend API; never give Claude the secret key.
 - 2026-11-20: Claude can't see what happens outside its session (merges, deleted files, pushes from a terminal); tell it, and run `git status -sb` before reporting ahead or behind counts.
 - 2026-11-20: Use `git --no-pager` for diff and log, and check `git status -sb` after every push to confirm it landed.
