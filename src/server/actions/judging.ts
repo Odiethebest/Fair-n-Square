@@ -72,15 +72,23 @@ export async function submitScores(
 
   const now = new Date();
   const saved = await db.$transaction(async (tx) => {
-    // Re-checks the lock in the write itself (the rule canEditSubmission
-    // applies), so a close that lands after the check above still wins.
-    const { count } = await tx.assignment.updateMany({
-      where: { id: assignment.id, event: { status: "JUDGING" } },
-      data: { comment: submission.value.comment, submittedAt: now },
+    // Re-checks the lock (the rule canEditSubmission applies) by writing the
+    // event row, which row-locks it until commit. A close in progress makes
+    // this wait and then re-read the committed status; a close that starts
+    // later waits for this submission. So no scores land after a close.
+    // Postgres row locks need raw SQL in Prisma; this write (which moves
+    // only Event.updatedAt) takes one through the generated client instead.
+    const open = await tx.event.updateMany({
+      where: { id: eventId, status: "JUDGING" },
+      data: { status: "JUDGING" },
     });
-    if (count === 0) {
+    if (open.count === 0) {
       return false;
     }
+    await tx.assignment.update({
+      where: { id: assignment.id },
+      data: { comment: submission.value.comment, submittedAt: now },
+    });
     for (const { criterionId, value } of submission.value.scores) {
       await tx.score.upsert({
         where: {
