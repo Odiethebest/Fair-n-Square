@@ -286,7 +286,7 @@ Business rules in `src/domain` and the authorization rules are built strictly te
 
 **Coverage scope:** `npm run test:coverage` runs the unit and integration tests together and measures `src/domain`, `src/server`, and `src/lib`. The UI in `src/app` is left to the end-to-end tests, and the generated Prisma client (`src/generated`) is outside the measured folders. CI fails below 70% line coverage and uploads the HTML report as the `coverage-report` artifact ([#63](https://github.com/Odiethebest/Fair-n-Square/issues/63)); the aim for `src/domain` is 90% or more.
 
-**End-to-end tests:** the organizer's path runs in Playwright ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61)): an organizer releases a closed event and sees the teams in normalized order, with data where the raw mean would order them differently. The judge's path on a phone is planned ([#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)).
+**End-to-end tests:** the organizer's path runs in Playwright ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61)): an organizer releases a closed event and sees the teams in normalized order, with data where the raw mean would order them differently. The judge's path ([#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)) runs at 375 px: a judge scores one of two assigned teams, and only that team turns "Submitted" in their list. Neither page may scroll sideways. Both specs run in the `E2E` job, which can't pass until the E2E Clerk setup below exists.
 
 **Mutation testing:** `npm run test:mutation` runs [Stryker](https://stryker-mutator.io/) on `src/domain` ([#66](https://github.com/Odiethebest/Fair-n-Square/issues/66)). It changes the domain code one small edit at a time and checks that some unit test fails on each change. The score was 95.04% on 2026-12-06, against a target of 80%. The mutants that survive and why they're accepted are in [docs/explore/66-stryker.md](docs/explore/66-stryker.md). It runs locally in about 10 seconds and isn't in CI yet.
 
@@ -302,7 +302,7 @@ The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every
 | Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done    |
 | Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Done    |
 | Playwright end-to-end tests: the organizer's path                          | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) | Done    |
-| Playwright end-to-end tests: the judge's path on a phone                   | [#62](https://github.com/Odiethebest/Fair-n-Square/issues/62) | Planned |
+| Playwright end-to-end tests: the judge's path on a phone                   | [#62](https://github.com/Odiethebest/Fair-n-Square/issues/62) | Written |
 | AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Done    |
 | Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Done    |
 | Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) | Done    |
