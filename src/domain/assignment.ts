@@ -25,32 +25,39 @@ export type AssignmentResult =
   | { ok: false; errors: AssignmentError[] };
 
 /**
- * Gives every team exactly k distinct judges, never one conflicted with it.
- * If some team has fewer than k eligible judges, returns an error naming
- * each such team (in team ID order) and assigns nothing.
+ * Gives every team exactly k distinct judges, never one conflicted with it,
+ * and returns the new pairs by team ID, then judge ID. If some team has
+ * fewer than k eligible judges, returns an error naming each such team (in
+ * team ID order) and assigns nothing.
+ *
+ * The IDs are deduplicated and sorted first, so their order doesn't matter.
+ * Teams are visited in an order shuffled by `seed`; each takes its
+ * least-loaded eligible judges, with ties broken by the same shuffle. So
+ * the same input and seed always give the same pairs, and with no conflicts
+ * the loads stay within one of each other (docs/explore/43-assign-judges.md).
  */
 export function assignJudges(input: AssignmentInput): AssignmentResult {
+  const judgeIds = uniqueSorted(input.judgeIds);
+  const teamIds = uniqueSorted(input.teamIds);
   const conflicted = new Set(input.conflicts.map(pairKey));
   const eligibleFor = (teamId: string) =>
-    input.judgeIds.filter(
-      (judgeId) => !conflicted.has(pairKey({ judgeId, teamId })),
-    );
+    judgeIds.filter((judgeId) => !conflicted.has(pairKey({ judgeId, teamId })));
 
-  const errors: AssignmentError[] = [...input.teamIds]
-    .sort()
+  const errors: AssignmentError[] = teamIds
     .filter((teamId) => eligibleFor(teamId).length < input.judgesPerTeam)
     .map((teamId) => ({ code: "not_enough_judges", path: ["teams", teamId] }));
   if (errors.length > 0) {
     return { ok: false, errors };
   }
 
-  // Each team takes the least-loaded eligible judges. With no conflicts the
-  // loads stay within one of each other (docs/explore/43-assign-judges.md).
-  const load = new Map(input.judgeIds.map((judgeId) => [judgeId, 0]));
+  const random = mulberry32(input.seed);
+  const load = new Map(judgeIds.map((judgeId) => [judgeId, 0]));
   const loadOf = (judgeId: string) => load.get(judgeId) ?? 0;
   const pairs: AssignmentPair[] = [];
-  for (const teamId of input.teamIds) {
-    const picked = eligibleFor(teamId)
+  for (const teamId of shuffled(teamIds, random)) {
+    // Array.prototype.sort is stable, so judges with equal loads keep their
+    // shuffled order.
+    const picked = shuffled(eligibleFor(teamId), random)
       .sort((a, b) => loadOf(a) - loadOf(b))
       .slice(0, input.judgesPerTeam);
     for (const judgeId of picked) {
@@ -58,15 +65,65 @@ export function assignJudges(input: AssignmentInput): AssignmentResult {
       pairs.push({ judgeId, teamId });
     }
   }
-  return { ok: true, value: pairs };
+  return { ok: true, value: pairs.sort(byTeamThenJudge) };
 }
 
-// RED stub (#43): replaced in the GREEN commit.
+/**
+ * The seed for an event's assignment: the event ID's 32-bit FNV-1a hash. A
+ * run is reproducible for one event and differs from event to event.
+ */
 export function assignmentSeed(eventId: string): number {
-  void eventId;
-  return 0;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < eventId.length; i += 1) {
+    hash ^= eventId.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
 }
 
 function pairKey({ judgeId, teamId }: AssignmentPair): string {
   return JSON.stringify([judgeId, teamId]);
+}
+
+/** Compares by UTF-16 code units, so the order doesn't depend on a locale. */
+function compareIds(a: string, b: string): number {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+}
+
+function byTeamThenJudge(a: AssignmentPair, b: AssignmentPair): number {
+  return compareIds(a.teamId, b.teamId) || compareIds(a.judgeId, b.judgeId);
+}
+
+function uniqueSorted(values: readonly string[]): string[] {
+  return [...new Set(values)].sort(compareIds);
+}
+
+/** mulberry32: a small seeded PRNG giving numbers in [0, 1). */
+function mulberry32(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
+  };
+}
+
+/** A Fisher–Yates shuffle of a copy of `values`, driven by `random`. */
+function shuffled(values: readonly string[], random: () => number): string[] {
+  const result = [...values];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    const atI = result[i];
+    const atJ = result[j];
+    if (atI !== undefined && atJ !== undefined) {
+      result[i] = atJ;
+      result[j] = atI;
+    }
+  }
+  return result;
 }
