@@ -50,6 +50,14 @@ export default async function MyEventsPage() {
                   Score teams
                 </Link>
               )}
+              {event.roles.includes("TEAM") && (
+                <Link
+                  href={`/events/${event.id}/team`}
+                  className="mt-1 inline-block text-sm underline underline-offset-4 hover:text-zinc-600 dark:hover:text-zinc-300"
+                >
+                  Team page
+                </Link>
+              )}
             </li>
           ))}
         </ul>
