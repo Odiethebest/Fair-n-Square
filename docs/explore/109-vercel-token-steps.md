@@ -50,3 +50,25 @@ In `.github/workflows/deploy.yml`, the `preview` and `production` jobs put `VERC
 - **Production can't be checked before the merge.** The preview and production jobs make the same change in the same way, so a passing preview is good evidence; if production fails, fix it and re-run the `Deploy` run on `main`, as the README says.
 - **No local workflow linter** (`actionlint` and `yamllint` aren't installed). The test reads the file, and GitHub rejects an invalid workflow when the PR runs.
 - **Shared file:** `CLAUDE.md`'s `test:hooks` line names what `.github/tests/` checks, so it gains "and the deploy workflow's token scope". Tell Yunhong in the PR.
+
+## Results (2026-12-05, after steps 0–3)
+
+The plan, [`109-vercel-token-steps.md`](../plans/109-vercel-token-steps.md), landed in four commits on `chore/109-vercel-token-steps`, with RED and GREEN separate for the workflow change.
+
+| Check                                       | Result                                                                                                |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `npm run test:hooks`                        | RED: 77 tests, 71 pass, 4 fail (the new ones), 2 skipped as before. GREEN: 75 pass, 0 fail, 2 skipped |
+| `npm run format:check`, `lint`, `typecheck` | Pass                                                                                                  |
+| `npm test`                                  | 16 files, 335 tests pass (no app code changed)                                                        |
+| `security-reviewer` sub-agent               | Run on `git diff main...136cb14` (steps 0–2); its result is in the PR description                     |
+
+What happened along the way:
+
+- **Two tests passed on the RED run**: production already generated the Prisma client in its own step, and nothing passed `--token`. A temporary mutation of production's Build step (`npm run db:generate` and `vercel build --prod --token "$VERCEL_TOKEN"`) made both fail, and was reverted with `git checkout` before the RED commit.
+- **One branch couldn't run in RED**: "every other step gets no Vercel secret" runs only after the pull and deploy steps pass. After GREEN, adding `VERCEL_TOKEN` to preview's Build step made that test fail; it was reverted before the GREEN commit.
+- **Plan mode's file** for the session was `bubbly-tinkering-mochi.md`, #43's committed plan, which is evidence. The plan was shown in the chat instead, approved, and saved as `109-vercel-token-steps.md`.
+
+Not verified here:
+
+- **The preview deploy**, including `vercel build` without the token: this PR's own `Deploy` run checks it, after Ziqi asks for the push.
+- **The production deploy**: only after the merge, in the `Deploy` run on `main`.

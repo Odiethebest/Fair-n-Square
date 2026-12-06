@@ -6,7 +6,7 @@
 - **Security misconfiguration:** set security headers (CSP, `frame-ancestors`, `Referrer-Policy`) in `next.config`; never return stack traces in production.
 - **Vulnerable and outdated components:** commit the lockfile, run `npm audit` in CI, and ask before adding a dependency.
 - **Authentication failures:** Clerk owns sign-in. Check the session on the server for every request. No custom password code.
-- **Integrity and SSRF:** production deploys only from `main` after CI passes. The server never fetches URLs that teams or judges supplied.
+- **Integrity and SSRF:** production deploys only from `main` after CI passes. In `deploy.yml`, only the `vercel pull` and `vercel deploy` steps get `VERCEL_TOKEN` and the Vercel IDs, in their own `env:`, never in a job's or the workflow's (#109); `.github/tests/deploy.test.mjs` checks it. The server never fetches URLs that teams or judges supplied.
 - **Security gates, and where each runs:**
   - Secret detection (#58): gitleaks in the opt-in pre-commit hook `.githooks/pre-commit` on staged changes, and in the `secrets` job of `CI` over the whole git history on every PR and every push to `main`. Both name `.gitleaks.toml` (#105), which keeps the default rules and adds two they lack, for Postgres URLs with a password and for Claude OAuth tokens. The `secrets` job checks that both added rules, and a default rule, still catch random samples.
   - Dependency audit (#53): `npm audit --audit-level=high` in the `audit` job of `CI`.
