@@ -56,3 +56,8 @@ Two judges on a 1–10 scale, the factories' 60/40 rubric (Impact, Execution), `
 - `npx playwright test --list` lists 4 tests in 3 files; the two new ones are in `e2e/team-results-mobile.spec.ts`.
 - The data was checked without Clerk: a throwaway integration test (not committed) built the same event in a local Postgres and called `getTeamPage` for Comet's member. Both statuses gave what the spec expects (2/2 passed). With `buildTeamResults` changed to rank by raw mean, it failed on rows #2 and #3; the change was reverted.
 - The spec itself has not run yet: it runs only in the `E2E` job. The PR links the green run and the can-fail run.
+
+## Results in CI (2026-12-06)
+
+- **Green:** the `E2E` run on `b46651b` ([47715305490](https://github.com/Odiethebest/Fair-n-Square/actions/runs/47715305490)) passed 4 of 4, including both team tests.
+- **Can fail:** `3f09d35` made `buildTeamResults` rank by raw mean. Its `E2E` run ([47715660364](https://github.com/Odiethebest/Fair-n-Square/actions/runs/47715660364)) failed the RELEASED test on row #2, `"#2Beacon"` instead of Comet, and the retry failed the same way. The CLOSED test and the other specs passed. `9faa420` reverted it.
