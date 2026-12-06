@@ -149,10 +149,14 @@ describe("buildEventRanking", () => {
 
   it("lists unranked teams after the ranked ones, by name, with no assignments counted as 0 of 0", () => {
     const rows = buildEventRanking({
+      // The unranked teams come in neither sorted nor reverse-sorted, so the
+      // test fails if they aren't sorted, or if the comparator only reverses
+      // them (both were Stryker survivors with two teams, #66).
       teams: [
         { id: "t-z", name: "Zulu" },
-        { id: "t-a", name: "Alpha" },
         { id: "t-e", name: "Echo" },
+        { id: "t-a", name: "Alpha" },
+        { id: "t-k", name: "Kilo" },
       ],
       criteria: ONE_CRITERION,
       assignments: [submitted("j-1", "t-z", 5)],
@@ -162,6 +166,7 @@ describe("buildEventRanking", () => {
       ["Zulu", 1],
       ["Alpha", null],
       ["Echo", null],
+      ["Kilo", null],
     ]);
     expect(rows[1]).toMatchObject({ submitted: 0, assigned: 0 });
   });
