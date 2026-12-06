@@ -60,10 +60,12 @@ function nested(all, start, keyIndent) {
   return body;
 }
 
-/** A top-level block (`permissions:`, `on:`, `env:`) as its nested lines. */
+/** A top-level block (`permissions:`, `on:`, `env:`) as its nested lines, without blank ones. */
 function topLevel(key) {
   const start = lines.findIndex((line) => line === `${key}:`);
-  return start < 0 ? null : nested(lines, start, 0);
+  return start < 0
+    ? null
+    : nested(lines, start, 0).filter((line) => line.trim() !== "");
 }
 
 /** The job's lines, from `  organizer:` to the next job. */
