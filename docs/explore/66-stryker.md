@@ -60,3 +60,23 @@ Stryker deleted its sandbox (`.stryker-tmp/`) after the run. An interrupted run 
 3. **Ignore Stryker's output:** `reports/` and `.stryker-tmp/` in `.gitignore`, ESLint's ignores, and `tsconfig.json`'s `exclude`.
 4. **No CI job.** #66 doesn't ask for one and `ci.yml` is Yunhong's. A job would take about a minute, including `npm ci`. It is a suggestion for her, not part of this PR.
 5. **Docs:** CLAUDE.md (`test:mutation` out of "Planned", which leaves "Planned" empty, so the heading goes), testing strategy (the target is met, with the score), README (the Testing table and the "Also planned" sentence), and `docs/plans/README.md`.
+
+## Results (2026-12-06, after steps 0–3)
+
+| Check                                       | Result                                                                                                   |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `npm run test:mutation`                     | 95.04% (783 killed, 3 timed out, 39 survived, 2 with no coverage) in about 10 seconds; exit 0            |
+| The break threshold                         | Set to 99 for one run: "Final mutation score 94.92 under breaking threshold 99", exit 1; then back to 80 |
+| A leftover sandbox                          | A probe file with a type error in `.stryker-tmp/`: `tsc --noEmit` passed and ESLint ignored it (deleted) |
+| `npm audit --audit-level=high`              | Passes; the 5 new moderate advisories are in Stryker's dev-only dependencies                             |
+| `npm run typecheck`, `lint`, `format:check` | Pass                                                                                                     |
+| `npm test`                                  | 18 files, 351 tests pass                                                                                 |
+
+What happened along the way:
+
+- **The real gap took three teams, not two.** Swapping Alpha and Echo killed the "no sort" mutant at `event-ranking.ts:88`, but `return true ? -1 : 1` at line 101 then survived. V8's sort with a comparator that always says -1 reverses its input, and the reverse of Echo, Alpha is sorted. With Echo, Alpha, Kilo (neither sorted nor reverse-sorted), both are killed. `event-ranking.ts` went from 94.67% to 96.00%.
+- **ESLint** flagged the config's anonymous default export (`import/no-anonymous-default-export`), so it exports a named `config`.
+
+The 42 survivors listed above, minus the one fixed, are the accepted ones: 20 comparator ties, 10 seeded-shuffle internals, and 11 defensive or equivalent. Any new survivor after a change to `src/domain` is either a missing test or belongs in one of these groups, with a reason.
+
+Not done here: a `mutation` job in `ci.yml` (Yunhong's file). It would take about a minute with `npm ci`.
