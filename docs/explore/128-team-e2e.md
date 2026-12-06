@@ -50,3 +50,9 @@ Two judges on a 1–10 scale, the factories' 60/40 rubric (Impact, Execution), `
 - **No `[RED]` tag.** The page already works, so the spec is committed as `test(e2e):`, like #61's and #62's specs. The can-fail check proves it can fail.
 - **Can-fail break: rank by raw mean, not by visibility.** #128 suggests "results returned before RELEASED" as an example break. Pushing that to a PR branch would deploy a preview that shows results early, so the PR breaks the ranking instead. That's harmless, and it's the rule criterion 4 targets. The CLOSED test still guards visibility on every run.
 - **The spec can't run locally:** this machine has no E2E Clerk secret key, and CLAUDE.md says Claude never gets it. It runs in the `E2E` job.
+
+## Results (2026-12-06, before CI)
+
+- `npx playwright test --list` lists 4 tests in 3 files; the two new ones are in `e2e/team-results-mobile.spec.ts`.
+- The data was checked without Clerk: a throwaway integration test (not committed) built the same event in a local Postgres and called `getTeamPage` for Comet's member. Both statuses gave what the spec expects (2/2 passed). With `buildTeamResults` changed to rank by raw mean, it failed on rows #2 and #3; the change was reverted.
+- The spec itself has not run yet: it runs only in the `E2E` job. The PR links the green run and the can-fail run.
