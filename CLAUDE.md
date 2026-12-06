@@ -24,7 +24,9 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 
 Copy `.env.example` to `.env` and fill it in before running the app or Prisma commands.
 
-CI (`.github/workflows/ci.yml`, workflow name `CI`) runs on every PR and every push to `main`, with one job each for `format:check`, lint, typecheck, `npm test`, `test:hooks`, the integration tests against a Postgres service, and `npm audit --audit-level=high`. It needs no secrets. `package.json` overrides `effect` to 3.22.1 because Prisma 7.10.1 pins a version with a high advisory; drop the override once Prisma ships a fixed `@prisma/config`.
+Turn on the secret-scanning pre-commit hook once per clone: install gitleaks (`brew install gitleaks`), then run `git config core.hooksPath .githooks`. It blocks a commit whose staged changes contain a secret-shaped string, and it also blocks when gitleaks isn't installed. CI scans the whole history with gitleaks (the `secrets` job), and `.github/workflows/codeql.yml` runs CodeQL.
+
+CI (`.github/workflows/ci.yml`, workflow name `CI`) runs on every PR and every push to `main`, with one job each for `format:check`, lint, typecheck, `npm test`, `test:hooks`, the integration tests against a Postgres service, `npm audit --audit-level=high`, and gitleaks over the git history (`secrets`). It needs no secrets. `package.json` overrides `effect` to 3.22.1 because Prisma 7.10.1 pins a version with a high advisory; drop the override once Prisma ships a fixed `@prisma/config`.
 
 Integration tests need only a plain Postgres, with no Neon or Clerk. In CI, once the job has exported `TEST_DATABASE_URL` and installed dependencies:
 
