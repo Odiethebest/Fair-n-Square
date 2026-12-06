@@ -77,7 +77,7 @@ Next.js 16, React 19.3, Clerk 7, Prisma 7, Tailwind 4, and Vitest 5. Their APIs 
 Three layers. Dependencies point one way: `src/app` → `src/server` → `src/domain`.
 
 - `src/domain/` — pure TypeScript rules: rubric math, judge assignment, normalization, ranking, anomaly flags, event status transitions. No imports from Next.js, Prisma, Clerk, or `src/server`. No `Date.now()` or `Math.random()`; pass time and seeds in as arguments.
-- `src/server/` — the only code that touches the database. Every action and query follows the same order: authenticate → authorize (event role, except the two cases listed under Security) → validate with Zod → call the domain → read or write with Prisma → return a DTO.
+- `src/server/` — the only code that touches the database. Every action and query follows the same order: authenticate → authorize (event role, except the three cases listed under Security) → validate with Zod → call the domain → read or write with Prisma → return a DTO.
 - `src/app/` — routes and UI. Server Components load data through `src/server/queries`. Use Client Components only where interaction needs them (scoring form, progress board polling).
 - `src/lib/` — dependency-free helpers shared by config and app code, outside the three layers, with no imports from Next.js, Prisma, Clerk, or the rest of `src/`. `security-headers.ts` builds the CSP and `Referrer-Policy`, and `next.config.ts` imports it by relative path; change the policy there.
 
@@ -135,7 +135,7 @@ Routes:
 ## Definition of Done
 
 - The issue's acceptance criteria are covered by tests, and CI is green.
-- Every new action or query calls `requireEventRole` (except the two cases listed under Security), validates input with Zod, and has a test proving unauthorized roles are rejected.
+- Every new action or query calls `requireEventRole` (except the three cases listed under Security), validates input with Zod, and has a test proving unauthorized roles are rejected.
 - No secrets in code, logs, or client bundles.
 - Judge screens checked at 375 px.
 - The PR description includes AI disclosure (approximate % AI-generated, tools used, what the humans reviewed) and a C.L.E.A.R. review.

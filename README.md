@@ -42,7 +42,7 @@ Fair-n-Square is built for organizers running events with 10 to 60 teams, for ju
 | ---------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Organizers | Create an event with a weighted rubric (weights sum to 100) and an integer score scale                 | Done                                                                                                                                   |
 | Organizers | Open judging, close it, reopen it, and release the results; the rubric locks once judging opens        | Done                                                                                                                                   |
-| Organizers | Add teams and share invite links for judges and teams                                                  | Planned ([#42](https://github.com/Odiethebest/Fair-n-Square/issues/42))                                                                |
+| Organizers | Add teams and share invite links for judges and teams                                                  | Done                                                                                                                                   |
 | Judges     | Declare conflicts of interest, so they're never assigned a team they shouldn't score                   | Planned ([#45](https://github.com/Odiethebest/Fair-n-Square/issues/45))                                                                |
 | Organizers | Assign judges automatically: exactly _k_ judges per team, never a conflicted judge, load spread evenly | Planned ([#43](https://github.com/Odiethebest/Fair-n-Square/issues/43))                                                                |
 | Judges     | See their assigned teams and score them with a quick rubric form on a phone                            | Planned ([#57](https://github.com/Odiethebest/Fair-n-Square/issues/57))                                                                |
@@ -157,7 +157,7 @@ Fair-n-Square
 | ------------- | ----------------------------------------------------------------------------------------------------------- |
 | `src/app/`    | Pages, layouts, and Server Actions wiring                                                                   |
 | `src/server/` | `auth.ts` (`requireUser`, `requireEventRole`), `actions/`, `queries/`, `validation/` (Zod parsers), `db.ts` |
-| `src/domain/` | Rubric validation, scoring and ranking, event access, event list                                            |
+| `src/domain/` | Rubric validation, scoring and ranking, event access, event list, invites and joining                       |
 | `src/lib/`    | CSP, `frame-ancestors`, and `Referrer-Policy` builder used by `next.config.ts`                              |
 | `prisma/`     | Schema and migrations: Event, Criterion, EventMember, Team, Invite, Conflict, Assignment, Score             |
 | `tests/`      | Postgres integration tests and test-data factories (with #71)                                               |
@@ -168,16 +168,17 @@ Fair-n-Square
 
 ## Routes
 
-| Route                                                         | Who                                                | Status                                                                                                                                 |
-| ------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                                                           | Everyone                                           | Done                                                                                                                                   |
-| `/events`                                                     | Events I belong to, in any role                    | Done                                                                                                                                   |
-| `/events/new`                                                 | Any signed-in user: create an event with a rubric  | Done                                                                                                                                   |
-| `/events/[eventId]/manage`                                    | Organizer: summary, rubric, and status changes     | Done; invites, assignments, progress, and results planned                                                                              |
-| `/events/[eventId]/judge`, `/events/[eventId]/judge/[teamId]` | Judge: assigned teams and the scoring form         | Planned ([#57](https://github.com/Odiethebest/Fair-n-Square/issues/57))                                                                |
-| `/events/[eventId]/team`                                      | Team: project details and released results         | Planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47), [#60](https://github.com/Odiethebest/Fair-n-Square/issues/60)) |
-| `/join/[token]`                                               | Accept an invite                                   | Planned ([#42](https://github.com/Odiethebest/Fair-n-Square/issues/42))                                                                |
-| `/api/events/[eventId]/progress`                              | Organizer-only JSON for the polling progress board | Planned ([#46](https://github.com/Odiethebest/Fair-n-Square/issues/46))                                                                |
+| Route                                                         | Who                                                  | Status                                                                                                                                 |
+| ------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                                                           | Everyone                                             | Done                                                                                                                                   |
+| `/events`                                                     | Events I belong to, in any role                      | Done                                                                                                                                   |
+| `/events/new`                                                 | Any signed-in user: create an event with a rubric    | Done                                                                                                                                   |
+| `/events/[eventId]/manage`                                    | Organizer: summary, rubric, and status changes       | Done; assignments, progress, and results planned                                                                                       |
+| `/events/[eventId]/manage/invites`                            | Organizer: add teams, create and revoke invite links | Done                                                                                                                                   |
+| `/events/[eventId]/judge`, `/events/[eventId]/judge/[teamId]` | Judge: assigned teams and the scoring form           | Planned ([#57](https://github.com/Odiethebest/Fair-n-Square/issues/57))                                                                |
+| `/events/[eventId]/team`                                      | Team: project details and released results           | Planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47), [#60](https://github.com/Odiethebest/Fair-n-Square/issues/60)) |
+| `/join/[token]`                                               | Any signed-in user with a valid link: join the event | Done                                                                                                                                   |
+| `/api/events/[eventId]/progress`                              | Organizer-only JSON for the polling progress board   | Planned ([#46](https://github.com/Odiethebest/Fair-n-Square/issues/46))                                                                |
 
 ---
 
@@ -329,7 +330,7 @@ Where the settings live (names only; no value is ever in the repo):
 
 The security rules every feature follows, from [docs/claude/security.md](docs/claude/security.md) (OWASP Top 10):
 
-- **Access control on the server.** Every action and query calls `requireEventRole`. A malformed event ID, a missing event, and a missing role all return the same 404, so event IDs can't be probed. Middleware is never the authorization layer.
+- **Access control on the server.** Every action and query calls `requireEventRole`, except three that call only `requireUser()`: creating an event, listing my events, and joining with an invite (the token is the authorization). A malformed event ID, a missing event, and a missing role all return the same 404, so event IDs can't be probed. Middleware is never the authorization layer.
 - **Results stay hidden** until an event is `RELEASED`, and judge names are never shown to teams, both enforced on the server.
 - **Untrusted input.** Zod validates everything that crosses a trust boundary; the database is reached only through Prisma; team descriptions and judge comments are never rendered as HTML; the server never fetches URLs that teams or judges supply.
 - **Invite tokens** are random (at least 128 bits), stored only as a hash, expiring, and revocable.
