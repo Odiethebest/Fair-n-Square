@@ -4,15 +4,16 @@ Everything in `docs/`, by folder. The project overview and setup are in the [roo
 
 ## Product and process
 
-| Path                                               | What it holds                                                                                                                           |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| [`prd.md`](prd.md)                                 | Product requirements: the problem, target users, and the eight user stories                                                             |
-| [`claude/`](claude/)                               | Sections of CLAUDE.md that it imports with `@docs/claude/...`: domain rules, coding conventions, testing strategy, security, do / don't |
-| [`claude/clear-review.md`](claude/clear-review.md) | The C.L.E.A.R. review: the course definition, then how this repo applies it                                                             |
-| [`sprints/`](sprints/)                             | One folder per sprint: planning and retrospective                                                                                       |
-| [`explore/`](explore/)                             | Explore notes, one per issue, named `<issue>-<slug>.md`                                                                                 |
-| [`plans/`](plans/)                                 | Plans saved by Claude Code's plan mode. Their names are random, so [`plans/README.md`](plans/README.md) maps each one to its issue      |
-| [`sessions/`](sessions/)                           | Exported Claude Code sessions from Project 3 work, named `<date>-<person>-<slug>.md`                                                    |
+| Path                                               | What it holds                                                                                                                                   |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`prd.md`](prd.md)                                 | Product requirements: the problem, target users, and the eight user stories                                                                     |
+| [`claude/`](claude/)                               | Sections of CLAUDE.md that it imports with `@docs/claude/...`: domain rules, coding conventions, testing strategy, security, do / don't         |
+| [`claude/clear-review.md`](claude/clear-review.md) | The C.L.E.A.R. review: the course definition, then how this repo applies it                                                                     |
+| [`sprints/`](sprints/)                             | One folder per sprint: planning and retrospective                                                                                               |
+| [`explore/`](explore/)                             | Explore notes, one per issue, named `<issue>-<slug>.md`                                                                                         |
+| [`plans/`](plans/)                                 | Plans saved by Claude Code's plan mode. Their names are random, so [`plans/README.md`](plans/README.md) maps each one to its issue              |
+| [`sessions/`](sessions/)                           | Exported Claude Code sessions from Project 3 work, named `<date>-<person>-<slug>.md`                                                            |
+| [`p3-evidence/`](p3-evidence/)                     | Project 3 evidence checked on 12/5: 375 px browser checks with screenshots, gitleaks hook test, RED → GREEN re-run, and the scripts used (#112) |
 
 ## Homework
 

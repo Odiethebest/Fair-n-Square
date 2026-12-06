@@ -1,0 +1,99 @@
+[
+  {
+    "name": "seeded the disposable database for the signed-in user",
+    "ok": true
+  },
+  {
+    "name": "01-events: no horizontal scroll at 375px",
+    "ok": true,
+    "detail": "scrollWidth 375, clientWidth 375"
+  },
+  {
+    "name": "/events shows a Score teams link",
+    "ok": true
+  },
+  {
+    "name": "/events shows a Team page link",
+    "ok": true
+  },
+  {
+    "name": "02-judge-list: no horizontal scroll at 375px",
+    "ok": true,
+    "detail": "scrollWidth 375, clientWidth 375"
+  },
+  {
+    "name": "judge list shows assigned teams with badges",
+    "ok": true,
+    "detail": "4 teams, 2 to score"
+  },
+  {
+    "name": "03-score-form: no horizontal scroll at 375px",
+    "ok": true,
+    "detail": "scrollWidth 375, clientWidth 375"
+  },
+  {
+    "name": "04-score-form-errors: no horizontal scroll at 375px",
+    "ok": true,
+    "detail": "scrollWidth 375, clientWidth 375"
+  },
+  {
+    "name": "blank score shows 'Enter a score.'",
+    "ok": true
+  },
+  {
+    "name": "out-of-range score shows its error",
+    "ok": true
+  },
+  {
+    "name": "typed value is kept after a failed submit",
+    "ok": true
+  },
+  {
+    "name": "05-judge-list-after-submit: no horizontal scroll at 375px",
+    "ok": true,
+    "detail": "scrollWidth 375, clientWidth 375"
+  },
+  {
+    "name": "the scored team now shows Submitted",
+    "ok": true
+  },
+  {
+    "name": "06-team-before-release: no horizontal scroll at 375px",
+    "ok": true,
+    "detail": "scrollWidth 375, clientWidth 375"
+  },
+  {
+    "name": "team page hides results before release",
+    "ok": true
+  },
+  {
+    "name": "07-score-form-closed: no horizontal scroll at 375px",
+    "ok": true,
+    "detail": "scrollWidth 375, clientWidth 375"
+  },
+  {
+    "name": "form is read-only after close",
+    "ok": true
+  },
+  {
+    "name": "08-team-after-release: no horizontal scroll at 375px",
+    "ok": true,
+    "detail": "scrollWidth 375, clientWidth 375"
+  },
+  {
+    "name": "team page shows the ranking after release",
+    "ok": true
+  },
+  {
+    "name": "own team is marked",
+    "ok": true
+  },
+  {
+    "name": "averages section shown",
+    "ok": true
+  },
+  {
+    "name": "no judge user IDs on the team page",
+    "ok": true
+  }
+]
