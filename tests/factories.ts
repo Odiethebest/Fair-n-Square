@@ -120,13 +120,17 @@ export async function createInvite(db: PrismaClient, input: InviteInput) {
 }
 
 /** A TEAM member needs its team; the other roles have none. */
-export type MemberInput =
+export type MemberInput = (
   | {
       eventId: string;
       role: Exclude<EventRole, "TEAM">;
       userId?: string;
     }
-  | { eventId: string; role: "TEAM"; teamId: string; userId?: string };
+  | { eventId: string; role: "TEAM"; teamId: string; userId?: string }
+) & {
+  /** Set it when a test depends on the order members joined. */
+  createdAt?: Date;
+};
 
 export async function createMember(db: PrismaClient, input: MemberInput) {
   return db.eventMember.create({
@@ -135,6 +139,7 @@ export async function createMember(db: PrismaClient, input: MemberInput) {
       userId: input.userId ?? `user_factory_${next()}`,
       role: input.role,
       teamId: input.role === "TEAM" ? input.teamId : null,
+      createdAt: input.createdAt,
     },
   });
 }

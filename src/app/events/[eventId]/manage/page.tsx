@@ -36,12 +36,20 @@ export default async function ManageEventPage({
         </div>
       </dl>
 
-      <Link
-        href={`/events/${event.id}/manage/invites`}
-        className="mt-6 inline-block rounded-md border border-zinc-300 px-4 py-2 text-base font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-      >
-        Teams and invites
-      </Link>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link
+          href={`/events/${event.id}/manage/invites`}
+          className="inline-block rounded-md border border-zinc-300 px-4 py-2 text-base font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+        >
+          Teams and invites
+        </Link>
+        <Link
+          href={`/events/${event.id}/manage/assignments`}
+          className="inline-block rounded-md border border-zinc-300 px-4 py-2 text-base font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+        >
+          Assignments
+        </Link>
+      </div>
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Judging</h2>
