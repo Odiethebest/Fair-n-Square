@@ -106,7 +106,7 @@ flowchart LR
 
     clerk["Clerk<br/>sign-in and sessions"]
     neon[("Neon Postgres<br/>Prisma 7")]
-    gha["GitHub Actions<br/>deploy.yml, ai-review.yml; CI gates (planned)"]
+    gha["GitHub Actions<br/>ci.yml, deploy.yml, ai-review.yml"]
 
     user -->|HTTPS| proxy
     user -->|hosted sign-in| clerk
@@ -272,13 +272,31 @@ The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every
 
 | Gate                                                                       | Issue                                                         | Status  |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------- | ------- |
-| Format, lint, typecheck, unit tests, and `npm audit`                       | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Planned |
-| Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Planned |
+| Format, lint, typecheck, unit tests, hook tests, and `npm audit`           | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done    |
+| Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done    |
 | Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Planned |
 | Playwright end-to-end tests                                                | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) | Planned |
 | AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Done    |
 | Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Planned |
 | Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) | Done    |
+
+### CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`, with one job per check so a PR shows which one failed:
+
+| Job           | Runs                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `format`      | `npm run format:check`                                                                      |
+| `lint`        | `npm run lint`                                                                              |
+| `typecheck`   | `npm run db:generate` (placeholder database URL, never connected), then `npm run typecheck` |
+| `unit`        | `npm test`                                                                                  |
+| `hooks`       | `npm run test:hooks`                                                                        |
+| `integration` | `npm run test:integration` against a `postgres:17` service container                        |
+| `audit`       | `npm audit --audit-level=high`                                                              |
+
+- **No secrets.** Every job installs with `npm ci` from the lockfile, caches npm, and reads only the repo's contents.
+- **Production waits for it.** `deploy.yml` deploys production only after `CI` succeeds on a push to `main`, so runs on `main` are never cancelled; a newer push cancels an older PR run.
+- **The `effect` override.** Prisma 7.10.1 pins `effect@3.20.0`, which has a high advisory ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)). `package.json` overrides it to the first patched version, 3.22.1, so the audit passes without downgrading Prisma. Drop the override once Prisma ships a fixed `@prisma/config`.
 
 ### AI review
 
@@ -345,7 +363,7 @@ Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odie
 - **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md).
 - **Sprint 2 (Dec 7–9):** the judging path (invites, assignment, scoring, results) and the deliverables.
 
-Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), Vercel preview and production deploys, and an AI review of every PR.
+Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), Vercel preview and production deploys, CI on every PR, and an AI review of every PR.
 
 The blog post and demo video are coming with [#65](https://github.com/Odiethebest/Fair-n-Square/issues/65).
 
