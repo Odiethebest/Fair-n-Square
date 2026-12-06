@@ -51,16 +51,26 @@ In `.github/workflows/deploy.yml`, the `preview` and `production` jobs put `VERC
 - **No local workflow linter** (`actionlint` and `yamllint` aren't installed). The test reads the file, and GitHub rejects an invalid workflow when the PR runs.
 - **Shared file:** `CLAUDE.md`'s `test:hooks` line names what `.github/tests/` checks, so it gains "and the deploy workflow's token scope". Tell Yunhong in the PR.
 
-## Results (2026-12-05, after steps 0–3)
+## Results (2026-12-05, after steps 0–3 and the security review)
 
-The plan, [`109-vercel-token-steps.md`](../plans/109-vercel-token-steps.md), landed in four commits on `chore/109-vercel-token-steps`, with RED and GREEN separate for the workflow change.
+The plan, [`109-vercel-token-steps.md`](../plans/109-vercel-token-steps.md), landed in four commits on `chore/109-vercel-token-steps`, with RED and GREEN separate for the workflow change. The security review's fixes followed as another RED/GREEN pair and a docs commit.
 
-| Check                                       | Result                                                                                                |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `npm run test:hooks`                        | RED: 77 tests, 71 pass, 4 fail (the new ones), 2 skipped as before. GREEN: 75 pass, 0 fail, 2 skipped |
-| `npm run format:check`, `lint`, `typecheck` | Pass                                                                                                  |
-| `npm test`                                  | 16 files, 335 tests pass (no app code changed)                                                        |
-| `security-reviewer` sub-agent               | Run on `git diff main...136cb14` (steps 0–2); its result is in the PR description                     |
+| Check                                       | Result                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `npm run test:hooks`                        | RED: 77 tests, 71 pass, 4 fail (the new ones), 2 skipped as before. GREEN: 75 pass, 0 fail, 2 skipped        |
+| `npm run format:check`, `lint`, `typecheck` | Pass                                                                                                         |
+| `npm test`                                  | 16 files, 335 tests pass (no app code changed)                                                               |
+| `security-reviewer` sub-agent               | On `git diff main...136cb14` (steps 0–2): the workflow change correct; two test gaps and one question, below |
+| After the review fixes                      | `npm run test:hooks`: 82 tests, 80 pass, 2 skipped                                                           |
+
+The security review, and what changed after it:
+
+1. **Should fix: the token steps' scripts weren't pinned.** A step running `npm ci && vercel pull …`, or writing the token to `$GITHUB_ENV`, or passing `-t "$VERCEL_TOKEN"`, would have passed. The test now pins each token step's `run` exactly and its `env` to exactly the three variables, and allows `VERCEL_TOKEN` only as a step's env entry.
+2. **Should fix: references outside the parsed parts were missed:** a new job, a flow-style `env:`, `toJSON(secrets)`, or a comment that ends a block early. The test now checks that the jobs are exactly `preview`, `tip`, and `production`, that all 12 `secrets.VERCEL_` references are inside token steps, and that nothing reads every secret; a comment no longer ends a block.
+3. **Question: steps without the token can still plant code that a token step runs,** through `$GITHUB_PATH`, `$GITHUB_ENV`, or the global CLI. The CLI install and `vercel pull` now run before `npm ci`, and a test checks the order. Trade-off: `npm ci`'s install scripts can read the pulled `.vercel/.env.*.local`, which `vercel build` already exposes to the same code. Still open, and written in the workflow's header comment, README, and `security.md`: `vercel deploy` runs after `vercel build`; a separate deploy job given only the build output would close it.
+4. **Outside the diff:** a `pull_request` workflow runs as written on the PR branch, so anyone who can push a branch can edit `deploy.yml` and read the preview job's secrets, unless the `preview` environment requires a reviewer. #55's explore note already records that only the two collaborators can push. A repository setting, not part of #109.
+
+Each new check was proven by a mutation of `deploy.yml` (eight in all, listed in the RED commit), reverted after each run.
 
 What happened along the way:
 
@@ -70,5 +80,5 @@ What happened along the way:
 
 Not verified here:
 
-- **The preview deploy**, including `vercel build` without the token: this PR's own `Deploy` run checks it, after Ziqi asks for the push.
+- **The preview deploy**, including `vercel build` without the token and `vercel pull` before `npm ci`: PR #118's own `Deploy` run checks it. Its first push got no runs at all, because #117 had merged and the PR conflicted with `main`.
 - **The production deploy**: only after the merge, in the `Deploy` run on `main`.
