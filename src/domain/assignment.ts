@@ -61,6 +61,12 @@ export function assignJudges(input: AssignmentInput): AssignmentResult {
   return { ok: true, value: pairs };
 }
 
+// RED stub (#43): replaced in the GREEN commit.
+export function assignmentSeed(eventId: string): number {
+  void eventId;
+  return 0;
+}
+
 function pairKey({ judgeId, teamId }: AssignmentPair): string {
   return JSON.stringify([judgeId, teamId]);
 }

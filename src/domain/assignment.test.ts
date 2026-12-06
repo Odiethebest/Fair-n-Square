@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   assignJudges,
+  assignmentSeed,
   type AssignmentInput,
   type AssignmentPair,
   type AssignmentResult,
@@ -261,5 +262,119 @@ describe("assignJudges: load spread", () => {
         ).toBeLessThanOrEqual(1);
       }),
     );
+  });
+});
+
+/** Every order of `items`. */
+function permutation<T>(items: readonly T[]): fc.Arbitrary<T[]> {
+  return fc.shuffledSubarray([...items], {
+    minLength: items.length,
+    maxLength: items.length,
+  });
+}
+
+function byTeamThenJudge(a: AssignmentPair, b: AssignmentPair): number {
+  return a.teamId === b.teamId
+    ? a.judgeId.localeCompare(b.judgeId)
+    : a.teamId.localeCompare(b.teamId);
+}
+
+describe("assignJudges: determinism and the seed", () => {
+  it("property: the same input and seed give the same result", () => {
+    fc.assert(
+      fc.property(scenarioArb, (scenario) => {
+        expect(assignJudges(scenario)).toEqual(assignJudges(scenario));
+      }),
+    );
+  });
+
+  it("property: the order of judges, teams, and conflicts doesn't change the result", () => {
+    const shuffledArb = scenarioArb.chain((scenario) =>
+      fc.record({
+        scenario: fc.constant(scenario),
+        judgeIds: permutation(scenario.judgeIds),
+        teamIds: permutation(scenario.teamIds),
+        conflicts: permutation(scenario.conflicts),
+      }),
+    );
+    fc.assert(
+      fc.property(shuffledArb, ({ scenario, ...shuffled }) => {
+        expect(assignJudges({ ...scenario, ...shuffled })).toEqual(
+          assignJudges(scenario),
+        );
+      }),
+    );
+  });
+
+  it("lists the new pairs by team ID, then judge ID", () => {
+    const pairs = pairsOf(
+      assignJudges(
+        input({
+          judgesPerTeam: 2,
+          judgeIds: ["j3", "j1", "j2", "j4"],
+          teamIds: ["tC", "tA", "tB"],
+        }),
+      ),
+    );
+
+    expect(pairs).toEqual([...pairs].sort(byTeamThenJudge));
+  });
+
+  it("counts a judge or team listed twice only once", () => {
+    const pairs = pairsOf(
+      assignJudges(
+        input({
+          judgesPerTeam: 2,
+          judgeIds: ["j1", "j1", "j2"],
+          teamIds: ["tA", "tA"],
+        }),
+      ),
+    );
+
+    expect(pairs).toEqual([
+      { judgeId: "j1", teamId: "tA" },
+      { judgeId: "j2", teamId: "tA" },
+    ]);
+  });
+
+  it("picks different judges for different seeds when judges are tied", () => {
+    const picked = new Set(
+      Array.from({ length: 32 }, (_, seed) => {
+        const pairs = pairsOf(
+          assignJudges(
+            input({
+              judgesPerTeam: 1,
+              judgeIds: ids("j", 4),
+              teamIds: ["tA"],
+              seed,
+            }),
+          ),
+        );
+        return pairs[0]?.judgeId;
+      }),
+    );
+
+    expect(picked.size).toBeGreaterThan(1);
+  });
+});
+
+describe("assignmentSeed", () => {
+  const EVENT_ID = "cmabc123def456ghi789jkl0";
+
+  it("gives the same unsigned 32-bit integer for the same event ID", () => {
+    const seed = assignmentSeed(EVENT_ID);
+
+    expect(assignmentSeed(EVENT_ID)).toBe(seed);
+    expect(Number.isInteger(seed)).toBe(true);
+    expect(seed).toBeGreaterThanOrEqual(0);
+    expect(seed).toBeLessThanOrEqual(0xffffffff);
+  });
+
+  it("gives different seeds for different event IDs", () => {
+    const seeds = new Set(
+      ["event-a", "event-b", "event-c", EVENT_ID].map(assignmentSeed),
+    );
+
+    expect(seeds.size).toBe(4);
   });
 });
