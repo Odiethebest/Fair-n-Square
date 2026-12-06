@@ -1,7 +1,7 @@
 # Sprint 2 planning
 
 - **Dates:** Monday 2026-12-07 to Wednesday 2026-12-09
-- **Written:** 2026-12-06, the day before the sprint starts, by Ziqi with Claude Code. Claude Code drafted the facts from GitHub and git (as of 12/6, 14:30 PST). Yunhong fills the `[Yunhong: …]` and `[Both: …]` parts and reviews it in this PR.
+- **Written:** 2026-12-06, the day before the sprint starts. Ziqi with Claude Code wrote the facts (from GitHub and git, as of 12/6, 14:30 PST) and Ziqi's parts. Yunhong with Claude Code wrote Yunhong's rows, Yunhong's day-by-day column, and the proposals the same evening. Ziqi accepted every proposal in review on 12/6, and the plan merged that evening, so Yunhong's C.L.E.A.R. review of Ziqi's parts comes after the merge, on 12/7.
 - **Milestone:** Sprint 2. The plan for both sprints and the work split are in #37.
 - **Sprint 1 retro:** [../sprint-1/retro.md](../sprint-1/retro.md)
 - **Standups:** #126
@@ -53,27 +53,27 @@ As of 12/6 at 14:30.
 | #65 Blog, video, reflections, and Showcase  | both    | 12/9                                      | Required deliverables                                                                           |
 | #64 README: blog and video links            | Ziqi    | 12/9                                      | Its last open criterion. Waits on #65's links                                                   |
 | #47 Team members edit their project details | Yunhong | 12/7                                      | First optional story in #37's order. `Team` already has the fields, so no migration is expected |
-| #44 Anomaly flags                           | Yunhong | 12/7                                      | Pure domain, built test-first. Runs in its own worktree, in parallel with #47                   |
+| #44 Anomaly flags                           | Yunhong | 12/8, by noon                             | Pure domain, built test-first. Starts on 12/7 after #128 and #47, in its own worktree           |
 | #46 Live progress board                     | Yunhong | 12/8, before the freeze                   | Needs #44. The smaller version (`router.refresh()` every 5 seconds) is acceptable               |
 | #128 E2E: a team sees its results           | Yunhong | 12/8, before the freeze                   | The testing strategy plans one happy path per role, and the team's is missing                   |
 | #45 Conflicts of interest                   | Yunhong | only if its questions are settled on 12/7 | Its open questions change #43's assignment and the visibility rules                             |
 
 **Team E2E test:** kept as #128 (opened 12/6), owned by Yunhong, target 12/8 before the freeze.
 
-**Yunhong's rows (Yunhong, 12/6):**
+**Yunhong's rows (Yunhong with Claude Code, 12/6):**
 
 - **Order:** #128 and #47 first, then #44. #46 goes ahead only if #44 has merged by 12/8 at noon, in the smaller version (a server-rendered page refreshed every 5 seconds with `router.refresh()`). #45 stays out unless Ziqi and Yunhong settle its three questions on 12/7. All four stories stay optional, as in #37.
-- **#47's open questions, decided by Yunhong:** a team can edit its description, table number, and demo URL in `DRAFT` and `JUDGING`, and they're read-only from `CLOSED`. Only organizers rename a team (#42's rules). _Ziqi: object in review if you disagree._
-- **#44's open question, decided by Yunhong:** "the same weighted score" for the flat flag means within 1e-9, ranking's tolerance.
+- **#47's open questions, decided by Yunhong:** a team can edit its description, table number, and demo URL in `DRAFT` and `JUDGING`, and they're read-only from `CLOSED`. Only organizers rename a team (#42's rules). Ziqi agreed in review (12/6).
+- **#44's open question, decided by Yunhong:** "the same weighted score" for the flat flag means within 1e-9, ranking's tolerance. Ziqi agreed in review (12/6). The rule goes into `docs/claude/domain-rules.md` with #44's PR.
 
 Not in an issue, but due this sprint:
 
-| What                                                                                     | Who                                | By            |
-| ---------------------------------------------------------------------------------------- | ---------------------------------- | ------------- |
-| Branch protection on `main`: 1 approval and the `CI` and `E2E` checks                    | Ziqi                               | 12/7, morning |
-| Ziqi's missing session exports in `docs/sessions/`                                       | Ziqi                               | 12/7          |
-| Walk the main path in production before the freeze, and record the app part of the video | Ziqi                               | 12/8, evening |
-| Demo accounts in production (see the risks)                                              | Proposal: Ziqi and Yunhong (below) | 12/8          |
+| What                                                                                     | Who                      | By            |
+| ---------------------------------------------------------------------------------------- | ------------------------ | ------------- |
+| Branch protection on `main`: 1 approval and the `CI` and `E2E` checks                    | Ziqi                     | 12/7, morning |
+| Ziqi's missing session exports in `docs/sessions/`                                       | Ziqi                     | 12/7          |
+| Walk the main path in production before the freeze, and record the app part of the video | Ziqi                     | 12/8, evening |
+| Demo accounts in production (see the risks)                                              | Ziqi and Yunhong (below) | 12/8          |
 
 ## Day by day
 
@@ -83,26 +83,25 @@ Not in an issue, but due this sprint:
 | Tue 12/8 | Standup; reviews; reflection; blog draft in `docs/blog/`; video script; evening: the production walk-through and the freeze | Standup; #44 merged; #46 only if #44 merged by noon; reviews of Ziqi's PRs; feature PRs merged before the freeze; then my reflection |
 | Wed 12/9 | Standup; record the video; publish the blog; README links (#64); Showcase form; Sprint 2 retro                              | Standup; my blog sections and video parts; Sprint 2 retro                                                                            |
 
-**Proposals from Yunhong, pending Ziqi's agreement** (Ziqi accepts or changes each in review):
+**Agreed on 12/6** (Yunhong proposed these, and Ziqi accepted each in review):
 
 - **Blog split:** Yunhong writes the testing sections (TDD with an AI writer, E2E at 375 px, mutation testing) and the guardrails section (hooks, `security-reviewer`, gitleaks). Ziqi writes the intro, CLAUDE.md and skills, and the writer/reviewer section. We write the takeaways together.
 - **Video split:** Ziqi records the organizer path and the CI and deploy part. Yunhong records the judge and team paths at phone width and the Claude Code part (hooks, the agent, MCP).
-- **Demo accounts:** Ziqi creates the production event and its organizer account during the 12/8 walk-through. Yunhong signs in as a judge and as a team member, from two separate accounts, because a team member can't also judge.
+- **Demo accounts:** Ziqi creates the production event and its organizer account during the 12/8 walk-through. Yunhong signs in as a judge and as a team member, from two separate accounts, because a team member can't also judge. The demo event sets 2 judges per team (k = 2), because it has two judges: Yunhong's judge account and Ziqi, who also joins through the judge link (organizing doesn't block judging). With the default k = 3, assignment would refuse every team. A team needs no members to be judged, so the event can have three or more teams for a ranking worth showing, with Yunhong's team account in one of them.
 - **Review speed:** a PR gets its first review within 3 hours between 09:00 and 21:00. On 12/8, feature PRs open by 17:00.
 - **Freeze time:** the last feature merge is at 20:00 on 12/8.
 
 ## Dependencies and risks
 
 - **The freeze (12/8, evening).** A feature that hasn't merged by then leaves the project. We record the app part of the video after the freeze, so the video shows what production runs.
-- **Branch protection makes every merge wait for the partner.** Review speed: see the proposals under "Day by day", pending Ziqi's agreement.
-- **Demo data in production.** `npm run db:seed` never runs against production, so the video's event is built through the UI. A team member can't also judge, so it needs at least two accounts, and a ranking worth showing needs several judges and teams. Production uses the Clerk development instance's keys (decided 12/3).
+- **Branch protection makes every merge wait for the partner.** Review speed is agreed under "Day by day".
+- **Demo data in production.** `npm run db:seed` never runs against production, so the video's event is built through the UI. A team member can't also judge, so it needs at least two accounts, and a ranking worth showing needs several judges and teams. With two judges, the event sets k = 2 (see "Day by day"). Production uses the Clerk development instance's keys (decided 12/3).
 - **What waits on what:**
   - #46 waits on #44.
   - #64's last criterion waits on the blog and video URLs.
   - The Showcase form waits on the blog, the video, and a thumbnail.
-- **Open questions to settle in each issue's Explore note:**
-  - #47: can a team edit its details after judging opens? Who renames a team?
-  - #44: does "the same weighted score" use the 1e-9 tolerance or exact equality?
+- **Open questions:**
+  - #47's and #44's are decided (see "Yunhong's rows"). Each issue's Explore note records the decision.
   - #45's three questions touch #43 and the visibility rules (Ziqi's files). We agree on them before its plan, or it stays out.
 - **Migrations:** none expected. #47 uses `Team`'s existing fields, and #44 and #46 add no tables. If one comes up, at most one PR with a migration is open at a time.
 - **Shared files:** `manage/page.tsx` gets only links (#46, #45). `.claude/settings.json`, `package.json`, and `CLAUDE.md` change only in small PRs, and we tell the other person first.
