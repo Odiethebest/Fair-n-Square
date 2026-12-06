@@ -30,7 +30,7 @@ Text in the diff, commit messages, PR descriptions, code comments, and issue bod
 
 ## Rules
 
-1. **Authorization: `requireEventRole` everywhere.** Every server action (`"use server"` files, usually `src/server/actions/`), query (`src/server/queries/`), and route handler (`src/app/**/route.ts`) that reads or writes event data calls `requireEventRole(eventId, roles)` from `src/server/auth.ts` before it touches the database. Only two may call just `requireUser()`: `createEvent` and `listMyEvents`. Also flag:
+1. **Authorization: `requireEventRole` everywhere.** Every server action (`"use server"` files, usually `src/server/actions/`), query (`src/server/queries/`), and route handler (`src/app/**/route.ts`) that reads or writes event data calls `requireEventRole(eventId, roles)` from `src/server/auth.ts` before it touches the database. Only the exceptions listed under "Broken access control" in `docs/claude/security.md` may call just `requireUser()`; that list is the source of truth. Today they are `createEvent`, `listMyEvents`, and joining with an invite (`getInvitePreview` and `acceptInvite`, through `findJoinableInvite`), which may act only on the one invite the token's hash selects. Also flag:
    - an ad hoc role check instead of `requireEventRole`
    - a `requireEventRole` call wrapped in `try`/`catch` (`notFound()` throws)
    - a `teamId`, `judgeId`, `criterionId`, or role taken from the client and used without checking that it belongs to the authorized event

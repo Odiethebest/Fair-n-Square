@@ -21,9 +21,10 @@ export type MyEventDto = {
  * to sign-in.
  *
  * This query spans events, so it can't call requireEventRole (which checks
- * one event). It is one of the two documented exceptions in CLAUDE.md: it
- * calls requireUser(), takes no client input, and filters every row by the
- * session's userId. That userId must never come from anywhere but the session.
+ * one event). It is one of the three documented exceptions in
+ * docs/claude/security.md: it calls requireUser(), takes no client input,
+ * and filters every row by the session's userId. That userId must never come
+ * from anywhere but the session.
  */
 export async function listMyEvents(): Promise<MyEventDto[]> {
   const { userId } = await requireUser();

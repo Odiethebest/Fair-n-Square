@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { INVITE_TTL_DAYS } from "@/domain/invites";
 import {
   DEFAULT_JUDGES_PER_TEAM,
   DEFAULT_SCALE_MAX,
   DEFAULT_SCALE_MIN,
   TOTAL_WEIGHT,
 } from "@/domain/rubric";
+import { hashInviteToken } from "@/server/invite-token";
 import {
   createAssignment,
   createConflict,
   createEvent,
+  createInvite,
   createMember,
   createTeam,
 } from "../factories";
@@ -129,6 +132,83 @@ describe("createTeam", () => {
       tableNumber: "B4",
       demoUrl: "https://example.com/rocket",
     });
+  });
+
+  it("sets the creation time when given one", async () => {
+    const event = await createEvent(testDb);
+    const createdAt = new Date("2026-12-01T10:00:00.000Z");
+    const team = await createTeam(testDb, { eventId: event.id, createdAt });
+
+    expect(
+      (await testDb.team.findUniqueOrThrow({ where: { id: team.id } }))
+        .createdAt,
+    ).toEqual(createdAt);
+  });
+});
+
+describe("createInvite", () => {
+  it("persists an active judge invite by its token's hash only", async () => {
+    const event = await createEvent(testDb);
+    const before = Date.now();
+    const { invite, token } = await createInvite(testDb, {
+      eventId: event.id,
+      role: "JUDGE",
+    });
+    const after = Date.now();
+
+    const stored = await testDb.invite.findUniqueOrThrow({
+      where: { id: invite.id },
+    });
+    expect(stored).toMatchObject({
+      eventId: event.id,
+      role: "JUDGE",
+      teamId: null,
+      tokenHash: hashInviteToken(token),
+      revokedAt: null,
+    });
+    expect(JSON.stringify(stored)).not.toContain(token);
+    const ttl = INVITE_TTL_DAYS * 24 * 60 * 60 * 1000;
+    expect(stored.expiresAt.getTime()).toBeGreaterThanOrEqual(before + ttl);
+    expect(stored.expiresAt.getTime()).toBeLessThanOrEqual(after + ttl);
+  });
+
+  it("applies overrides, with the team for a TEAM invite", async () => {
+    const { event, team } = await eventWithJudgeAndTeam();
+    const expiresAt = new Date("2026-12-02T10:00:00.000Z");
+    const revokedAt = new Date("2026-12-01T12:00:00.000Z");
+    const createdAt = new Date("2026-12-01T10:00:00.000Z");
+    const { invite } = await createInvite(testDb, {
+      eventId: event.id,
+      role: "TEAM",
+      teamId: team.id,
+      expiresAt,
+      revokedAt,
+      createdAt,
+    });
+
+    expect(
+      await testDb.invite.findUniqueOrThrow({ where: { id: invite.id } }),
+    ).toMatchObject({
+      role: "TEAM",
+      teamId: team.id,
+      expiresAt,
+      revokedAt,
+      createdAt,
+    });
+  });
+
+  it("gives each invite its own token", async () => {
+    const event = await createEvent(testDb);
+    const first = await createInvite(testDb, {
+      eventId: event.id,
+      role: "JUDGE",
+    });
+    const second = await createInvite(testDb, {
+      eventId: event.id,
+      role: "JUDGE",
+    });
+
+    expect(first.token).not.toBe(second.token);
   });
 });
 
