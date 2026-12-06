@@ -512,7 +512,7 @@ describe("assignJudges: re-runs fill gaps", () => {
     );
   });
 
-  it("property: after teams are added, a re-run gives k judges to each new team and nothing to the others", () => {
+  it("property: after teams are added, a re-run gives k judges to each new team and nothing to the others, or names the new teams when there are fewer than k judges", () => {
     const withNewTeamsArb = firstRunArb.chain((run) =>
       fc.record({
         run: fc.constant(run),
@@ -531,6 +531,19 @@ describe("assignJudges: re-runs fill gaps", () => {
           existing,
           seed,
         });
+
+        // New teams have no conflicts, so only too few judges leaves them
+        // short. Then the first run had no teams, or it would have failed.
+        if (run.scenario.judgeIds.length < run.scenario.judgesPerTeam) {
+          expect(rerun).toEqual({
+            ok: false,
+            errors: newTeamIds.map((teamId) => ({
+              code: "not_enough_judges",
+              path: ["teams", teamId],
+            })),
+          });
+          return;
+        }
 
         const added = pairsOf(rerun);
         for (const pair of added) {
