@@ -17,6 +17,7 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 - `npm run test:coverage` — unit and integration tests in one run (`vitest.coverage.config.mts`), measuring `src/domain`, `src/server`, and `src/lib`; fails below 70% lines. Needs `TEST_DATABASE_URL`. The HTML report is in `coverage/` (gitignored)
 - `npm run test:watch` — Vitest watch mode
 - `npm run test:e2e` — Playwright tests in `e2e/` (`playwright.config.ts`): builds the app and starts it on port 3100 with `DATABASE_ADAPTER=pg` on `E2E_DATABASE_URL`, migrates that database, and signs in to the E2E Clerk instance with `@clerk/testing`. Needs the four `E2E_*` variables (`.env.example`) and `npx playwright install chromium` once. The HTML report is in `playwright-report/` (gitignored)
+- `npm run test:mutation` — Stryker (`stryker.config.mjs`, #66): mutates `src/domain` and runs the unit tests against each change; fails below an 80% mutation score. About 10 seconds, no database. The HTML report is in `reports/mutation/` (gitignored). Not in CI
 - `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`, temp git repos, no database), for the sub-agent definitions in `.claude/agents/`, and for the AI review workflow's tool rules and token guard, the deploy workflow's token scope, and the E2E workflow's secret scope (`.github/tests/`)
 - `npx vitest run src/path/to/file.test.ts` — one test file
 - `npx vitest run -t "test name"` — tests matching a name
@@ -38,10 +39,6 @@ Integration tests need only a plain Postgres, with no Neon or Clerk. In CI, once
 DATABASE_URL_UNPOOLED="$TEST_DATABASE_URL" npm run db:generate
 npm run test:integration
 ```
-
-Planned (not set up yet; do not run):
-
-- `npm run test:mutation` — Stryker on `src/domain`
 
 Before calling a task done, run `npm run typecheck`, `npm run lint`, and the tests that cover the change.
 
