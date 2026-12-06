@@ -1,8 +1,7 @@
 # gitleaks rules for this project's secrets that the default rules miss
-# (#105). gitleaks reads this file on its own when it scans the repo root, so
-# the pre-commit hook (.githooks/pre-commit) and the `secrets` job in
-# .github/workflows/ci.yml both use it. That job also checks that each rule
-# below still catches a random sample of its format.
+# (#105). The pre-commit hook (.githooks/pre-commit) and the `secrets` job in
+# .github/workflows/ci.yml both load this file with --config. That job also
+# checks that each rule below, and a default rule, still catch random samples.
 
 title = "Fair-n-Square"
 

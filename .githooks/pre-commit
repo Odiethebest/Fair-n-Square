@@ -11,5 +11,6 @@ if ! command -v gitleaks >/dev/null 2>&1; then
   exit 1
 fi
 
-# --redact keeps the secret itself out of the terminal output.
-exec gitleaks git --pre-commit --staged --redact --no-banner --verbose
+# --redact keeps the secret itself out of the terminal output. Git runs hooks
+# from the repo root, so .gitleaks.toml (#105) is named the same way CI does.
+exec gitleaks git --pre-commit --staged --config .gitleaks.toml --redact --no-banner --verbose

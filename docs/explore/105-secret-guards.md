@@ -45,3 +45,7 @@
   - Read and Write of `.env.probe.local`, `.env 9`, and `.vercel/probe.txt` were denied ("File is in a directory that is denied by your permission settings"). A path that matches no rule got "File does not exist", and `.env.example` stayed readable.
   - Claude Code also checks the paths in Bash commands against the Read and Edit rules. These were all denied, though no Bash rule names them: `head -1 .env.probe.local`, `ls` with those paths, `cp` onto `.env.probe.local`, and a `printf` redirect into it. So finding 4's "Bash isn't covered" was wrong for file paths in this version, and the old `Read(./.env)` rule probably blocked `cat .env` already.
   - The Bash rules still matter for commands that name no file (`printenv`, `env`, `vercel pull`) and as a fallback for other versions. `printenv` and `env` weren't run, because if a rule didn't apply, they would print this machine's environment into the session.
+- **After the security-reviewer sub-agent's review.**
+  - Finding 3's "needs no change" no longer holds. The check used `--config` while the history scan relied on discovery, so the scan could lose the rules with the check still green. The hook and the scan now name `.gitleaks.toml` too.
+  - The check also requires a default rule (`github-pat`), so dropping `useDefault = true` fails it.
+  - The deny rules gained `.env.development`, `.env.production`, `.env.test`, `env -…`, `export`, and `set`.

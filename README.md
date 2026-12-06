@@ -252,7 +252,7 @@ git config core.hooksPath .githooks
 
 The hook also blocks a commit when gitleaks isn't installed, so a clone with the hook turned on is never silently unscanned. To turn it off, run `git config --unset core.hooksPath`. CI scans the whole history with gitleaks either way.
 
-gitleaks' default rules miss two of this project's secrets, so [`.gitleaks.toml`](.gitleaks.toml) adds a rule for each: a Postgres URL with a password (Neon's `DATABASE_URL`), and a Claude OAuth token (`sk-ant-oat01-…`, the AI review's `CLAUDE_CODE_OAUTH_TOKEN`). gitleaks reads the file on its own, in the hook and in CI ([#105](https://github.com/Odiethebest/Fair-n-Square/issues/105)).
+gitleaks' default rules miss two of this project's secrets, so [`.gitleaks.toml`](.gitleaks.toml) adds a rule for each: a Postgres URL with a password (Neon's `DATABASE_URL`), and a Claude OAuth token (`sk-ant-oat01-…`, the AI review's `CLAUDE_CODE_OAUTH_TOKEN`). The hook and CI both load it ([#105](https://github.com/Odiethebest/Fair-n-Square/issues/105)).
 
 ---
 
@@ -294,16 +294,16 @@ The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`, with one job per check so a PR shows which one failed:
 
-| Job           | Runs                                                                                                                                                                                                              |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `format`      | `npm run format:check`                                                                                                                                                                                            |
-| `lint`        | `npm run lint`                                                                                                                                                                                                    |
-| `typecheck`   | `npm run db:generate` (placeholder database URL, never connected), then `npm run typecheck`                                                                                                                       |
-| `unit`        | `npm test`                                                                                                                                                                                                        |
-| `hooks`       | `npm run test:hooks`                                                                                                                                                                                              |
-| `integration` | `npm run test:integration` against a `postgres:17` service container                                                                                                                                              |
-| `audit`       | `npm audit --audit-level=high`                                                                                                                                                                                    |
-| `secrets`     | gitleaks (pinned release, checksum-verified) over the whole git history, with findings redacted and the extra rules in `.gitleaks.toml`; then a check that those rules still catch a random sample of each format |
+| Job           | Runs                                                                                                                                                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format`      | `npm run format:check`                                                                                                                                                                                                 |
+| `lint`        | `npm run lint`                                                                                                                                                                                                         |
+| `typecheck`   | `npm run db:generate` (placeholder database URL, never connected), then `npm run typecheck`                                                                                                                            |
+| `unit`        | `npm test`                                                                                                                                                                                                             |
+| `hooks`       | `npm run test:hooks`                                                                                                                                                                                                   |
+| `integration` | `npm run test:integration` against a `postgres:17` service container                                                                                                                                                   |
+| `audit`       | `npm audit --audit-level=high`                                                                                                                                                                                         |
+| `secrets`     | gitleaks (pinned release, checksum-verified) over the whole git history, with findings redacted and the extra rules in `.gitleaks.toml`; then a check that those rules, and a default rule, still catch random samples |
 
 CodeQL runs in its own workflow, [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml), with the `security-extended` queries, on every PR, every push to `main`, and every Monday. Alerts appear under Security → Code scanning.
 

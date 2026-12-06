@@ -8,7 +8,7 @@
 - **Authentication failures:** Clerk owns sign-in. Check the session on the server for every request. No custom password code.
 - **Integrity and SSRF:** production deploys only from `main` after CI passes. The server never fetches URLs that teams or judges supplied.
 - **Security gates, and where each runs:**
-  - Secret detection (#58): gitleaks in the opt-in pre-commit hook `.githooks/pre-commit` on staged changes, and in the `secrets` job of `CI` over the whole git history on every PR and every push to `main`. Both use `.gitleaks.toml` (#105), which adds rules the defaults lack, for Postgres URLs with a password and for Claude OAuth tokens; the `secrets` job checks that each rule still catches a random sample.
+  - Secret detection (#58): gitleaks in the opt-in pre-commit hook `.githooks/pre-commit` on staged changes, and in the `secrets` job of `CI` over the whole git history on every PR and every push to `main`. Both name `.gitleaks.toml` (#105), which keeps the default rules and adds two they lack, for Postgres URLs with a password and for Claude OAuth tokens. The `secrets` job checks that both added rules, and a default rule, still catch random samples.
   - Dependency audit (#53): `npm audit --audit-level=high` in the `audit` job of `CI`.
   - SAST: CodeQL (`.github/workflows/codeql.yml`, `security-extended` queries) on every PR, every push to `main`, and weekly (#58); and the read-only `security-reviewer` sub-agent (`.claude/agents/`, #54), run by hand on a diff before a PR.
   - Review: the security items in the Definition of Done, checked in every PR's C.L.E.A.R. review; the AI review workflow (#56) posts its own on every PR.
