@@ -1,3 +1,11 @@
+import type { EventStatus } from "@/domain/rubric";
+
+// RED stub (#43): replaced in the GREEN commit.
+export function canAssignJudges(status: EventStatus): boolean {
+  void status;
+  return false;
+}
+
 /** A judge (their JUDGE EventMember ID) and a team in one event. */
 export type AssignmentPair = { judgeId: string; teamId: string };
 

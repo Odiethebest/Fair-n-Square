@@ -3,10 +3,28 @@ import { describe, expect, it } from "vitest";
 import {
   assignJudges,
   assignmentSeed,
+  canAssignJudges,
   type AssignmentInput,
   type AssignmentPair,
   type AssignmentResult,
 } from "@/domain/assignment";
+import type { EventStatus } from "@/domain/rubric";
+
+describe("canAssignJudges", () => {
+  it.each<EventStatus>(["DRAFT", "JUDGING"])(
+    "is true while the event is %s, so late teams and judges can be filled in",
+    (status) => {
+      expect(canAssignJudges(status)).toBe(true);
+    },
+  );
+
+  it.each<EventStatus>(["CLOSED", "RELEASED"])(
+    "is false once the event is %s, when no judge can score",
+    (status) => {
+      expect(canAssignJudges(status)).toBe(false);
+    },
+  );
+});
 
 /** IDs `${prefix}0` … `${prefix}${count - 1}`. */
 function ids(prefix: string, count: number): string[] {
