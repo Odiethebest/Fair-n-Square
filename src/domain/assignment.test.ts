@@ -378,3 +378,212 @@ describe("assignmentSeed", () => {
     expect(seeds.size).toBe(4);
   });
 });
+
+function samePair(a: AssignmentPair, b: AssignmentPair): boolean {
+  return a.judgeId === b.judgeId && a.teamId === b.teamId;
+}
+
+/** A scenario, and the pairs a first run gave it. Skips scenarios that fail. */
+const firstRunArb = scenarioArb.map((scenario) => ({
+  scenario,
+  result: assignJudges(scenario),
+}));
+
+describe("assignJudges: re-runs fill gaps", () => {
+  it("keeps a team's existing judges and adds only the ones it still needs", () => {
+    const existing = [
+      { judgeId: "j1", teamId: "tA" },
+      { judgeId: "j2", teamId: "tA" },
+    ];
+    const pairs = pairsOf(
+      assignJudges(
+        input({
+          judgesPerTeam: 3,
+          judgeIds: ["j1", "j2", "j3", "j4"],
+          teamIds: ["tA"],
+          existing,
+        }),
+      ),
+    );
+
+    expect(pairs).toHaveLength(1);
+    expect(["j3", "j4"]).toContain(pairs[0]?.judgeId);
+    expect(pairs[0]?.teamId).toBe("tA");
+  });
+
+  it("adds nothing to a team that already has k or more judges", () => {
+    expect(
+      assignJudges(
+        input({
+          judgesPerTeam: 2,
+          judgeIds: ["j1", "j2", "j3"],
+          teamIds: ["tA"],
+          existing: [
+            { judgeId: "j1", teamId: "tA" },
+            { judgeId: "j2", teamId: "tA" },
+            { judgeId: "j3", teamId: "tA" },
+          ],
+        }),
+      ),
+    ).toEqual({ ok: true, value: [] });
+  });
+
+  it("counts existing pairs in each judge's load", () => {
+    // j1 already has two teams, so the new team gets j2 or j3.
+    const pairs = pairsOf(
+      assignJudges(
+        input({
+          judgesPerTeam: 1,
+          judgeIds: ["j1", "j2", "j3"],
+          teamIds: ["tA", "tB", "tC"],
+          existing: [
+            { judgeId: "j1", teamId: "tA" },
+            { judgeId: "j1", teamId: "tB" },
+          ],
+        }),
+      ),
+    );
+
+    expect(pairs).toHaveLength(1);
+    expect(pairs[0]?.teamId).toBe("tC");
+    expect(["j2", "j3"]).toContain(pairs[0]?.judgeId);
+  });
+
+  it("ignores existing pairs of judges or teams that are no longer in the input", () => {
+    const pairs = pairsOf(
+      assignJudges(
+        input({
+          judgesPerTeam: 2,
+          judgeIds: ["j1", "j2"],
+          teamIds: ["tA"],
+          existing: [
+            { judgeId: "j-removed", teamId: "tA" },
+            { judgeId: "j1", teamId: "t-removed" },
+          ],
+        }),
+      ),
+    );
+
+    expect(pairs).toEqual([
+      { judgeId: "j1", teamId: "tA" },
+      { judgeId: "j2", teamId: "tA" },
+    ]);
+  });
+
+  it("names a team whose gap no eligible judge can fill", () => {
+    expect(
+      assignJudges(
+        input({
+          judgesPerTeam: 2,
+          judgeIds: ["j1", "j2"],
+          teamIds: ["tA"],
+          conflicts: [{ judgeId: "j2", teamId: "tA" }],
+          existing: [{ judgeId: "j1", teamId: "tA" }],
+        }),
+      ),
+    ).toEqual({
+      ok: false,
+      errors: [{ code: "not_enough_judges", path: ["teams", "tA"] }],
+    });
+  });
+
+  it("keeps an existing pair that is now conflicted, and counts it toward k (#45 decides what a later conflict does)", () => {
+    expect(
+      assignJudges(
+        input({
+          judgesPerTeam: 1,
+          judgeIds: ["j1", "j2"],
+          teamIds: ["tA"],
+          conflicts: [{ judgeId: "j1", teamId: "tA" }],
+          existing: [{ judgeId: "j1", teamId: "tA" }],
+        }),
+      ),
+    ).toEqual({ ok: true, value: [] });
+  });
+
+  it("property: running again with the first run's pairs adds nothing", () => {
+    fc.assert(
+      fc.property(firstRunArb, ({ scenario, result }) => {
+        fc.pre(result.ok);
+        expect(
+          assignJudges({ ...scenario, existing: pairsOf(result) }),
+        ).toEqual({ ok: true, value: [] });
+      }),
+    );
+  });
+
+  it("property: after teams are added, a re-run gives k judges to each new team and nothing to the others", () => {
+    const withNewTeamsArb = firstRunArb.chain((run) =>
+      fc.record({
+        run: fc.constant(run),
+        newTeamCount: fc.integer({ min: 1, max: 3 }),
+        seed: fc.integer({ min: 0, max: 0xffffffff }),
+      }),
+    );
+    fc.assert(
+      fc.property(withNewTeamsArb, ({ run, newTeamCount, seed }) => {
+        fc.pre(run.result.ok);
+        const newTeamIds = ids("t-new", newTeamCount);
+        const existing = pairsOf(run.result);
+        const rerun = assignJudges({
+          ...run.scenario,
+          teamIds: [...run.scenario.teamIds, ...newTeamIds],
+          existing,
+          seed,
+        });
+
+        const added = pairsOf(rerun);
+        for (const pair of added) {
+          expect(newTeamIds).toContain(pair.teamId);
+          expect(existing.some((e) => samePair(e, pair))).toBe(false);
+        }
+        for (const judges of Object.values(judgesByTeam(added, newTeamIds))) {
+          expect(judges).toHaveLength(run.scenario.judgesPerTeam);
+        }
+      }),
+    );
+  });
+
+  it("property: after a judge is removed, a re-run fills only that judge's teams, one judge each, and keeps every other pair", () => {
+    const withRemovedJudgeArb = firstRunArb
+      .filter(({ scenario }) => scenario.judgeIds.length > 0)
+      .chain((run) =>
+        fc.record({
+          run: fc.constant(run),
+          removed: fc.constantFrom(...run.scenario.judgeIds),
+        }),
+      );
+    fc.assert(
+      fc.property(withRemovedJudgeArb, ({ run, removed }) => {
+        fc.pre(run.result.ok);
+        const kept = pairsOf(run.result).filter((p) => p.judgeId !== removed);
+        const theirTeams = pairsOf(run.result)
+          .filter((p) => p.judgeId === removed)
+          .map((p) => p.teamId)
+          .sort();
+        const rerun = assignJudges({
+          ...run.scenario,
+          judgeIds: run.scenario.judgeIds.filter((j) => j !== removed),
+          existing: kept,
+        });
+        if (!rerun.ok) {
+          // Only a team that lost its judge can now be short.
+          for (const error of rerun.errors) {
+            expect(theirTeams).toContain(error.path[1]);
+          }
+          return;
+        }
+
+        const added = rerun.value;
+        expect(added.map((p) => p.teamId).sort()).toEqual(theirTeams);
+        for (const pair of added) {
+          expect(pair.judgeId).not.toBe(removed);
+          expect(kept.some((k) => samePair(k, pair))).toBe(false);
+          expect(
+            isConflicted(run.scenario.conflicts, pair.judgeId, pair.teamId),
+          ).toBe(false);
+        }
+      }),
+    );
+  });
+});
