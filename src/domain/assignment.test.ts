@@ -208,3 +208,58 @@ describe("assignJudges: hard rules", () => {
     );
   });
 });
+
+/** How many teams each judge in `judgeIds` has, zero included. */
+function loads(
+  pairs: readonly AssignmentPair[],
+  judgeIds: readonly string[],
+): number[] {
+  return judgeIds.map(
+    (judgeId) => pairs.filter((pair) => pair.judgeId === judgeId).length,
+  );
+}
+
+/** 1 to 8 judges, up to 8 teams, k up to 4 but never more than the judges. */
+const noConflictArb: fc.Arbitrary<AssignmentInput> = fc
+  .record({
+    judgeCount: fc.integer({ min: 1, max: 8 }),
+    teamCount: fc.integer({ min: 0, max: 8 }),
+    seed: fc.integer({ min: 0, max: 0xffffffff }),
+  })
+  .chain(({ judgeCount, teamCount, seed }) =>
+    fc
+      .integer({ min: 1, max: Math.min(4, judgeCount) })
+      .map((judgesPerTeam) => ({
+        judgesPerTeam,
+        judgeIds: ids("j", judgeCount),
+        teamIds: ids("t", teamCount),
+        conflicts: [],
+        existing: [],
+        seed,
+      })),
+  );
+
+describe("assignJudges: load spread", () => {
+  it("gives 6 judges 2 teams each when 4 teams need 3 judges", () => {
+    const judgeIds = ids("j", 6);
+    const pairs = pairsOf(
+      assignJudges(input({ judgesPerTeam: 3, judgeIds, teamIds: ids("t", 4) })),
+    );
+
+    expect(loads(pairs, judgeIds)).toEqual([2, 2, 2, 2, 2, 2]);
+  });
+
+  it("property: with no conflicts, the busiest judge has at most one team more than the least busy", () => {
+    fc.assert(
+      fc.property(noConflictArb, (scenario) => {
+        const judgeLoads = loads(
+          pairsOf(assignJudges(scenario)),
+          scenario.judgeIds,
+        );
+        expect(
+          Math.max(...judgeLoads) - Math.min(...judgeLoads),
+        ).toBeLessThanOrEqual(1);
+      }),
+    );
+  });
+});
