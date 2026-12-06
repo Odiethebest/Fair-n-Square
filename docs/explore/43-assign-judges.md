@@ -72,3 +72,31 @@ Other choices:
 - **Load balance with conflicts or existing assignments** is best effort; the ≤ 1 bound is only promised with no conflicts on a first run, as the domain rule says.
 - **No `.env` in the worktree** for a browser check; the page is an organizer page, not a judge page, so the 375 px check isn't required, but it should still lay out on a phone.
 - **Shared files:** `README.md`, `docs/claude/domain-rules.md` (a new line on assignment statuses), and the manage page. Yunhong's open work may touch them; whichever PR merges second resolves conflicts.
+
+## Results (2026-12-05, after steps 0–8)
+
+All eight plan steps landed on `feat/43-assign-judges`, one commit per step, with RED and GREEN separate for steps 1–6. There were no review stops between RED and GREEN (Ziqi's 2026-12-05 decision).
+
+| Check                                                                      | Result                                                                                           |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm run typecheck`, `lint`, `format:check`                                | Pass                                                                                             |
+| `npm test`                                                                 | 16 files, 335 tests pass (28 in `assignment.test.ts`)                                            |
+| `npm run test:integration`                                                 | 13 files, 218 tests pass (25 in `assignments.test.ts`)                                           |
+| `npm run test:coverage`                                                    | 29 files, 553 tests; 95.95% lines overall, 99.64% in `src/domain`, 100% lines in `assignment.ts` |
+| `npm run build` with placeholder DB URLs and a dummy Clerk publishable key | Compiles; `/events/[eventId]/manage/assignments` is dynamic                                      |
+
+The `security-reviewer` sub-agent read the diff at `b8e1394` (steps 0–7) and reported no findings. It didn't run anything, and it couldn't test whether the row lock serializes two runs at once.
+
+`test:coverage` first failed with "Cannot find dependency '@vitest/coverage-v8'": the worktree's `node_modules` predated #63. `npm ci` fixed it; nothing else changed.
+
+What happened along the way:
+
+- **Tests that passed on their first run** were checked by temporarily breaking the code, then reverting, as the 2026-11-20 lesson asks: "same input and seed, same result" and "unsigned 32-bit seed" (step 3), "ignores pairs no longer in the input" and "names a team whose gap can't be filled" (step 4), and `canAssignJudges` for `CLOSED` and `RELEASED` (step 5). Each RED commit body says how.
+- **A wrong test, fixed before GREEN.** Step 4's "after teams are added" property assumed a re-run always succeeds. Against the GREEN code fast-check found no judges, no teams, k = 1, then one new team, where the hard rule requires an error. The test was fixed in its own RED commit, run against the old code, before the GREEN commit; the GREEN commit didn't touch the test.
+- **A vacuous test, tightened in RED.** The integration test "only JUDGE rows are assigned" passed against the stub because the stub wrote no rows; it now also expects 6 rows.
+- `tests/factories.ts`: `createMember` takes an optional `createdAt`, as `createTeam` does, so the judges' join order (their numbers) is fixed in tests.
+
+Not verified here:
+
+- The page in a browser, because the worktree has no `.env` with Clerk keys. Manual check: run `npm run db:seed`, sign in as `SEED_USER_ID`, open the demo event's manage page, then Assignments; the seeded teams already have their judges, so pressing Assign judges should say "Nothing changed"; add a team on Teams and invites and run it again to see it get 3 judges.
+- Not covered by tests: two runs at the same instant (the row lock is the same pattern as `submitScores`, which also has no concurrency test).
