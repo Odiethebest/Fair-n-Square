@@ -424,7 +424,7 @@ Parallel work runs in git worktrees, one Claude Code session each: #41 (status t
 Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odiethebest/Fair-n-Square/milestones):
 
 - **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md) and [retrospective](docs/sprints/sprint-1/retro.md).
-- **Sprint 2 (Dec 7–9):** the judging path (invites, assignment, scoring, results) and the deliverables.
+- **Sprint 2 (Dec 7–9):** the deliverables (blog post, video, reflections, Showcase) and the optional stories; the judging path landed early, in Sprint 1. See the [Sprint 2 planning](docs/sprints/sprint-2/planning.md).
 
 Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, adding teams with invite links for judges and teams and joining through them, automatic judge assignment, judges scoring their assigned teams on a phone, the team page with results after release, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), the organizer's results page with the normalized ranking and release, Vercel preview and production deploys, CI on every PR, an AI review of every PR, mutation testing of the domain rules, and Playwright E2E tests of the organizer's path and the judge's path on a phone.
 
