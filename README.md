@@ -292,7 +292,7 @@ Business rules in `src/domain` and the authorization rules are built strictly te
 
 **Coverage scope:** `npm run test:coverage` runs the unit and integration tests together and measures `src/domain`, `src/server`, and `src/lib`. The UI in `src/app` is left to the end-to-end tests, and the generated Prisma client (`src/generated`) is outside the measured folders. CI fails below 70% line coverage and uploads the HTML report as the `coverage-report` artifact ([#63](https://github.com/Odiethebest/Fair-n-Square/issues/63)); the aim for `src/domain` is 90% or more.
 
-**End-to-end tests:** two Playwright specs are written. In the organizer's path ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61)), an organizer releases a closed event and sees the teams in normalized order, with data where the raw mean would order them differently. The judge's path ([#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)) runs at 375 px: a judge scores one of two assigned teams, and only that team turns "Submitted" in their list. Neither page may scroll sideways. Both specs run in the `E2E` job, but neither has passed yet: the job stops when it loads `playwright.config.ts` until the Clerk test application's secret and variables exist (see [E2E](#e2e)).
+**End-to-end tests:** two Playwright specs run in the `E2E` job (see [E2E](#e2e)). In the organizer's path ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61)), an organizer releases a closed event and sees the teams in normalized order, with data where the raw mean would order them differently. The judge's path ([#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)) runs at 375 px: a judge scores one of two assigned teams, and only that team turns "Submitted" in their list. Neither page may scroll sideways. Both first passed on 2026-12-06, once the Clerk test application existed. Each was also shown to fail when its rule breaks: sorting the ranking by raw mean weighted score fails the organizer spec on the rank column, and not saving `submittedAt` fails the judge spec on "Submitted".
 
 **Mutation testing:** `npm run test:mutation` runs [Stryker](https://stryker-mutator.io/) on `src/domain` ([#66](https://github.com/Odiethebest/Fair-n-Square/issues/66)). It changes the domain code one small edit at a time and checks that some unit test fails on each change. The score was 95.04% on 2026-12-06, against a target of 80%. The mutants that survive and why they're accepted are in [docs/explore/66-stryker.md](docs/explore/66-stryker.md). It runs locally in about 10 seconds and isn't in CI yet.
 
@@ -302,18 +302,16 @@ Business rules in `src/domain` and the authorization rules are built strictly te
 
 Every pull request from this repo goes through these GitHub Actions gates:
 
-| Gate                                                                       | Issue                                                         | Status  |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------- | ------- |
-| Format, lint, typecheck, unit tests, hook tests, and `npm audit`           | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done    |
-| Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done    |
-| Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Done    |
-| Playwright end-to-end tests: the organizer's path                          | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) | Written |
-| Playwright end-to-end tests: the judge's path on a phone                   | [#62](https://github.com/Odiethebest/Fair-n-Square/issues/62) | Written |
-| AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Done    |
-| Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Done    |
-| Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) | Done    |
-
-"Written" means the spec is committed and the `E2E` job picks it up, but the job stops before any spec runs until the Clerk test setup in [E2E](#e2e) exists.
+| Gate                                                                       | Issue                                                         | Status |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------- | ------ |
+| Format, lint, typecheck, unit tests, hook tests, and `npm audit`           | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done   |
+| Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done   |
+| Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Done   |
+| Playwright end-to-end tests: the organizer's path                          | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) | Done   |
+| Playwright end-to-end tests: the judge's path on a phone                   | [#62](https://github.com/Odiethebest/Fair-n-Square/issues/62) | Done   |
+| AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Done   |
+| Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Done   |
+| Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) | Done   |
 
 ### CI
 
@@ -428,7 +426,7 @@ Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odie
 - **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md).
 - **Sprint 2 (Dec 7–9):** the judging path (invites, assignment, scoring, results) and the deliverables.
 
-Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, adding teams with invite links for judges and teams and joining through them, automatic judge assignment, judges scoring their assigned teams on a phone, the team page with results after release, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), the organizer's results page with the normalized ranking and release, Vercel preview and production deploys, CI on every PR, an AI review of every PR, mutation testing of the domain rules, and Playwright E2E specs for the organizer's path and the judge's path on a phone (written; they need the Clerk test setup to run).
+Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, adding teams with invite links for judges and teams and joining through them, automatic judge assignment, judges scoring their assigned teams on a phone, the team page with results after release, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), the organizer's results page with the normalized ranking and release, Vercel preview and production deploys, CI on every PR, an AI review of every PR, mutation testing of the domain rules, and Playwright E2E tests of the organizer's path and the judge's path on a phone.
 
 The blog post and demo video are coming with [#65](https://github.com/Odiethebest/Fair-n-Square/issues/65).
 
