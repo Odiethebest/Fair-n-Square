@@ -174,7 +174,14 @@ function git(cwd, ...args) {
   assert.equal(result.status, 0, `git ${args.join(" ")}: ${result.stderr}`);
 }
 
-test("collect writes the PR, its issues, one patch per file, and the file list", () => {
+/**
+ * Runs the collect step in a temp repo with two commits (base, then head:
+ * a.txt changed, src/gone.ts deleted, "docs/new file.md" added), against a
+ * stub `gh` that answers `pr view` with `pr` and `issue view` for any number
+ * but 9. With `tracked`, the head commit also tracks a file in .ai-review/.
+ * Calls `check(run, out, has)` before the folder is removed.
+ */
+function collect(pr, check, { tracked = false } = {}) {
   withTempDir((dir) => {
     const repo = path.join(dir, "repo");
     fs.mkdirSync(path.join(repo, "src"), { recursive: true });
@@ -187,21 +194,15 @@ test("collect writes the PR, its issues, one patch per file, and the file list",
     fs.rmSync(path.join(repo, "src", "gone.ts"));
     fs.mkdirSync(path.join(repo, "docs"));
     fs.writeFileSync(path.join(repo, "docs", "new file.md"), "# New\n");
+    if (tracked) {
+      fs.mkdirSync(path.join(repo, ".ai-review"));
+      fs.writeFileSync(path.join(repo, ".ai-review", "pr.json"), "{}\n");
+    }
     git(repo, "add", "-A");
     git(repo, "commit", "-q", "-m", "head");
 
-    // The PR is linked to close #5 without naming it, and names #7 (twice)
-    // and #9, which doesn't exist.
     const prJson = path.join(dir, "pr.json");
-    fs.writeFileSync(
-      prJson,
-      JSON.stringify({
-        number: 1,
-        title: "fix: something (#7)",
-        body: "See #9 and #7.",
-        closingIssuesReferences: [{ number: 5 }],
-      }),
-    );
+    fs.writeFileSync(prJson, JSON.stringify({ number: 1, ...pr }));
     writeStub(
       dir,
       "gh",
@@ -218,16 +219,25 @@ test("collect writes the PR, its issues, one patch per file, and the file list",
       script("review", "Collect the PR for Claude"),
       dir,
       repo,
-      {
-        PR: "1",
-        PR_JSON: prJson,
-      },
+      { PR: "1", PR_JSON: prJson },
     );
-    assert.equal(run.status, 0, run.output);
-
     const out = (file) =>
       fs.readFileSync(path.join(repo, ".ai-review", file), "utf8");
     const has = (file) => fs.existsSync(path.join(repo, ".ai-review", file));
+    check(run, out, has);
+  });
+}
+
+test("collect writes the PR, its issues, one patch per file, and the file list", () => {
+  // The PR is linked to close #5 without naming it, and names #7 (twice)
+  // and #9, which doesn't exist.
+  const pr = {
+    title: "fix: something (#7)",
+    body: "See #9 and #7.",
+    closingIssuesReferences: [{ number: 5 }],
+  };
+  collect(pr, (run, out, has) => {
+    assert.equal(run.status, 0, run.output);
     assert.equal(JSON.parse(out("pr.json")).number, 1);
     assert.equal(out("issue-numbers.txt"), "5\n7\n9\n");
     assert.equal(JSON.parse(out("issue-5.json")).number, 5);
@@ -241,6 +251,31 @@ test("collect writes the PR, its issues, one patch per file, and the file list",
   });
 });
 
+test("collect keeps the closing issue first when the PR names more than 10", () => {
+  const named = Array.from({ length: 12 }, (_, i) => `#${i + 1}`).join(" ");
+  const pr = {
+    title: "chore: many links",
+    body: `Touches ${named}.`,
+    closingIssuesReferences: [{ number: 105 }],
+  };
+  collect(pr, (run, out) => {
+    assert.equal(run.status, 0, run.output);
+    assert.equal(out("issue-numbers.txt"), "105\n1\n2\n3\n4\n5\n6\n7\n8\n9\n");
+  });
+});
+
+test("collect refuses a PR that tracks files in .ai-review/", () => {
+  const pr = { title: "x", body: "", closingIssuesReferences: [] };
+  collect(
+    pr,
+    (run, out, has) => {
+      assert.notEqual(run.status, 0);
+      assert.ok(!has("issue-numbers.txt"), "the step stopped first");
+    },
+    { tracked: true },
+  );
+});
+
 /** The check step's TOKEN_PATTERN. Prettier quotes it with ". */
 function tokenPattern() {
   const match = /^\s+TOKEN_PATTERN: (["'])([^"'\\]+)\1$/m.exec(
@@ -250,18 +285,26 @@ function tokenPattern() {
   return match[2];
 }
 
+/** The init message of a session that had only Read, as the action records it. */
+const READ_ONLY_INIT = {
+  type: "system",
+  subtype: "init",
+  tools: ["StructuredOutput", "Read"],
+  mcp_servers: [],
+};
+
 /**
- * Runs the check step on an execution file whose result message carries
- * `structuredOutput`; returns its status, output, and what it wrote to
- * GITHUB_OUTPUT.
+ * Runs the check step on an execution file with `init` and a result message
+ * that carries `structuredOutput`; returns its status, output, and what it
+ * wrote to GITHUB_OUTPUT.
  */
-function runCheck(structuredOutput) {
+function runCheck(structuredOutput, init = READ_ONLY_INIT) {
   return withTempDir((dir) => {
     const executionFile = path.join(dir, "claude-execution-output.json");
     fs.writeFileSync(
       executionFile,
       JSON.stringify([
-        { type: "system", subtype: "init" },
+        init,
         { type: "assistant", message: { content: [] } },
         {
           type: "result",
@@ -301,6 +344,28 @@ test("check passes on an ordinary review, even one that names token prefixes", (
   const line = /^review=(.*)$/.exec(run.githubOutput.trimEnd());
   assert.ok(line, "check writes one review= line");
   assert.equal(JSON.parse(line[1]).review, ORDINARY_REVIEW);
+});
+
+test("check refuses a review from a session that had more than Read", () => {
+  for (const [what, init] of Object.entries({
+    "a shell": {
+      ...READ_ONLY_INIT,
+      tools: ["Bash", "Read", "StructuredOutput"],
+    },
+    "an MCP tool": {
+      ...READ_ONLY_INIT,
+      tools: ["Read", "StructuredOutput", "mcp__github__get_file"],
+    },
+    "an MCP server": {
+      ...READ_ONLY_INIT,
+      mcp_servers: [{ name: "github", status: "connected" }],
+    },
+    "no init message": { type: "system", subtype: "other" },
+  })) {
+    const run = runCheck({ review: ORDINARY_REVIEW }, init);
+    assert.notEqual(run.status, 0, `check refuses a session with ${what}`);
+    assert.equal(run.githubOutput, "", `no job output with ${what}`);
+  }
 });
 
 test("check fails when Claude returned no review", () => {
