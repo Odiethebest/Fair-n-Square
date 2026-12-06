@@ -1,22 +1,18 @@
-import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "@/generated/prisma";
+import { databaseAdapter } from "@/server/db-adapter";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 function createPrismaClient(): PrismaClient {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error(
-      "DATABASE_URL is not set. Copy .env.example to .env and fill it in.",
-    );
-  }
-  return new PrismaClient({ adapter: new PrismaNeon({ connectionString }) });
+  return new PrismaClient({ adapter: databaseAdapter(process.env) });
 }
 
 /**
- * The shared Prisma client, using Neon's pooled connection over WebSockets.
- * Only code in src/server may import it. Outside production the client is
- * cached on globalThis so hot reloads don't open a new pool each time.
+ * The shared Prisma client, using Neon's pooled connection over WebSockets
+ * (or plain Postgres over TCP when DATABASE_ADAPTER=pg, for E2E tests; see
+ * db-adapter.ts). Only code in src/server may import it. Outside production
+ * the client is cached on globalThis so hot reloads don't open a new pool
+ * each time.
  */
 export const db = globalForPrisma.prisma ?? createPrismaClient();
 
