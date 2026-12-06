@@ -315,17 +315,22 @@ CodeQL runs in its own workflow, [`.github/workflows/codeql.yml`](.github/workfl
 
 [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) runs [`claude-code-action`](https://github.com/anthropics/claude-code-action) each time a PR from this repo is opened or updated, and posts one C.L.E.A.R. review on it as a PR review from `github-actions[bot]`.
 
-- **Two jobs.** `review` runs Claude with a token that can only read, in the `default` permission mode with a short tool list (`gh pr view`, `gh pr diff`, `gh issue view`, `git diff HEAD^1 HEAD`, `git ls-files`, and Read inside the checkout), so it can't edit files, run the repo's code, or post anything. It returns the review as structured output. `post` holds the workflow's only write permission (`pull-requests: write`), runs no Claude, and posts the review under a fixed header that names the reviewed commit.
-- **Advice, not a gate.** The review follows [docs/claude/clear-review.md](docs/claude/clear-review.md) and the security rules, and ends with what it checked and what it didn't (it runs no tests or builds). Findings never fail the job; it fails only when no review comes back. It isn't the partner's independent review or a sign-off, so it shouldn't become a required check.
+- **Two jobs.** `review` has a token that can only read.
+  - A first step writes the PR, the issues it closes or names, the diff (one patch per file), and the list of tracked files into `.ai-review/`.
+  - Claude then runs in the `default` permission mode with one tool, Read, inside the checkout. So it can't run commands, edit files, or post anything. It returns the review as structured output.
+  - A last step checks the review for tokens.
+  - `post` holds the workflow's only write permission (`pull-requests: write`), runs no Claude, and posts the review under a fixed header that names the reviewed commit.
+- **Advice, not a gate.** The review follows [docs/claude/clear-review.md](docs/claude/clear-review.md) and the security rules, and ends with what it checked and what it didn't (it runs no tests or builds). Findings never fail the job; it fails only when no review comes back or the token check refuses it. It isn't the partner's independent review or a sign-off, so it shouldn't become a required check.
 - **Cost.** Each run uses the Claude subscription behind `CLAUDE_CODE_OAUTH_TOKEN` (made with `claude setup-token`). A newer push cancels a review that's still running.
 - **Pinned.** The action is pinned to the commit of `v1.0.295`. Update it in a reviewed PR.
-- **What Claude can reach** ([#110](https://github.com/Odiethebest/Fair-n-Square/issues/110)). Before #110, Claude's allowed commands could print `CLAUDE_CODE_OAUTH_TOKEN` and the job's GitHub token, which the action writes into `.git/config`. Now:
+- **What Claude can reach** ([#110](https://github.com/Odiethebest/Fair-n-Square/issues/110)). Before #110, Claude's commands could print `CLAUDE_CODE_OAUTH_TOKEN` and the job's GitHub token, which the action writes into `.git/config`. Now:
+  - `--tools Read` leaves Claude no shell, so no command can print the environment, search the checkout, or run the PR's code. Deny rules, which win over any allow, repeat that for `Bash`, `Monitor`, and `Task`.
+  - Read is denied for `.git/`, `/proc`, the runner's temp folder, and the home config folders. Reads outside the checkout are denied anyway, because nobody can approve one.
   - `--setting-sources user` keeps `main`'s `.claude/settings.json` (its allow rules and hooks) and `.mcp.json` out of the session.
-  - Deny rules, which win over any allow, block `npm`, `npx`, `node`, `gh` with `--jq`, `-q`, `--template`, or `-t`, and `git diff --no-index` or `--output`. They also block Read of `.git/`, `/proc`, the runner's temp folder, and the home config folders.
-  - `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` removes the Anthropic and cloud secrets from the environment of Claude's commands.
-  - `post` refuses a review that contains an Anthropic or GitHub token shape, without printing it, on top of GitHub dropping any output that holds a secret's exact value.
-  - `npm run test:hooks` checks the rules and the guard. The [explore note](docs/explore/110-ai-review-secrets.md) has the probes behind each rule.
-- **What's left.** Only people with write access can start a run, and they can change the workflow in their own PR, so write access is still the boundary. An encoded token would pass both GitHub's check and the guard; what keeps the value away from Claude is the narrow tool set. If `post` ever refuses a review as token-shaped, or GitHub drops the review as containing a secret, replace `CLAUDE_CODE_OAUTH_TOKEN` with a new token (`claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`) and revoke the old one.
+  - `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` stays on as a second layer.
+  - The token check refuses a review that contains an Anthropic or GitHub token shape. It reads the review from the action's execution file, not from `env:`, so a refused review appears in no log. Only a review that passes becomes the job output, and GitHub also drops any output that holds a secret's exact value.
+  - `npm run test:hooks` checks the settings and runs the three step scripts. The [explore note](docs/explore/110-ai-review-secrets.md) has the probes behind each rule.
+- **What's left.** Only people with write access can start a run, and they can change the workflow in their own PR, so write access is still the boundary. An encoded token would pass both GitHub's check and the token check; what keeps the values away from Claude is having only Read. The review can't search the code, so it may miss context outside the diff. If the token check ever refuses a review, or GitHub drops one as containing a secret, replace `CLAUDE_CODE_OAUTH_TOKEN` with a new token (`claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`) and revoke the old one.
 
 ### Deploys
 
