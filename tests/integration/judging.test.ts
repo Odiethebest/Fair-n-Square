@@ -480,6 +480,66 @@ describe("submitScores", () => {
     },
   );
 
+  it("waits for a close that is in progress and then refuses, so no scores land after judging closes", async () => {
+    const s = await seed();
+    signInAs(s.judge.userId);
+    const before = await snapshot();
+
+    // The organizer's close: the event row is updated but not committed yet.
+    let commitClose!: () => void;
+    const closeMayCommit = new Promise<void>((resolve) => {
+      commitClose = resolve;
+    });
+    let closeStarted!: () => void;
+    const closeHoldsRow = new Promise<void>((resolve) => {
+      closeStarted = resolve;
+    });
+    const closing = testDb.$transaction(
+      async (tx) => {
+        await tx.event.update({
+          where: { id: s.event.id },
+          data: { status: "CLOSED" },
+        });
+        closeStarted();
+        await closeMayCommit;
+      },
+      { timeout: 10_000 },
+    );
+    await closeHoldsRow;
+
+    const submitting = submitScores(
+      INITIAL_STATE,
+      scoreForm(s.event.id, s.alpha.id, {
+        [s.impact.id]: "8",
+        [s.execution.id]: "5",
+      }),
+    ).then(
+      (state) => ({ state }),
+      (error: unknown) => ({ error }),
+    );
+    const early = await Promise.race([
+      submitting.then(() => "finished" as const),
+      new Promise<"waiting">((resolve) =>
+        setTimeout(() => resolve("waiting"), 1_000),
+      ),
+    ]);
+    commitClose();
+    await closing;
+    const outcome = await submitting;
+
+    expect(early).toBe("waiting");
+    expect(outcome).toEqual({
+      state: {
+        errors: [{ code: "submission_locked", path: [] }],
+        entered: {
+          scores: { [s.impact.id]: "8", [s.execution.id]: "5" },
+          comment: "",
+        },
+      },
+    });
+    expect(await snapshot()).toEqual(before);
+  });
+
   it("returns every score error with what was typed, and writes nothing", async () => {
     const s = await seed();
     signInAs(s.judge.userId);
