@@ -1,0 +1,88 @@
+# Explore: #110, keep secrets out of the AI review's reach
+
+2026-12-05 · Issue #110 · Branch `chore/110-ai-review-secrets` from `main` at 8902de9
+
+## Why now
+
+- #56 chose to document the risk and leave `ai-review.yml` as it was ([`56-ai-review.md`](56-ai-review.md), "Decision (Ziqi)").
+- On PR #108 (#105), run 47594362502's `review` job ended with GitHub's "Skip output 'review' since it may contain secret", so `post` failed. That run took 8 turns and had 2 denied tool calls. No output was kept, so the cause is unknown. The old `CLAUDE_CODE_OAUTH_TOKEN` was deleted and revoked, and a new one was set at 2026-12-06 01:53 UTC.
+- Ziqi decided to harden the workflow before anything else touches #108 ("先把风险解决了").
+
+## What Claude could reach in the review job
+
+On `main` at 8902de9, with the action pinned at v1.0.295, which installs Claude Code 2.1.337:
+
+| What                                     | How                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Evidence                                                                                                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The job's GitHub token, in `.git/config` | Agent mode's `configureGitAuth` sets the `origin` URL to `https://x-access-token:<token>@github.com/…` unless `allowed_non_write_users` or `allowed_bots` is set. `.git/config` is inside the working directory, so Read opens it without a rule, and `grep -r` finds it.                                                                                                                                                                                                                  | `src/github/operations/git-config.ts` (the `else` branch); run 47594362502's log: "Updating remote URL with authentication..." and "✓ Updated remote URL with authentication token"                                 |
+| The environment of Claude's process      | `grep` on `/proc/<pid>/environ` (`Bash(grep:*)`); `gh … --jq '$ENV.NAME'` (`Bash(gh pr view:*)` allows any flag)                                                                                                                                                                                                                                                                                                                                                                           | [`56-ai-review.md`](56-ai-review.md), "After the first runs"                                                                                                                                                        |
+| Any file on the runner                   | `git diff --no-index` (`Bash(git diff:*)`)                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Same                                                                                                                                                                                                                |
+| `main`'s project settings                | The action restores `.claude/`, `.mcp.json`, and `CLAUDE.md` from `main`, then starts Claude with `settingSources: ["user", "project", "local"]` unless `claude_args` passes `--setting-sources`. So `main`'s allow rules join the tool list (`Bash(npm run *)`, `Bash(npx vitest *)`, `Bash(git diff*)`, `Bash(git show *)`), and `npm run` runs scripts from the PR head with the secrets in the environment. `npm run test:hooks` needs no `npm ci`, because it is plain `node --test`. | `base-action/src/parse-sdk-options.ts` (`settingSources`); `src/github/operations/restore-config.ts`, whose comment warns that a restored hook or setting that calls `npm run` runs "whatever the PR head provides" |
+| `main`'s hooks                           | The Stop hook runs `npm test` when `src/` has uncommitted changes. A clean checkout has none, but `git diff --output=src/<file>`, which `Bash(git diff:*)` allows, would create one.                                                                                                                                                                                                                                                                                                       | `.claude/hooks/stop-tests.mjs`                                                                                                                                                                                      |
+| `main`'s MCP servers                     | The action writes `enableAllProjectMcpServers: true` to `~/.claude/settings.json`, so `.mcp.json`'s `playwright` server starts through `npx @playwright/mcp@0.0.86` with the job's environment                                                                                                                                                                                                                                                                                             | `base-action/src/setup-claude-code-settings.ts`; run 47594362502's log: "Updated settings with enableAllProjectMcpServers: true"                                                                                    |
+
+The job's GitHub token can only read and expires with the job, and GitHub masks it, so a review that quoted it would be dropped, not posted. #108 is about secret scanning, so a review that searched the checkout for token-shaped strings would have found the one in `.git/config`. That would explain the dropped output without the OAuth token being involved. It can't be confirmed, because nothing from that run was kept.
+
+## How Claude Code 2.1.337 applies the planned rules
+
+Local probes ran with the same version the action installs: `claude -p --setting-sources project --permission-mode default`, in an empty scratch folder. The allow list was the planned one, plus `Bash(npm run *)` and `Bash(git diff*)`, standing in for `main`'s settings. Every call used harmless arguments. None printed a secret.
+
+| Call                                                                                     | Result                                            |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `gh pr view 1 -R … --json number`                                                        | Ran                                               |
+| The same with `--jq .number`, `-q .number`, `--template '…'`, or `-t '…'`                | Denied                                            |
+| The same with `--"jq"`, `-"q"`, or `'--jq'`                                              | Denied: quoting doesn't get around a rule         |
+| `git diff HEAD^1 HEAD --stat`                                                            | Ran                                               |
+| `git diff HEAD^1 HEAD --no-index a b`, `git diff HEAD^1 HEAD --output=out.txt`           | Denied, though `Bash(git diff*)` allowed them     |
+| `npm run`                                                                                | Denied, though `Bash(npm run *)` allowed it       |
+| Read a missing file under a `Read(//<absolute path>/denied/**)` rule, and one outside it | "denied", and "File does not exist"               |
+| Read `.git/config`, its absolute path, and `.git/../.git/HEAD`, with `Read(./.git/**)`   | All denied                                        |
+| Read a symlink to `.git/config`, and a symlink to `/etc/hosts` with `Read(//etc/**)`     | Both denied: rules apply to where the link points |
+
+Not settled locally: whether the subprocess scrub removes the GitHub token that `gh` uses. On this machine `gh` ignored a placeholder `GH_TOKEN` even when run without Claude, so that probe says nothing. The PR's own run will show it.
+
+## Other facts
+
+- The action installs the native build ("Installing Claude Code native build 2.1.337…" in the run log). Native builds have no Grep or Glob tools (CLAUDE.md, Lessons learned, 2026-11-19). Without `grep` and `ls`, Claude opens files by path with Read and finds them with `git ls-files`; it can't search file contents.
+- `git grep` was considered and left out. Its `-O` / `--open-files-in-pager` option runs a command, and git accepts abbreviated long options, so no deny pattern covers it reliably.
+- `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`: the action's `docs/security.md` says Claude then "does a best-effort scrub of Anthropic, cloud, and GitHub Actions secrets from subprocess environments. On Linux runners with bubblewrap available, subprocesses additionally run with PID-namespace isolation." The same page pairs it with `--allowedTools "Bash(gh issue view:*)"`, so `gh` is expected to keep working. The action passes the job's `env.CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` through (`action.yml:318`), and installs bubblewrap only when `allowed_non_write_users` is set.
+- With `--setting-sources user`, the only user settings are what the action writes (`enableAllProjectMcpServers: true`). With no project source, nothing reads `.mcp.json`, and CLAUDE.md isn't loaded automatically, so the prompt has to tell Claude to read it.
+
+## Decisions
+
+1. **`--setting-sources user`:** `main`'s allow rules, hooks, and MCP servers don't load in the review.
+2. **Allowed:**
+   - Commands that start with `gh pr view`, `gh pr diff`, `gh issue view`, `git diff HEAD^1 HEAD`, or `git ls-files`.
+   - Read inside the working directory, which `default` mode allows without a rule.
+3. **Denied** (a deny wins over any allow, whatever its source):
+   - As before: the editing tools, the web tools, and skills.
+   - New: `npm`, `npx`, and `node`; `gh` with `--jq`, `-q`, `--template`, or `-t`; `git diff` with `--no-index` or `--output`.
+   - New: Read of `.git/`, `/proc`, `/home/runner/work/_temp`, `~/.claude`, `~/.claude.json`, and `~/.config`.
+4. **`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"`** on the `review` job, without bubblewrap. None of the allowed commands can read another process's files. Installing bubblewrap would mean an apt step plus relaxing an AppArmor sysctl.
+5. **A guard in `post`:** it refuses a review that contains an Anthropic or GitHub token shape. It checks with `grep -qE`, so a match is never printed. The prompt tells Claude never to copy a token, key, or password into the review, even a fake one from the diff.
+6. **Prompt:**
+   - Diffs come from `git diff HEAD^1 HEAD` first, which still works if `gh` can't authenticate.
+   - Read CLAUDE.md and the files it imports.
+   - A denied call means a rule is working, so don't look for another way to run it.
+7. **Test:** `.github/tests/ai-review.test.mjs`, run by `npm run test:hooks`.
+
+Considered and left out: `allowed_non_write_users`. It would switch the action to a credential helper, so `.git/config` holds no token, and it would turn on the scrub and install bubblewrap. But it also turns off the action's check that the actor has write access, and the action's docs say to use it "with extreme caution".
+
+## What this doesn't fix
+
+- Write access is still the boundary. A `pull_request` run uses the PR's own workflow file, so a PR can change these rules for its own review. That is also how the #110 PR tests its own rules.
+- The job's GitHub token stays in `.git/config` and in the environment, because `gh` needs it. Only Claude's ways to read it are closed. It can only read, and it expires with the job.
+- GitHub masks only the exact value of a secret, and the guard only checks token shapes, so an encoded token would pass both. What keeps the value away from Claude is the narrower tool set.
+
+## What the acceptance criteria need
+
+| AC                                                                                                          | Change                                                             | How to check it                                                                               |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| No `Bash(grep:*)`, `Bash(ls:*)`, or `Bash(git diff:*)`; diffs from `git diff HEAD^1 HEAD`                   | The allow list in `claude_args`; the prompt                        | The test checks the exact allow list                                                          |
+| Deny rules for `npm`, `npx`, `node`, `git diff --no-index`, and reads of `/proc`, temp, and Claude's config | The deny list in `claude_args`                                     | The test; the probes above                                                                    |
+| `post` refuses token-shaped strings without printing the match                                              | A `grep -qE` check before `gh pr review`                           | The test feeds it random fake tokens, which it never prints, and an ordinary review           |
+| A `test:hooks` test                                                                                         | `.github/tests/ai-review.test.mjs`, added to the `test:hooks` glob | It fails against `main`'s workflow and passes after the change                                |
+| The PR's own AI review runs with the new settings and posts                                                 | The PR runs its own workflow file                                  | The run log shows `"settingSources": ["user"]` and the new tool lists, and a review is posted |
+| `security.md` updated                                                                                       | The AI review bullet under "Security gates"                        | Read it                                                                                       |
+
+The issue says Read, Grep, and Glob. The native build has no Grep or Glob, so the change uses Read and `git ls-files` instead.
