@@ -14,6 +14,7 @@ Judging platform for hackathons, demo days, and class showcases. Organizers buil
 - `npm run typecheck` — `next typegen`, then `tsc --noEmit`
 - `npm test` — unit tests (fast, no database); `npm test -- <path>` runs one file
 - `npm run test:integration` — server-layer tests in `tests/integration/` against the plain Postgres at `TEST_DATABASE_URL`, in a schema the run creates and drops; each test starts from an empty database. Fails if the variable is unset. `npm run test:integration -- <path>` runs one file
+- `npm run test:coverage` — unit and integration tests in one run (`vitest.coverage.config.mts`), measuring `src/domain`, `src/server`, and `src/lib`; fails below 70% lines. Needs `TEST_DATABASE_URL`. The HTML report is in `coverage/` (gitignored)
 - `npm run test:watch` — Vitest watch mode
 - `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`, temp git repos, no database) and for the sub-agent definitions in `.claude/agents/`
 - `npx vitest run src/path/to/file.test.ts` — one test file
@@ -26,7 +27,7 @@ Copy `.env.example` to `.env` and fill it in before running the app or Prisma co
 
 Turn on the secret-scanning pre-commit hook once per clone: install gitleaks (`brew install gitleaks`), then run `git config core.hooksPath .githooks`. It blocks a commit whose staged changes contain a secret-shaped string, and it also blocks when gitleaks isn't installed. CI scans the whole history with gitleaks (the `secrets` job), and `.github/workflows/codeql.yml` runs CodeQL.
 
-CI (`.github/workflows/ci.yml`, workflow name `CI`) runs on every PR and every push to `main`, with one job each for `format:check`, lint, typecheck, `npm test`, `test:hooks`, the integration tests against a Postgres service, `npm audit --audit-level=high`, and gitleaks over the git history (`secrets`). It needs no secrets. `package.json` overrides `effect` to 3.22.1 because Prisma 7.10.1 pins a version with a high advisory; drop the override once Prisma ships a fixed `@prisma/config`.
+CI (`.github/workflows/ci.yml`, workflow name `CI`) runs on every PR and every push to `main`, with one job each for `format:check`, lint, typecheck, `npm test`, `test:hooks`, the integration tests against a Postgres service, `test:coverage` (uploads the `coverage-report` artifact), `npm audit --audit-level=high`, and gitleaks over the git history (`secrets`). It needs no secrets. `package.json` overrides `effect` to 3.22.1 because Prisma 7.10.1 pins a version with a high advisory; drop the override once Prisma ships a fixed `@prisma/config`.
 
 Integration tests need only a plain Postgres, with no Neon or Clerk. In CI, once the job has exported `TEST_DATABASE_URL` and installed dependencies:
 
@@ -37,7 +38,6 @@ npm run test:integration
 
 Planned (not set up yet; do not run):
 
-- `npm run test:coverage` — unit + integration with coverage; CI fails below 70%
 - `npm run test:e2e` — Playwright
 - `npm run test:mutation` — Stryker on `src/domain`
 

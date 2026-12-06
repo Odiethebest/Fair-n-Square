@@ -263,6 +263,7 @@ The hook also blocks a commit when gitleaks isn't installed, so a clone with the
 | `npx vitest run -t "<name>"` | Tests whose name matches                                                                                                                                                                                      | Nothing             |
 | `npm run test:watch`         | Vitest in watch mode                                                                                                                                                                                          | Nothing             |
 | `npm run test:integration`   | Server actions and queries in `tests/integration/` against a real Postgres. Each run creates and drops its own schema, each test starts from an empty database, and only Clerk identity is stubbed (with #71) | `TEST_DATABASE_URL` |
+| `npm run test:coverage`      | Unit and integration tests in one run, with line coverage of `src/domain`, `src/server`, and `src/lib`; fails below 70%. HTML report in `coverage/`                                                           | `TEST_DATABASE_URL` |
 | `npm run test:hooks`         | The Claude Code hooks in `.claude/hooks/`, run with `node:test` against temp git repos, and the sub-agent definitions in `.claude/agents/`                                                                    | Git                 |
 | `npm run typecheck`          | `next typegen`, then `tsc --noEmit`                                                                                                                                                                           | Nothing             |
 | `npm run lint`               | ESLint                                                                                                                                                                                                        | Nothing             |
@@ -270,7 +271,7 @@ The hook also blocks a commit when gitleaks isn't installed, so a clone with the
 
 Business rules in `src/domain` and the authorization rules are built strictly test-first, one acceptance criterion at a time, with `[RED]`, `[GREEN]`, and `[REFACTOR]` commits.
 
-**Coverage scope (planned):** unit and integration tests together, at least 70% overall with CI failing below that ([#63](https://github.com/Odiethebest/Fair-n-Square/issues/63)), aiming for 90% or more in `src/domain`. Also planned: Playwright end-to-end tests, one happy path per role ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61), [#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)), and Stryker mutation testing on `src/domain` with a score of 80% or more ([#66](https://github.com/Odiethebest/Fair-n-Square/issues/66)).
+**Coverage scope:** `npm run test:coverage` runs the unit and integration tests together and measures `src/domain`, `src/server`, and `src/lib`. The UI in `src/app` is left to the end-to-end tests, and the generated Prisma client (`src/generated`) is outside the measured folders. CI fails below 70% line coverage and uploads the HTML report as the `coverage-report` artifact ([#63](https://github.com/Odiethebest/Fair-n-Square/issues/63)); the aim for `src/domain` is 90% or more. Also planned: Playwright end-to-end tests, one happy path per role ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61), [#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)), and Stryker mutation testing on `src/domain` with a score of 80% or more ([#66](https://github.com/Odiethebest/Fair-n-Square/issues/66)).
 
 ---
 
@@ -282,7 +283,7 @@ The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every
 | -------------------------------------------------------------------------- | ------------------------------------------------------------- | ------- |
 | Format, lint, typecheck, unit tests, hook tests, and `npm audit`           | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done    |
 | Integration tests against a Postgres service                               | [#53](https://github.com/Odiethebest/Fair-n-Square/issues/53) | Done    |
-| Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Planned |
+| Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Done    |
 | Playwright end-to-end tests                                                | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) | Planned |
 | AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Done    |
 | Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Done    |
@@ -292,16 +293,17 @@ The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`, with one job per check so a PR shows which one failed:
 
-| Job           | Runs                                                                                            |
-| ------------- | ----------------------------------------------------------------------------------------------- |
-| `format`      | `npm run format:check`                                                                          |
-| `lint`        | `npm run lint`                                                                                  |
-| `typecheck`   | `npm run db:generate` (placeholder database URL, never connected), then `npm run typecheck`     |
-| `unit`        | `npm test`                                                                                      |
-| `hooks`       | `npm run test:hooks`                                                                            |
-| `integration` | `npm run test:integration` against a `postgres:17` service container                            |
-| `audit`       | `npm audit --audit-level=high`                                                                  |
-| `secrets`     | gitleaks (pinned release, checksum-verified) over the whole git history, with findings redacted |
+| Job           | Runs                                                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `format`      | `npm run format:check`                                                                                                              |
+| `lint`        | `npm run lint`                                                                                                                      |
+| `typecheck`   | `npm run db:generate` (placeholder database URL, never connected), then `npm run typecheck`                                         |
+| `unit`        | `npm test`                                                                                                                          |
+| `hooks`       | `npm run test:hooks`                                                                                                                |
+| `integration` | `npm run test:integration` against a `postgres:17` service container                                                                |
+| `coverage`    | `npm run test:coverage` against a `postgres:17` service container; fails below 70% lines and uploads the `coverage-report` artifact |
+| `audit`       | `npm audit --audit-level=high`                                                                                                      |
+| `secrets`     | gitleaks (pinned release, checksum-verified) over the whole git history, with findings redacted                                     |
 
 CodeQL runs in its own workflow, [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml), with the `security-extended` queries, on every PR, every push to `main`, and every Monday. Alerts appear under Security → Code scanning.
 
