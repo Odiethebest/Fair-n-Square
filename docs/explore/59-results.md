@@ -37,3 +37,26 @@ The plan, [`59-results.md`](../plans/59-results.md), approved in plan mode on 20
 - **Floating point.** Team scores are means of z-scores; the page rounds to two decimals, and the domain tests compare with a tolerance.
 - **Shared files:** the manage page (a "Results" link), `README.md`, and `docs/plans/README.md` also change in PR #116 (#43). Whichever merges second resolves the conflicts.
 - **No `.env` in the worktree** for a browser check, as in #43.
+
+## Results (2026-12-05, after steps 0–5)
+
+All five plan steps landed on `feat/59-results`, one commit per step, with RED and GREEN separate for steps 1–3 and no review stops between them (Ziqi's 2026-12-05 decision).
+
+| Check                                                                      | Result                                                                                                                                                                                   |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`, `lint`, `format:check`                                | Pass                                                                                                                                                                                     |
+| `npm test`                                                                 | 16 files, 315 tests pass (8 in `event-ranking.test.ts`)                                                                                                                                  |
+| `npm run test:integration`                                                 | 13 files, 210 tests pass (12 in `results.test.ts`, 5 new in `event-status.test.ts`)                                                                                                      |
+| `npm run test:coverage`                                                    | 29 files, 525 tests; 95.62% lines overall, 99.19% in `src/domain`, 96.15% in `event-ranking.ts` (the uncovered line is the equal-names branch of the sort; team names are unique)        |
+| `npm run build` with placeholder DB URLs and a dummy Clerk publishable key | Compiles; `/events/[eventId]/manage/results` is dynamic                                                                                                                                  |
+| `security-reviewer` sub-agent on `git diff main...6d7d22d` (steps 0–4)     | No findings. It checked authorization, the `returnTo` enum (no open redirect), injection, SSRF, secrets, and that the DTO carries no judge IDs; it ran no tests and didn't open the page |
+
+What happened along the way:
+
+- **Tests that passed vacuously on the empty stub** in step 1 ("no teams", and the properties about ranked rows and scores) were checked by mutation: a stub returning every team plus an extra one, with rank 2 and score 99, fails all three. It was reverted before the RED commit, which says so.
+- **`returnTo`** accepts only `"results"`; the RED tests try a full URL, a path, `"manage"`, and an empty string, and each is `invalid_request` with the status unchanged.
+- **The plan file** was renamed from `bubbly-tinkering-mochi.md` (#43's plan name on its branch) to `59-results.md` before its first commit.
+
+Not verified here:
+
+- The page in a browser (no `.env`). Manual check: `npm run db:seed`, sign in as `SEED_USER_ID`, open the demo event's Results (it is `JUDGING`, so the provisional note shows and Release points to the event page); close judging on the event page, open Results again, press Release results, confirm, and land back on Results with "The results are released".
