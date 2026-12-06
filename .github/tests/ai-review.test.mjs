@@ -1,7 +1,10 @@
-// Checks what Claude can reach in the AI review workflow, and the guard that
-// keeps a token out of the posted review (#110). Run with `npm run test:hooks`,
-// which CI runs too. Fake tokens are made at run time and never printed, so
-// neither this file nor a failure message holds a string shaped like a secret.
+// Checks what Claude can reach in the AI review workflow, and the steps around
+// it (#110): the step that collects the PR for Claude, the check that keeps a
+// token out of the review, and the step that posts it. Run with
+// `npm run test:hooks`, which CI runs too. The step scripts run for real under
+// `bash -e`, as in Actions, with `gh` replaced by a stub. Fake tokens are made
+// at run time and never printed, so neither this file nor a failure message
+// holds a string shaped like a secret.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -28,6 +31,34 @@ function job(name) {
   return next < 0 ? rest : rest.slice(0, next);
 }
 
+/** One step's text, from its `- name:` line to the next step. */
+function step(jobName, stepName) {
+  const lines = job(jobName).split("\n");
+  const start = lines.findIndex((line) =>
+    new RegExp(`^\\s+- name: ${stepName}$`).test(line),
+  );
+  assert.ok(start >= 0, `${jobName} has a step named "${stepName}"`);
+  const indent = lines[start].search(/\S/);
+  const end = lines.findIndex(
+    (line, i) => i > start && line.trim() !== "" && line.search(/\S/) <= indent,
+  );
+  return lines.slice(start, end < 0 ? undefined : end).join("\n");
+}
+
+/** A step's `run: |` script, dedented. */
+function script(jobName, stepName) {
+  const lines = step(jobName, stepName).split("\n");
+  const start = lines.findIndex((line) => /^\s+run: \|$/.test(line));
+  assert.ok(start >= 0, `"${stepName}" has a run: | script`);
+  const indent = lines[start].search(/\S/) + 2;
+  const body = [];
+  for (const line of lines.slice(start + 1)) {
+    if (line.trim() !== "" && line.search(/\S/) < indent) break;
+    body.push(line.slice(indent));
+  }
+  return body.join("\n");
+}
+
 /** The rules in a `--flag "a,b,c"` line of the review's claude_args. */
 function rules(flag) {
   const match = new RegExp(`^\\s+${flag} "([^"]*)"$`, "m").exec(job("review"));
@@ -35,39 +66,28 @@ function rules(flag) {
   return match[1].split(",");
 }
 
-test("Claude may run only the read commands the review needs", () => {
-  assert.match(job("review"), /^\s+--permission-mode default$/m);
-  assert.deepEqual(rules("--allowedTools").sort(), [
-    "Bash(gh issue view:*)",
-    "Bash(gh pr diff:*)",
-    "Bash(gh pr view:*)",
-    "Bash(git diff HEAD^1 HEAD:*)",
-    "Bash(git ls-files:*)",
-  ]);
+test("Claude gets only the Read tool, inside the checkout", () => {
+  const review = job("review");
+  assert.match(review, /^\s+--permission-mode default$/m);
+  assert.match(review, /^\s+--tools Read$/m);
+  assert.deepEqual(rules("--allowedTools"), ["Read(./**)"]);
 });
 
-test("deny rules close the ways to secrets, whatever else allows them", () => {
+test("deny rules repeat --tools and close the places that hold secrets", () => {
   const denied = new Set(rules("--disallowedTools"));
   for (const rule of [
+    // In case --tools is ever dropped: no shell, no sub-agents, no edits,
+    // no web.
+    "Bash",
+    "Monitor",
+    "Task",
     "Edit",
     "Write",
     "NotebookEdit",
     "Skill",
     "WebFetch",
     "WebSearch",
-    // Run code from the PR head.
-    "Bash(npm:*)",
-    "Bash(npx:*)",
-    "Bash(node:*)",
-    // jq and Go templates can print environment variables.
-    "Bash(gh *--jq*)",
-    "Bash(gh * -q*)",
-    "Bash(gh *--template*)",
-    "Bash(gh * -t*)",
-    // Read any file, or write one.
-    "Bash(git diff *--no-index*)",
-    "Bash(git diff *--output*)",
-    // The action puts the job's token in the origin URL in .git/config.
+    // The action writes the job's token into the origin URL in .git/config.
     "Read(./.git/**)",
     "Read(//proc/**)",
     "Read(//home/runner/work/_temp/**)",
@@ -83,7 +103,7 @@ test("main's project settings, hooks, and MCP servers don't load", () => {
   assert.match(job("review"), /^\s+--setting-sources user$/m);
 });
 
-test("Claude Code scrubs secrets from the environment of Claude's commands", () => {
+test("Claude Code scrubs secrets from the environment of any command", () => {
   assert.match(job("review"), /^\s+CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"$/m);
 });
 
@@ -93,74 +113,177 @@ test("Claude's tool output stays out of the public log", () => {
   assert.match(review, /^\s+display_report: "false"$/m);
 });
 
-/** The post step's `run: |` script, dedented. */
-function postScript() {
-  const lines = job("post").split("\n");
-  const start = lines.findIndex((line) => /^\s+run: \|$/.test(line));
-  assert.ok(start >= 0, "post has a run: | step");
-  const indent = lines[start].search(/\S/) + 2;
-  const body = [];
-  for (const line of lines.slice(start + 1)) {
-    if (line.trim() !== "" && line.search(/\S/) < indent) break;
-    body.push(line.slice(indent));
-  }
-  return body.join("\n");
-}
+test("the PR is collected before Claude starts, and checked before post", () => {
+  const review = job("review");
+  const collect = review.indexOf("- name: Collect the PR for Claude");
+  const claude = review.indexOf("uses: anthropics/claude-code-action@");
+  const check = review.indexOf("- name: Check the review for tokens");
+  assert.ok(collect >= 0 && claude > collect, "collect comes before Claude");
+  assert.ok(check > claude, "the check comes after Claude");
+  assert.match(
+    review,
+    /^\s+review: \$\{\{ steps\.check\.outputs\.review \}\}$/m,
+  );
+});
 
-/**
- * The post step's TOKEN_PATTERN. Prettier quotes it with ", and without a
- * backslash in it a quoted YAML string is taken as written.
- */
-function tokenPattern() {
-  const match = /^\s+TOKEN_PATTERN: (["'])([^"'\\]+)\1$/m.exec(job("post"));
-  assert.ok(match, "post sets TOKEN_PATTERN to a quoted string without \\");
-  return match[2];
-}
-
-/**
- * Runs the post step's script the way Actions does (`bash -e`), with `gh`
- * replaced by a stub that only records that it was called.
- */
-function runPost(review) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ai-review-post-"));
+/** A temp folder with a `bin/` for stubs; removed after `fn` returns. */
+function withTempDir(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ai-review-"));
   try {
-    const bin = path.join(dir, "bin");
-    fs.mkdirSync(bin);
-    fs.writeFileSync(path.join(bin, "gh"), '#!/bin/sh\ntouch "$POSTED"\n', {
-      mode: 0o755,
-    });
-    const posted = path.join(dir, "posted");
-    const result = spawnSync("bash", ["-e", "-c", postScript()], {
-      cwd: dir,
-      encoding: "utf8",
-      env: {
-        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
-        POSTED: posted,
-        GH_REPO: "example/example",
-        PR: "1",
-        SHA: "0".repeat(40),
-        TOKEN_PATTERN: tokenPattern(),
-        OUTPUT: JSON.stringify({ review }),
-      },
-    });
-    assert.equal(result.error, undefined, "bash ran");
-    return {
-      status: result.status,
-      output: `${result.stdout}${result.stderr}`,
-      posted: fs.existsSync(posted),
-    };
+    fs.mkdirSync(path.join(dir, "bin"));
+    return fn(dir);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 
-const ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+/** Runs a step script the way Actions does, with `dir/bin` first on PATH. */
+function runScript(source, dir, cwd, env) {
+  const result = spawnSync("bash", ["-e", "-c", source], {
+    cwd,
+    encoding: "utf8",
+    env: {
+      PATH: `${path.join(dir, "bin")}${path.delimiter}${process.env.PATH}`,
+      ...env,
+    },
+  });
+  assert.equal(result.error, undefined, "bash ran");
+  return { status: result.status, output: `${result.stdout}${result.stderr}` };
+}
 
-/** `n` random characters from `alphabet`. */
-function random(n, alphabet = ALNUM) {
-  return Array.from(randomBytes(n), (b) => alphabet[b % alphabet.length]).join(
-    "",
+function writeStub(dir, name, body) {
+  fs.writeFileSync(path.join(dir, "bin", name), `#!/bin/sh\n${body}\n`, {
+    mode: 0o755,
+  });
+}
+
+function git(cwd, ...args) {
+  const result = spawnSync(
+    "git",
+    [
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.com",
+      "-c",
+      "commit.gpgsign=false",
+      ...args,
+    ],
+    { cwd, encoding: "utf8" },
   );
+  assert.equal(result.status, 0, `git ${args.join(" ")}: ${result.stderr}`);
+}
+
+test("collect writes the PR, its issues, one patch per file, and the file list", () => {
+  withTempDir((dir) => {
+    const repo = path.join(dir, "repo");
+    fs.mkdirSync(path.join(repo, "src"), { recursive: true });
+    fs.writeFileSync(path.join(repo, "a.txt"), "before\n");
+    fs.writeFileSync(path.join(repo, "src", "gone.ts"), "export {};\n");
+    git(repo, "init", "-q");
+    git(repo, "add", ".");
+    git(repo, "commit", "-q", "-m", "base");
+    fs.writeFileSync(path.join(repo, "a.txt"), "after\n");
+    fs.rmSync(path.join(repo, "src", "gone.ts"));
+    fs.mkdirSync(path.join(repo, "docs"));
+    fs.writeFileSync(path.join(repo, "docs", "new file.md"), "# New\n");
+    git(repo, "add", "-A");
+    git(repo, "commit", "-q", "-m", "head");
+
+    // The PR is linked to close #5 without naming it, and names #7 (twice)
+    // and #9, which doesn't exist.
+    const prJson = path.join(dir, "pr.json");
+    fs.writeFileSync(
+      prJson,
+      JSON.stringify({
+        number: 1,
+        title: "fix: something (#7)",
+        body: "See #9 and #7.",
+        closingIssuesReferences: [{ number: 5 }],
+      }),
+    );
+    writeStub(
+      dir,
+      "gh",
+      [
+        'case "$1 $2" in',
+        '  "pr view") cat "$PR_JSON" ;;',
+        '  "issue view") [ "$3" = 9 ] && exit 1; printf \'{"number":%s}\\n\' "$3" ;;',
+        "  *) exit 2 ;;",
+        "esac",
+      ].join("\n"),
+    );
+
+    const run = runScript(
+      script("review", "Collect the PR for Claude"),
+      dir,
+      repo,
+      {
+        PR: "1",
+        PR_JSON: prJson,
+      },
+    );
+    assert.equal(run.status, 0, run.output);
+
+    const out = (file) =>
+      fs.readFileSync(path.join(repo, ".ai-review", file), "utf8");
+    const has = (file) => fs.existsSync(path.join(repo, ".ai-review", file));
+    assert.equal(JSON.parse(out("pr.json")).number, 1);
+    assert.equal(out("issue-numbers.txt"), "5\n7\n9\n");
+    assert.equal(JSON.parse(out("issue-5.json")).number, 5);
+    assert.equal(JSON.parse(out("issue-7.json")).number, 7);
+    assert.ok(!has("issue-9.json"), "a missing issue gets no file");
+    assert.match(out("diff-stat.txt"), /a\.txt/);
+    assert.match(out("diff/a.txt.patch"), /^\+after$/m);
+    assert.match(out("diff/src/gone.ts.patch"), /^deleted file/m);
+    assert.match(out("diff/docs/new file.md.patch"), /^\+# New$/m);
+    assert.equal(out("files.txt"), "a.txt\ndocs/new file.md\n");
+  });
+});
+
+/** The check step's TOKEN_PATTERN. Prettier quotes it with ". */
+function tokenPattern() {
+  const match = /^\s+TOKEN_PATTERN: (["'])([^"'\\]+)\1$/m.exec(
+    step("review", "Check the review for tokens"),
+  );
+  assert.ok(match, "check sets TOKEN_PATTERN to a quoted string without \\");
+  return match[2];
+}
+
+/**
+ * Runs the check step on an execution file whose result message carries
+ * `structuredOutput`; returns its status, output, and what it wrote to
+ * GITHUB_OUTPUT.
+ */
+function runCheck(structuredOutput) {
+  return withTempDir((dir) => {
+    const executionFile = path.join(dir, "claude-execution-output.json");
+    fs.writeFileSync(
+      executionFile,
+      JSON.stringify([
+        { type: "system", subtype: "init" },
+        { type: "assistant", message: { content: [] } },
+        {
+          type: "result",
+          subtype: "success",
+          structured_output: structuredOutput,
+        },
+      ]),
+    );
+    const githubOutput = path.join(dir, "github-output");
+    fs.writeFileSync(githubOutput, "");
+    const run = runScript(
+      script("review", "Check the review for tokens"),
+      dir,
+      dir,
+      {
+        EXECUTION_FILE: executionFile,
+        GITHUB_OUTPUT: githubOutput,
+        TOKEN_PATTERN: tokenPattern(),
+      },
+    );
+    return { ...run, githubOutput: fs.readFileSync(githubOutput, "utf8") };
+  });
 }
 
 const ORDINARY_REVIEW = [
@@ -172,19 +295,30 @@ const ORDINARY_REVIEW = [
   "- Checked against commit 8902de9b1c4e7f00a1b2c3d4e5f6a7b8c9d0e1f2.",
 ].join("\n");
 
-test("post posts an ordinary review, even one that names token prefixes", () => {
-  const run = runPost(ORDINARY_REVIEW);
+test("check passes on an ordinary review, even one that names token prefixes", () => {
+  const run = runCheck({ review: ORDINARY_REVIEW });
   assert.equal(run.status, 0, run.output);
-  assert.ok(run.posted, "gh pr review ran");
+  const line = /^review=(.*)$/.exec(run.githubOutput.trimEnd());
+  assert.ok(line, "check writes one review= line");
+  assert.equal(JSON.parse(line[1]).review, ORDINARY_REVIEW);
 });
 
-test("post refuses an empty review", () => {
-  const run = runPost("");
+test("check fails when Claude returned no review", () => {
+  const run = runCheck(null);
   assert.notEqual(run.status, 0);
-  assert.ok(!run.posted, "gh pr review didn't run");
+  assert.equal(run.githubOutput, "");
 });
 
-test("post refuses a review that contains a token, and doesn't print it", () => {
+const ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
+/** `n` random characters from `alphabet`. */
+function random(n, alphabet = ALNUM) {
+  return Array.from(randomBytes(n), (b) => alphabet[b % alphabet.length]).join(
+    "",
+  );
+}
+
+test("check refuses a review that contains a token, and doesn't print it", () => {
   const word = `${ALNUM}_-`;
   const fakes = {
     "an Anthropic API key": `sk-ant-api03-${random(93, word)}AA`,
@@ -201,13 +335,46 @@ test("post refuses a review that contains a token, and doesn't print it", () => 
       `${ORDINARY_REVIEW}\n- The log shows \`${fake}\`.`,
       `${fake}\n${ORDINARY_REVIEW}`,
     ]) {
-      const run = runPost(review);
-      assert.ok(run.status !== 0, `post refuses a review with ${kind}`);
-      assert.ok(!run.posted, `gh pr review didn't run for ${kind}`);
+      const run = runCheck({ review });
+      assert.ok(run.status !== 0, `check refuses a review with ${kind}`);
+      assert.ok(run.githubOutput === "", `no job output for ${kind}`);
       assert.ok(
         !run.output.includes(fake),
-        `post's output doesn't contain ${kind}`,
+        `check's output doesn't contain ${kind}`,
       );
     }
   }
+});
+
+/** Runs the post step with a stub `gh` that records that it was called. */
+function runPost(output) {
+  return withTempDir((dir) => {
+    const posted = path.join(dir, "posted");
+    writeStub(dir, "gh", 'touch "$POSTED"');
+    const run = runScript(
+      script("post", "Post the review on the PR"),
+      dir,
+      dir,
+      {
+        POSTED: posted,
+        GH_REPO: "example/example",
+        PR: "1",
+        SHA: "0".repeat(40),
+        OUTPUT: output,
+      },
+    );
+    return { ...run, posted: fs.existsSync(posted) };
+  });
+}
+
+test("post posts the review that check passed on", () => {
+  const run = runPost(JSON.stringify({ review: ORDINARY_REVIEW }));
+  assert.equal(run.status, 0, run.output);
+  assert.ok(run.posted, "gh pr review ran");
+});
+
+test("post refuses an empty job output", () => {
+  const run = runPost("");
+  assert.notEqual(run.status, 0);
+  assert.ok(!run.posted, "gh pr review didn't run");
 });
