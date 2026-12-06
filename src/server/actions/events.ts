@@ -63,7 +63,8 @@ export async function createEvent(
 /**
  * Moves an event to the status named by the form's `to` field, if
  * src/domain/event-status.ts allows the move from its current status, then
- * redirects to the manage page so it shows the new status. Organizers only.
+ * redirects to the manage page so it shows the new status, or to the
+ * results page when the form's returnTo is "results". Organizers only.
  * Failures come back as error codes and change nothing.
  */
 export async function changeEventStatus(
@@ -103,5 +104,9 @@ export async function changeEventStatus(
     return { errors: [{ code: "status_changed", path: ["status"] }] };
   }
 
-  redirect(`/events/${eventId}/manage`);
+  redirect(
+    form.value.returnTo === "results"
+      ? `/events/${eventId}/manage/results`
+      : `/events/${eventId}/manage`,
+  );
 }
