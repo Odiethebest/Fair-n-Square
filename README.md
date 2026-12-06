@@ -415,7 +415,7 @@ Every issue goes Explore → Plan → Implement → Commit, with explore notes i
 
 Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odiethebest/Fair-n-Square/milestones):
 
-- **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md).
+- **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md) and [retrospective](docs/sprints/sprint-1/retro.md).
 - **Sprint 2 (Dec 7–9):** the judging path (invites, assignment, scoring, results) and the deliverables.
 
 Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, automatic judge assignment, judges scoring their assigned teams on a phone, the team page with results after release, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), the organizer's results page with the normalized ranking and release, Vercel preview and production deploys, CI on every PR, an AI review of every PR, a Playwright E2E test of the organizer's path, and mutation testing of the domain rules.
