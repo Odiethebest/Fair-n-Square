@@ -45,7 +45,7 @@ Fair-n-Square is built for organizers running events with 10 to 60 teams, for ju
 | Organizers | Add teams and share invite links for judges and teams                                                  | Planned ([#42](https://github.com/Odiethebest/Fair-n-Square/issues/42))                                                                |
 | Judges     | Declare conflicts of interest, so they're never assigned a team they shouldn't score                   | Planned ([#45](https://github.com/Odiethebest/Fair-n-Square/issues/45))                                                                |
 | Organizers | Assign judges automatically: exactly _k_ judges per team, never a conflicted judge, load spread evenly | Planned ([#43](https://github.com/Odiethebest/Fair-n-Square/issues/43))                                                                |
-| Judges     | See their assigned teams and score them with a quick rubric form on a phone                            | Planned ([#57](https://github.com/Odiethebest/Fair-n-Square/issues/57))                                                                |
+| Judges     | See their assigned teams and score them with a quick rubric form on a phone                            | Done                                                                                                                                   |
 | Organizers | Watch a live progress board that flags missing, flat, and outlier scores                               | Planned ([#44](https://github.com/Odiethebest/Fair-n-Square/issues/44), [#46](https://github.com/Odiethebest/Fair-n-Square/issues/46)) |
 | Organizers | Get a ranking that normalizes each judge's scores, then release it                                     | Scoring rules done; page planned ([#59](https://github.com/Odiethebest/Fair-n-Square/issues/59))                                       |
 | Teams      | Add project details, then see their scores and the judges' comments after release                      | Planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47), [#60](https://github.com/Odiethebest/Fair-n-Square/issues/60)) |
@@ -157,7 +157,7 @@ Fair-n-Square
 | ------------- | ----------------------------------------------------------------------------------------------------------- |
 | `src/app/`    | Pages, layouts, and Server Actions wiring                                                                   |
 | `src/server/` | `auth.ts` (`requireUser`, `requireEventRole`), `actions/`, `queries/`, `validation/` (Zod parsers), `db.ts` |
-| `src/domain/` | Rubric validation, scoring and ranking, event access, event list                                            |
+| `src/domain/` | Rubric validation, scoring and ranking, event access, event list, score submission and locking              |
 | `src/lib/`    | CSP, `frame-ancestors`, and `Referrer-Policy` builder used by `next.config.ts`                              |
 | `prisma/`     | Schema and migrations: Event, Criterion, EventMember, Team, Invite, Conflict, Assignment, Score             |
 | `tests/`      | Postgres integration tests and test-data factories (with #71)                                               |
@@ -174,7 +174,7 @@ Fair-n-Square
 | `/events`                                                     | Events I belong to, in any role                    | Done                                                                                                                                   |
 | `/events/new`                                                 | Any signed-in user: create an event with a rubric  | Done                                                                                                                                   |
 | `/events/[eventId]/manage`                                    | Organizer: summary, rubric, and status changes     | Done; invites, assignments, progress, and results planned                                                                              |
-| `/events/[eventId]/judge`, `/events/[eventId]/judge/[teamId]` | Judge: assigned teams and the scoring form         | Planned ([#57](https://github.com/Odiethebest/Fair-n-Square/issues/57))                                                                |
+| `/events/[eventId]/judge`, `/events/[eventId]/judge/[teamId]` | Judge: assigned teams and the scoring form         | Done                                                                                                                                   |
 | `/events/[eventId]/team`                                      | Team: project details and released results         | Planned ([#47](https://github.com/Odiethebest/Fair-n-Square/issues/47), [#60](https://github.com/Odiethebest/Fair-n-Square/issues/60)) |
 | `/join/[token]`                                               | Accept an invite                                   | Planned ([#42](https://github.com/Odiethebest/Fair-n-Square/issues/42))                                                                |
 | `/api/events/[eventId]/progress`                              | Organizer-only JSON for the polling progress board | Planned ([#46](https://github.com/Odiethebest/Fair-n-Square/issues/46))                                                                |
@@ -363,7 +363,7 @@ Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odie
 - **Sprint 1 (Dec 3–6):** CI, the Claude Code setup, the judging data model, and the first production deploy. See the [Sprint 1 planning](docs/sprints/sprint-1/planning.md).
 - **Sprint 2 (Dec 7–9):** the judging path (invites, assignment, scoring, results) and the deliverables.
 
-Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), Vercel preview and production deploys, CI on every PR, and an AI review of every PR.
+Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, judges scoring their assigned teams on a phone, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), Vercel preview and production deploys, CI on every PR, and an AI review of every PR.
 
 The blog post and demo video are coming with [#65](https://github.com/Odiethebest/Fair-n-Square/issues/65).
 
