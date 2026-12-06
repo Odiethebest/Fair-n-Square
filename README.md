@@ -243,7 +243,14 @@ npm run dev                  # http://localhost:3000
 
 ### 6. Secret scanning before commit
 
-A gitleaks pre-commit hook is planned ([#58](https://github.com/Odiethebest/Fair-n-Square/issues/58)). Its install step will go here.
+A versioned pre-commit hook, [`.githooks/pre-commit`](.githooks/pre-commit), runs [gitleaks](https://github.com/gitleaks/gitleaks) on your staged changes and blocks the commit if it finds a secret-shaped string. Turn it on once per clone:
+
+```bash
+brew install gitleaks                  # or another install from the gitleaks releases page
+git config core.hooksPath .githooks
+```
+
+The hook also blocks a commit when gitleaks isn't installed, so a clone with the hook turned on is never silently unscanned. To turn it off, run `git config --unset core.hooksPath`. CI scans the whole history with gitleaks either way.
 
 ---
 
@@ -278,22 +285,25 @@ The GitHub Actions pipeline is being built in Sprint 1 and 2. Its gates on every
 | Coverage of at least 70%                                                   | [#63](https://github.com/Odiethebest/Fair-n-Square/issues/63) | Planned |
 | Playwright end-to-end tests                                                | [#61](https://github.com/Odiethebest/Fair-n-Square/issues/61) | Planned |
 | AI review of every PR with `claude-code-action`                            | [#56](https://github.com/Odiethebest/Fair-n-Square/issues/56) | Done    |
-| Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Planned |
+| Secret scanning (gitleaks) and CodeQL                                      | [#58](https://github.com/Odiethebest/Fair-n-Square/issues/58) | Done    |
 | Vercel preview per PR; production deploys only from `main` after CI passes | [#55](https://github.com/Odiethebest/Fair-n-Square/issues/55) | Done    |
 
 ### CI
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`, with one job per check so a PR shows which one failed:
 
-| Job           | Runs                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------- |
-| `format`      | `npm run format:check`                                                                      |
-| `lint`        | `npm run lint`                                                                              |
-| `typecheck`   | `npm run db:generate` (placeholder database URL, never connected), then `npm run typecheck` |
-| `unit`        | `npm test`                                                                                  |
-| `hooks`       | `npm run test:hooks`                                                                        |
-| `integration` | `npm run test:integration` against a `postgres:17` service container                        |
-| `audit`       | `npm audit --audit-level=high`                                                              |
+| Job           | Runs                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `format`      | `npm run format:check`                                                                          |
+| `lint`        | `npm run lint`                                                                                  |
+| `typecheck`   | `npm run db:generate` (placeholder database URL, never connected), then `npm run typecheck`     |
+| `unit`        | `npm test`                                                                                      |
+| `hooks`       | `npm run test:hooks`                                                                            |
+| `integration` | `npm run test:integration` against a `postgres:17` service container                            |
+| `audit`       | `npm audit --audit-level=high`                                                                  |
+| `secrets`     | gitleaks (pinned release, checksum-verified) over the whole git history, with findings redacted |
+
+CodeQL runs in its own workflow, [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml), with the `security-extended` queries, on every PR, every push to `main`, and every Monday. Alerts appear under Security → Code scanning.
 
 - **No secrets.** Every job installs with `npm ci` from the lockfile, caches npm, and reads only the repo's contents.
 - **Production waits for it.** `deploy.yml` deploys production only after `CI` succeeds on a push to `main`, so runs on `main` are never cancelled; a newer push cancels an older PR run.

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Blocks a commit whose staged changes contain a secret-shaped string (#58).
+# Turn it on once per clone:
+#   brew install gitleaks            (or another install from github.com/gitleaks/gitleaks)
+#   git config core.hooksPath .githooks
+# CI runs gitleaks too, so this hook is the early warning, not the only gate.
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks isn't installed, so this commit wasn't scanned for secrets." >&2
+  echo "pre-commit: install it (brew install gitleaks), or turn the hook off with: git config --unset core.hooksPath" >&2
+  exit 1
+fi
+
+# --redact keeps the secret itself out of the terminal output.
+exec gitleaks git --pre-commit --staged --redact --no-banner --verbose
