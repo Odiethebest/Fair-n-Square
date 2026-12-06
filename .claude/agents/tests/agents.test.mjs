@@ -53,6 +53,16 @@ test("security-reviewer has only read-only tools", () => {
   }
 });
 
+test("security-reviewer's frontmatter has no key that could widen its reach", () => {
+  // mcpServers, hooks, permissionMode, skills, and the like would give it
+  // more than the three read-only tools.
+  const { frontmatter } = readAgent("security-reviewer.md");
+  const allowed = new Set(["name", "description", "tools", "model"]);
+  for (const key of Object.keys(frontmatter)) {
+    assert.ok(allowed.has(key), `unexpected frontmatter key: ${key}`);
+  }
+});
+
 test("security-reviewer says when to use it", () => {
   const { frontmatter } = readAgent("security-reviewer.md");
   assert.match(frontmatter.description, /\bUse it\b/);
