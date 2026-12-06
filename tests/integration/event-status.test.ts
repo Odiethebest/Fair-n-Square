@@ -129,6 +129,37 @@ describe("changeEventStatus", () => {
     },
   );
 
+  it("releases from the results page and redirects back to it when returnTo is results", async () => {
+    const { event, organizer } = await seed("CLOSED");
+    signInAs(organizer.userId);
+    const data = form(event.id, "RELEASED");
+    data.append("returnTo", "results");
+
+    await expect(changeEventStatus(INITIAL_STATE, data)).rejects.toMatchObject({
+      digest: expect.stringMatching(
+        new RegExp(
+          `^NEXT_REDIRECT;[a-z]+;/events/${event.id}/manage/results;307;$`,
+        ),
+      ),
+    });
+    expect(await statusOf(event.id)).toBe("RELEASED");
+  });
+
+  it.each(["https://example.com/", "/events", "manage", ""])(
+    "returns invalid_request for returnTo %j, so it can't redirect anywhere else, and keeps the status",
+    async (returnTo) => {
+      const { event, organizer } = await seed("CLOSED");
+      signInAs(organizer.userId);
+      const data = form(event.id, "RELEASED");
+      data.append("returnTo", returnTo);
+
+      await expect(changeEventStatus(INITIAL_STATE, data)).resolves.toEqual({
+        errors: [{ code: "invalid_request", path: [] }],
+      });
+      expect(await statusOf(event.id)).toBe("CLOSED");
+    },
+  );
+
   describe("rejects everyone but the event's organizers", () => {
     /**
      * Signed in as `userId`, asking for a move the rule allows (DRAFT →

@@ -6,6 +6,7 @@ import { changeEventStatus } from "@/server/actions/events";
 import type {
   ChangeEventStatusErrorCode,
   ChangeEventStatusState,
+  ReturnToPage,
 } from "@/server/validation/event-status-form";
 
 const ERROR_MESSAGES: Record<ChangeEventStatusErrorCode, string> = {
@@ -54,16 +55,19 @@ function confirmRelease(event: FormEvent<HTMLFormElement>) {
 
 /**
  * One button per status the event can move to. The server checks the role
- * and the move again; this list only decides which buttons to show.
+ * and the move again; this list only decides which buttons to show. With
+ * `returnTo`, the action redirects to that page instead of the manage page.
  */
 export function StatusActions({
   eventId,
   status,
   targets,
+  returnTo,
 }: {
   eventId: string;
   status: EventStatus;
   targets: readonly EventStatus[];
+  returnTo?: ReturnToPage;
 }) {
   const [state, formAction, pending] = useActionState(
     changeEventStatus,
@@ -89,6 +93,9 @@ export function StatusActions({
             >
               <input type="hidden" name="eventId" value={eventId} />
               <input type="hidden" name="to" value={to} />
+              {returnTo !== undefined && (
+                <input type="hidden" name="returnTo" value={returnTo} />
+              )}
               <button
                 type="submit"
                 disabled={pending}
