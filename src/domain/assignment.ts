@@ -44,14 +44,21 @@ export function assignJudges(input: AssignmentInput): AssignmentResult {
     return { ok: false, errors };
   }
 
-  return {
-    ok: true,
-    value: input.teamIds.flatMap((teamId) =>
-      eligibleFor(teamId)
-        .slice(0, input.judgesPerTeam)
-        .map((judgeId) => ({ judgeId, teamId })),
-    ),
-  };
+  // Each team takes the least-loaded eligible judges. With no conflicts the
+  // loads stay within one of each other (docs/explore/43-assign-judges.md).
+  const load = new Map(input.judgeIds.map((judgeId) => [judgeId, 0]));
+  const loadOf = (judgeId: string) => load.get(judgeId) ?? 0;
+  const pairs: AssignmentPair[] = [];
+  for (const teamId of input.teamIds) {
+    const picked = eligibleFor(teamId)
+      .sort((a, b) => loadOf(a) - loadOf(b))
+      .slice(0, input.judgesPerTeam);
+    for (const judgeId of picked) {
+      load.set(judgeId, loadOf(judgeId) + 1);
+      pairs.push({ judgeId, teamId });
+    }
+  }
+  return { ok: true, value: pairs };
 }
 
 function pairKey({ judgeId, teamId }: AssignmentPair): string {
