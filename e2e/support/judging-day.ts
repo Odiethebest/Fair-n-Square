@@ -5,6 +5,7 @@ import {
   createMember,
   createTeam,
 } from "../../tests/factories";
+import { deleteEvent } from "./release-day";
 
 /**
  * A JUDGING event for the judge's path (#62). The signed-in test user is its
@@ -30,7 +31,11 @@ export type JudgingDay = {
   scoredTeamId: string;
 };
 
-/** Creates the event with `judgeUserId` as its judge. */
+/**
+ * Creates the event with `judgeUserId` as its judge. If a later write fails,
+ * it deletes the event before rethrowing, because the caller never gets the
+ * ID to clean up with.
+ */
 export async function createJudgingDay(
   db: PrismaClient,
   judgeUserId: string,
@@ -41,22 +46,35 @@ export async function createJudgingDay(
     judgesPerTeam: 1,
     criteria: CRITERIA.map((c) => ({ ...c })),
   });
+  try {
+    return await fillJudgingDay(db, event.id, judgeUserId);
+  } catch (error) {
+    await deleteEvent(db, event.id);
+    throw error;
+  }
+}
+
+async function fillJudgingDay(
+  db: PrismaClient,
+  eventId: string,
+  judgeUserId: string,
+): Promise<JudgingDay> {
   await createMember(db, {
-    eventId: event.id,
+    eventId,
     role: "ORGANIZER",
     userId: "user_e2e_organizer_judging_day",
   });
   const judge = await createMember(db, {
-    eventId: event.id,
+    eventId,
     role: "JUDGE",
     userId: judgeUserId,
   });
 
   const teamIds = new Map<string, string>();
   for (const name of [SCORED_TEAM, UNSCORED_TEAM]) {
-    const team = await createTeam(db, { eventId: event.id, name });
+    const team = await createTeam(db, { eventId, name });
     await createAssignment(db, {
-      eventId: event.id,
+      eventId,
       judgeId: judge.id,
       teamId: team.id,
     });
@@ -67,5 +85,5 @@ export async function createJudgingDay(
   if (scoredTeamId === undefined) {
     throw new Error(`judging-day: no team "${SCORED_TEAM}"`);
   }
-  return { eventId: event.id, judgeId: judge.id, scoredTeamId };
+  return { eventId, judgeId: judge.id, scoredTeamId };
 }

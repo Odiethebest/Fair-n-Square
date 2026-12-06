@@ -26,6 +26,14 @@ test.use({
   hasTouch: true,
 });
 
+/** A different score per criterion, so a mixed-up save is caught. */
+const ENTERED: Record<string, number> = {
+  Impact: 7,
+  Execution: 8,
+  Presentation: 9,
+};
+const COMMENT = "Clear demo, strong execution.";
+
 let db: PrismaClient;
 let eventId: string | undefined;
 
@@ -88,12 +96,12 @@ test("a judge on a phone scores an assigned team and their list shows it as subm
   await expect(page).toHaveURL(new RegExp(`${listPath}/${day.scoredTeamId}$`));
   await expect(page.getByRole("heading", { name: SCORED_TEAM })).toBeVisible();
   await expect(page.getByRole("spinbutton")).toHaveCount(CRITERIA.length);
-  for (const [i, criterion] of CRITERIA.entries()) {
+  for (const criterion of CRITERIA) {
     await page
       .getByRole("spinbutton", { name: criterion.name })
-      .fill(String(7 + i));
+      .fill(String(ENTERED[criterion.name]));
   }
-  await page.getByLabel("Comment").fill("Clear demo, strong execution.");
+  await page.getByLabel("Comment").fill(COMMENT);
   await expectNoSidewaysScroll(page);
 
   await page.getByRole("button", { name: "Submit scores" }).tap();
@@ -105,11 +113,17 @@ test("a judge on a phone scores an assigned team and their list shows it as subm
   await expect(page.getByText("1 of 2 submitted")).toBeVisible();
   await expectNoSidewaysScroll(page);
 
-  // And the server stored it: submitted, one score per criterion.
+  // And the server stored what was entered: submitted, each criterion's
+  // score, and the comment.
   const assignment = await db.assignment.findFirstOrThrow({
     where: { eventId: day.eventId, teamId: day.scoredTeamId },
-    include: { scores: true },
+    include: { scores: { include: { criterion: true } } },
   });
   expect(assignment.submittedAt).not.toBeNull();
-  expect(assignment.scores).toHaveLength(CRITERIA.length);
+  expect(assignment.comment).toBe(COMMENT);
+  expect(
+    Object.fromEntries(
+      assignment.scores.map((s) => [s.criterion.name, s.value]),
+    ),
+  ).toEqual(ENTERED);
 });
