@@ -78,7 +78,8 @@ What happened along the way:
 - **One branch couldn't run in RED**: "every other step gets no Vercel secret" runs only after the pull and deploy steps pass. After GREEN, adding `VERCEL_TOKEN` to preview's Build step made that test fail; it was reverted before the GREEN commit.
 - **Plan mode's file** for the session was `bubbly-tinkering-mochi.md`, #43's committed plan, which is evidence. The plan was shown in the chat instead, approved, and saved as `109-vercel-token-steps.md`.
 
+**The preview deploy works.** PR #118's first push got no runs at all, because #117 had merged and the PR conflicted with `main`. After the merge commit `766184d`, the `Deploy` run 47620959221 passed. Its `preview` job ran the CLI install, "Pull the Preview settings and variables", `npm ci`, "Generate the Prisma client", "Build", the migration, and "Deploy", in that order, and created the preview deployment for `766184d`. In the job's log, only "Pull the Preview settings and variables" and "Deploy" list `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` in their env. "Build" lists none, so `vercel build` (CLI 68.6.0) needs no token once `vercel pull` has run.
+
 Not verified here:
 
-- **The preview deploy**, including `vercel build` without the token and `vercel pull` before `npm ci`: PR #118's own `Deploy` run checks it. Its first push got no runs at all, because #117 had merged and the PR conflicted with `main`.
-- **The production deploy**: only after the merge, in the `Deploy` run on `main`.
+- **The production deploy**: only after the merge, in the `Deploy` run on `main`. It makes the same change as the preview job.
