@@ -1,0 +1,210 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+  assignJudges,
+  type AssignmentInput,
+  type AssignmentPair,
+  type AssignmentResult,
+} from "@/domain/assignment";
+
+/** IDs `${prefix}0` … `${prefix}${count - 1}`. */
+function ids(prefix: string, count: number): string[] {
+  return Array.from({ length: count }, (_, i) => `${prefix}${i}`);
+}
+
+function input(overrides: Partial<AssignmentInput>): AssignmentInput {
+  return {
+    judgesPerTeam: 3,
+    judgeIds: [],
+    teamIds: [],
+    conflicts: [],
+    existing: [],
+    seed: 1,
+    ...overrides,
+  };
+}
+
+/** The pairs of an ok result, or a failure that shows the errors. */
+function pairsOf(result: AssignmentResult): AssignmentPair[] {
+  if (!result.ok) {
+    throw new Error(`expected ok, got ${JSON.stringify(result.errors)}`);
+  }
+  return result.value;
+}
+
+/** Each team's judges, sorted, for every team in `teamIds`. */
+function judgesByTeam(
+  pairs: readonly AssignmentPair[],
+  teamIds: readonly string[],
+): Record<string, string[]> {
+  const byTeam: Record<string, string[]> = {};
+  for (const teamId of teamIds) {
+    byTeam[teamId] = [];
+  }
+  for (const { judgeId, teamId } of pairs) {
+    (byTeam[teamId] ??= []).push(judgeId);
+  }
+  for (const judges of Object.values(byTeam)) {
+    judges.sort();
+  }
+  return byTeam;
+}
+
+function isConflicted(
+  conflicts: readonly AssignmentPair[],
+  judgeId: string,
+  teamId: string,
+): boolean {
+  return conflicts.some((c) => c.judgeId === judgeId && c.teamId === teamId);
+}
+
+/** Teams with fewer than k judges who aren't conflicted with them. */
+function shortTeams(scenario: AssignmentInput): string[] {
+  return scenario.teamIds.filter(
+    (teamId) =>
+      scenario.judgeIds.filter(
+        (judgeId) => !isConflicted(scenario.conflicts, judgeId, teamId),
+      ).length < scenario.judgesPerTeam,
+  );
+}
+
+/**
+ * Up to 8 judges and 8 teams, k from 1 to 4, and each judge–team pair
+ * conflicted with a chance of 1 in 4, so both outcomes come up often.
+ */
+const scenarioArb: fc.Arbitrary<AssignmentInput> = fc
+  .record({
+    judgeCount: fc.integer({ min: 0, max: 8 }),
+    teamCount: fc.integer({ min: 0, max: 8 }),
+    judgesPerTeam: fc.integer({ min: 1, max: 4 }),
+    seed: fc.integer({ min: 0, max: 0xffffffff }),
+  })
+  .chain(({ judgeCount, teamCount, judgesPerTeam, seed }) => {
+    const judgeIds = ids("j", judgeCount);
+    const teamIds = ids("t", teamCount);
+    const pairs = judgeIds.flatMap((judgeId) =>
+      teamIds.map((teamId) => ({ judgeId, teamId })),
+    );
+    return fc
+      .array(fc.integer({ min: 0, max: 3 }), {
+        minLength: pairs.length,
+        maxLength: pairs.length,
+      })
+      .map((draws) => ({
+        judgesPerTeam,
+        judgeIds,
+        teamIds,
+        conflicts: pairs.filter((_, i) => draws[i] === 0),
+        existing: [],
+        seed,
+      }));
+  });
+
+describe("assignJudges: hard rules", () => {
+  it("gives each team exactly k distinct judges", () => {
+    const teamIds = ["tA", "tB", "tC"];
+    const pairs = pairsOf(
+      assignJudges(input({ judgesPerTeam: 3, judgeIds: ids("j", 4), teamIds })),
+    );
+
+    for (const judges of Object.values(judgesByTeam(pairs, teamIds))) {
+      expect(judges).toHaveLength(3);
+      expect(new Set(judges).size).toBe(3);
+      for (const judgeId of judges) {
+        expect(ids("j", 4)).toContain(judgeId);
+      }
+    }
+  });
+
+  it("never assigns a judge to a team they're conflicted with", () => {
+    const pairs = pairsOf(
+      assignJudges(
+        input({
+          judgesPerTeam: 2,
+          judgeIds: ["j1", "j2", "j3"],
+          teamIds: ["tA", "tB"],
+          conflicts: [{ judgeId: "j1", teamId: "tA" }],
+        }),
+      ),
+    );
+
+    expect(judgesByTeam(pairs, ["tA", "tB"]).tA).toEqual(["j2", "j3"]);
+    expect(judgesByTeam(pairs, ["tA", "tB"]).tB).toHaveLength(2);
+  });
+
+  it("names a team with fewer than k eligible judges and assigns nothing, not even to the teams it could fill", () => {
+    expect(
+      assignJudges(
+        input({
+          judgesPerTeam: 3,
+          judgeIds: ["j1", "j2", "j3"],
+          teamIds: ["tA", "tB"],
+          conflicts: [{ judgeId: "j1", teamId: "tB" }],
+        }),
+      ),
+    ).toEqual({
+      ok: false,
+      errors: [{ code: "not_enough_judges", path: ["teams", "tB"] }],
+    });
+  });
+
+  it("names every team it can't fill, in team ID order", () => {
+    expect(
+      assignJudges(
+        input({
+          judgesPerTeam: 3,
+          judgeIds: ["j1", "j2"],
+          teamIds: ["tB", "tA"],
+        }),
+      ),
+    ).toEqual({
+      ok: false,
+      errors: [
+        { code: "not_enough_judges", path: ["teams", "tA"] },
+        { code: "not_enough_judges", path: ["teams", "tB"] },
+      ],
+    });
+  });
+
+  it("returns no pairs when the event has no teams", () => {
+    expect(
+      assignJudges(input({ judgesPerTeam: 3, judgeIds: ["j1"], teamIds: [] })),
+    ).toEqual({ ok: true, value: [] });
+  });
+
+  it("property: succeeds exactly when every team has k eligible judges, and then gives each team k distinct, unconflicted judges from the input", () => {
+    fc.assert(
+      fc.property(scenarioArb, (scenario) => {
+        const result = assignJudges(scenario);
+        const short = shortTeams(scenario);
+
+        if (short.length > 0) {
+          expect(result).toEqual({
+            ok: false,
+            errors: [...short].sort().map((teamId) => ({
+              code: "not_enough_judges",
+              path: ["teams", teamId],
+            })),
+          });
+          return;
+        }
+
+        const pairs = pairsOf(result);
+        const byTeam = judgesByTeam(pairs, scenario.teamIds);
+        expect(Object.keys(byTeam).sort()).toEqual(
+          [...scenario.teamIds].sort(),
+        );
+        for (const [teamId, judges] of Object.entries(byTeam)) {
+          expect(judges).toHaveLength(scenario.judgesPerTeam);
+          expect(new Set(judges).size).toBe(judges.length);
+          for (const judgeId of judges) {
+            expect(scenario.judgeIds).toContain(judgeId);
+            expect(isConflicted(scenario.conflicts, judgeId, teamId)).toBe(
+              false,
+            );
+          }
+        }
+      }),
+    );
+  });
+});
