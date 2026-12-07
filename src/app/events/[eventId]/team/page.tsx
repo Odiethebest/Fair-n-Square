@@ -75,8 +75,9 @@ export default async function TeamPage({
             Edit project details
           </h2>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Judges see these details. You can change them until judging closes.
-            The team name is set by the organizers.
+            Judges see your table and description when they score you. You can
+            change these details until judging closes. The team name is set by
+            the organizers.
           </p>
           <TeamDetailsForm
             eventId={data.eventId}
