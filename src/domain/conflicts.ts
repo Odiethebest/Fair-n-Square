@@ -28,19 +28,46 @@ export type ConflictDeclarationResult =
   | { ok: true; value: ConflictDeclarationPlan }
   | { ok: false; errors: ConflictError[] };
 
-/** RED stub (#45): replaced in GREEN. */
+/**
+ * Conflicts can be declared and removed while the event is DRAFT or JUDGING,
+ * the statuses in which judges can be assigned (decided 2026-12-07, #45).
+ * Every conflict write must check this.
+ */
 export function canEditConflicts(status: EventStatus): boolean {
-  void status;
-  return false;
+  return status === "DRAFT" || status === "JUDGING";
 }
 
-/** RED stub (#45): replaced in GREEN. */
+/**
+ * What declaring a conflict for one judge–team pair does (#45, Q3):
+ * - already declared, by either source: nothing, so there is never a
+ *   duplicate and the first source stays;
+ * - the judge's assignment to the team is submitted: refused, so no
+ *   submitted score is ever deleted;
+ * - it isn't submitted: the conflict is created and the assignment removed
+ *   in the same transaction (it has no scores), and a re-run of the
+ *   assignment fills the gap;
+ * - no assignment: the conflict is created.
+ */
 export function planConflictDeclaration(
   input: ConflictDeclarationInput,
 ): ConflictDeclarationResult {
-  void input;
+  if (input.alreadyDeclared) {
+    return {
+      ok: true,
+      value: { createConflict: false, removeAssignment: false },
+    };
+  }
+  if (input.assignment?.submitted) {
+    return {
+      ok: false,
+      errors: [{ code: "conflict_after_submission", path: [] }],
+    };
+  }
   return {
     ok: true,
-    value: { createConflict: false, removeAssignment: false },
+    value: {
+      createConflict: true,
+      removeAssignment: input.assignment !== null,
+    },
   };
 }
