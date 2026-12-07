@@ -13,6 +13,7 @@ Everything in `docs/`, by folder. The project overview and setup are in the [roo
 | [`explore/`](explore/)                             | Explore notes, one per issue, named `<issue>-<slug>.md`                                                                                         |
 | [`plans/`](plans/)                                 | Plans saved by Claude Code's plan mode. Their names are random, so [`plans/README.md`](plans/README.md) maps each one to its issue              |
 | [`sessions/`](sessions/)                           | Exported Claude Code sessions from Project 3 work, named `<date>-<person>-<slug>.md`                                                            |
+| [`blog/`](blog/)                                   | The Project 3 blog post draft, [`blog/post.md`](blog/post.md), before it is published on dev.to or Medium (#65)                                 |
 | [`p3-evidence/`](p3-evidence/)                     | Project 3 evidence checked on 12/5: 375 px browser checks with screenshots, gitleaks hook test, RED → GREEN re-run, and the scripts used (#112) |
 
 ## Homework
