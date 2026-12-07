@@ -180,6 +180,28 @@ describe("detectAnomalies", () => {
       ]);
     });
 
+    it("flags exactly 30% of a 1–10 range (2.7) reached through a floating-point mean", () => {
+      // The others' mean is 4.7, so the difference is exactly 2.7 = 0.3 × 9.
+      // In floating point (3.8 + 5.6) / 2 is 4.699999999999999, and the
+      // difference lands below 0.3 * 9, so an exact comparison would miss it.
+      expect(
+        Math.abs(2 - (3.8 + 5.6) / 2) >=
+          OUTLIER_SCALE_FRACTION * (SCALE_1_10.scaleMax - SCALE_1_10.scaleMin),
+      ).toBe(false);
+      const result = detectAnomalies(
+        [a("j1", "t1", 2), a("j2", "t1", 3.8), a("j3", "t1", 5.6)],
+        SCALE_1_10,
+      );
+      expect(result.outliers).toEqual([
+        {
+          judgeId: "j1",
+          teamId: "t1",
+          weightedScore: 2,
+          othersMean: expect.closeTo(4.7, 9),
+        },
+      ]);
+    });
+
     it("doesn't flag a difference just under 30%", () => {
       const result = detectAnomalies(
         [a("j1", "t1", 7.99), a("j2", "t1", 5), a("j3", "t1", 5)],
