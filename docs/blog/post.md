@@ -12,7 +12,7 @@ The stack is Next.js 16 with React 19 and strict TypeScript, Tailwind 4, Prisma 
 
 There are two of us, Ziqi and Yunhong, and Claude Code wrote nearly all of the code. We planned, reviewed, decided and set things up by hand. This post isn't about how fast the AI typed. It's about the gates we built around an AI writer: which of them held up, and what happened when we went around them.
 
-[Yunhong: Why this project? What did you expect AI-assisted development to feel like before you started, and what changed?]
+I chose this project because I frequently participate in hackathons and have always been curious about how judges evaluate projects, how scores from different judges are combined, and how final rankings are determined fairly. Building Fair-n-Square gave me an opportunity to explore these questions from the engineering side. Before starting, I expected AI-assisted development to mainly reduce the time spent writing code. However, I gradually realized that defining requirements, verifying results, and coordinating multiple agents could be more challenging than implementation itself. AI made coding faster, but it also made having a reliable development process more important.
 
 [Ziqi: One or two sentences on your role in the project and what you expected going in.]
 
@@ -41,7 +41,7 @@ v2 says "Not done" when a definition is missing. It takes screenshots only of re
 
 [Ziqi: What surprised you most in the `/fix-issue` runs? What did having Codex answer every STOP teach you about where a human needs to be in the loop?]
 
-[Yunhong: What did the wrong-acronym mistake teach you about trusting output that looks well structured? How do you check a skill's output now?]
+The mistake with the C.L.E.A.R. acronym taught me that an agent can produce a well-structured and convincing response while following the wrong framework. My original skill used a different interpretation of C.L.E.A.R. from the one required by our course. The problem was not necessarily that the agent could not perform a review, but that I had not grounded its instructions in the correct source. A better approach would be to create a small validation script and representative test cases for the skill, checking whether its output covers Context, Logic, Evidence, Architecture, and Risk. I would also manually verify whether the evidence actually supports its conclusions. A correctly formatted response is not necessarily a correct response.
 
 ## 3. The writer/reviewer workflow
 
@@ -71,7 +71,7 @@ None of the rules above were wrong. They just weren't enforced by anything. A ru
 
 [Ziqi: What was it like reviewing AI-written PRs from your partner? When did you trust the automated C.L.E.A.R. review, and when did you overrule it?]
 
-[Yunhong: Why do you think reviews didn't flow both ways? What would you set up on day one next time?]
+I think one reason reviews did not consistently flow both ways was that we focused more on completing our assigned implementation tasks than on coordinating the review process. Working in separate branches made parallel development easier, but it also made it easier to overlook dependencies and review responsibilities. If I started this project again, I would establish branch protection, assign a reviewer to every pull request, and define explicit human approval checkpoints from the first day. I would also use GitHub Issues to make review responsibilities and dependencies visible instead of relying primarily on informal communication.
 
 ## 4. Testing with an AI writer
 
@@ -105,7 +105,7 @@ Stryker goes further. It mutates `src/domain` and runs the unit tests against ea
 
 One survivor led to a real fix. Removing `.sort(byName)` in the ranking code changed nothing the tests could see. A test with two teams wasn't enough, because V8's sort with a comparator that always returns -1 just reverses its input. It took three teams. The remaining survivors are documented one by one as accepted (comparator ties, seeded-shuffle internals, defensive code) in [`docs/explore/66-stryker.md`](https://github.com/Odiethebest/Fair-n-Square/blob/main/docs/explore/66-stryker.md). Stryker takes about 10 seconds but isn't in CI. We run it by hand when `src/domain` changes.
 
-[Yunhong: Was skipping the RED review worth the speed? What did it feel like to push a commit whose whole purpose was to make CI fail?]
+Skipping the RED review may save time in the short term, but I do not think it is a good default practice. An agent can write tests that fail for the wrong reason, such as an environment configuration problem rather than a missing feature. This became particularly clear when working with integration tests that required a separate PostgreSQL database. Intentionally committing failing tests also felt counterintuitive at first because I normally associate successful development with passing CI. However, the RED commit provides evidence that the expected behavior was not already implemented. Next time, I would verify the reason for each failure before allowing the agent to proceed to GREEN.
 
 ## 5. Guardrails
 
@@ -154,7 +154,7 @@ CI runs nine jobs on every PR: format, lint, typecheck, unit tests, hook tests, 
 
 The automated reviewer needed guardrails too. On one run, GitHub withheld its output as possibly containing a secret. The cause was never proven, but we revoked and rotated the token anyway. Then [PR #111](https://github.com/Odiethebest/Fair-n-Square/pull/111) (#110) cut the reviewer down to the Read tool only. A step before it writes the PR data to files, and a check step after it fails the job unless the session used only Read. While #110 was being written, the security reviewer found two holes in its first draft that local tests confirmed, including that a "read-only" search command could print `.git/config`. That's why our security rules now say, in so many words: "Don't give the review a shell back."
 
-[Yunhong: Which guardrail paid off most, and which felt like overhead at the time?]
+The guardrail I found most valuable was the separation between test and production environments, especially when agents needed to interact with databases or authentication services. Using isolated worktrees and dedicated local test databases reduced the risk of one task interfering with another. Human approval checkpoints sometimes felt like overhead, particularly when the agent repeatedly stopped for confirmation during straightforward tasks. However, I learned that these checkpoints are important for consequential actions such as pushing changes, merging pull requests, or accessing sensitive configuration. I would keep those protections while reducing unnecessary approval requests for low-risk, reversible operations.
 
 [Ziqi: How did you decide to rotate the token and lock the AI review down, rather than just document the risk?]
 
@@ -179,7 +179,7 @@ The automated reviewer needed guardrails too. On one run, GitHub withheld its ou
 2. Prove each check can fail before trusting that it passes.
 3. An AI answering a checkpoint is not a sign-off, and an AI reviewer is input, not a decision.
 
-[Yunhong: Your single most important lesson from this project, in your own words.]
+My most important lesson is that AI-assisted software engineering is not simply about generating code faster. It is about designing a process in which an agent's work can be independently verified. Clear requirements, meaningful tests, isolated environments, review evidence, and human accountability are all necessary parts of that process. I now see my role less as someone who asks an AI to implement features and more as an engineer who defines constraints, evaluates evidence, and takes responsibility for the final result.
 
 [Ziqi: Your single most important lesson from this project, in your own words.]
 
