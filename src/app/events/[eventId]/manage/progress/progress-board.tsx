@@ -33,9 +33,11 @@ export function ProgressBoard({ initial }: { initial: ProgressBoardDto }) {
         const response = await fetch(url, {
           cache: "no-store",
           headers: { Accept: "application/json" },
+          // A redirect only ever means sign-in: stop rather than follow it.
+          redirect: "manual",
           signal: controller.signal,
         });
-        outcome = pollOutcome(response.status);
+        outcome = pollOutcome(response.status, response.type);
         if (outcome === "update") {
           setBoard((await response.json()) as ProgressBoardDto);
         }
