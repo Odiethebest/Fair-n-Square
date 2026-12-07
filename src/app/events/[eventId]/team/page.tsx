@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { STATUS_LABELS } from "@/app/events/event-labels";
+import { canEditTeamDetails } from "@/domain/team-details";
 import { getTeamPage } from "@/server/queries/team-results";
+import { TeamDetailsForm } from "./team-details-form";
 
 const averageFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
@@ -66,6 +68,31 @@ export default async function TeamPage({
           </div>
         </dl>
       </section>
+
+      {canEditTeamDetails(data.status) ? (
+        <section className="mt-8" aria-labelledby="edit-details-heading">
+          <h2 id="edit-details-heading" className="text-lg font-semibold">
+            Edit project details
+          </h2>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            Judges see your table and description when they score you. You can
+            change these details until judging closes. The team name is set by
+            the organizers.
+          </p>
+          <TeamDetailsForm
+            eventId={data.eventId}
+            saved={{
+              description: team.description ?? "",
+              tableNumber: team.tableNumber ?? "",
+              demoUrl: team.demoUrl ?? "",
+            }}
+          />
+        </section>
+      ) : (
+        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+          Judging has closed, so these details can no longer be changed.
+        </p>
+      )}
 
       {results === null ? (
         <p className="mt-8 rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">
