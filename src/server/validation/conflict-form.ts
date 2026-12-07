@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ConflictErrorCode } from "@/domain/conflicts";
 import type { FormError } from "@/server/validation/invite-forms";
 
@@ -28,18 +29,45 @@ export type ParseOrganizerConflictFormResult =
   | { ok: true; value: { judgeId: string; teamId: string } }
   | { ok: false; error: "invalid_request" };
 
-/** RED stub (#45): replaced in GREEN. */
+const judgeConflictFormSchema = z.object({ teamId: z.cuid() });
+
+const organizerConflictFormSchema = z.object({
+  judgeId: z.cuid(),
+  teamId: z.cuid(),
+});
+
+/**
+ * Reads a judge's conflict form: only the team. The judge is always the
+ * caller's own JUDGE membership, so a judgeId sent by the client is never
+ * read. Whether the team is in the event is the action's check; the event
+ * ID is left to requireEventRole.
+ */
 export function parseJudgeConflictForm(
   formData: FormData,
 ): ParseJudgeConflictFormResult {
-  void formData;
-  return { ok: true, value: { teamId: "" } };
+  const parsed = judgeConflictFormSchema.safeParse({
+    teamId: formData.get("teamId"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "invalid_request" };
+  }
+  return { ok: true, value: parsed.data };
 }
 
-/** RED stub (#45): replaced in GREEN. */
+/**
+ * Reads an organizer's conflict form: the judge's membership ID and the
+ * team ID. Only their shape is checked here; the action checks that both
+ * belong to the event and that the member is a JUDGE.
+ */
 export function parseOrganizerConflictForm(
   formData: FormData,
 ): ParseOrganizerConflictFormResult {
-  void formData;
-  return { ok: true, value: { judgeId: "", teamId: "" } };
+  const parsed = organizerConflictFormSchema.safeParse({
+    judgeId: formData.get("judgeId"),
+    teamId: formData.get("teamId"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "invalid_request" };
+  }
+  return { ok: true, value: parsed.data };
 }
