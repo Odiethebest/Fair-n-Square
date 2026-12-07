@@ -63,8 +63,11 @@ export function teamScores(
   return result;
 }
 
-/** Scores within this distance of each other count as equal when ranking. */
-const SCORE_EQUALITY_TOLERANCE = 1e-9;
+/**
+ * Scores within this distance of each other count as equal when ranking and
+ * when flagging anomalies (`anomaly.ts`).
+ */
+export const SCORE_EQUALITY_TOLERANCE = 1e-9;
 
 function nearlyEqual(a: number, b: number): boolean {
   return Math.abs(a - b) <= SCORE_EQUALITY_TOLERANCE;
