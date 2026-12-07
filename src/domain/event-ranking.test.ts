@@ -85,6 +85,26 @@ describe("buildEventRanking", () => {
     ]);
   });
 
+  it("leaves a team's pending assignments out of its mean weighted score", () => {
+    const rows = buildEventRanking({
+      teams: [{ id: "t-a", name: "Alpha" }],
+      criteria: ONE_CRITERION,
+      assignments: [submitted("j-1", "t-a", 8), pending("j-2", "t-a")],
+    });
+
+    expect(rows).toEqual([
+      {
+        teamId: "t-a",
+        name: "Alpha",
+        rank: 1,
+        score: 0,
+        meanWeightedScore: 8,
+        submitted: 1,
+        assigned: 2,
+      },
+    ]);
+  });
+
   it("weights each criterion and ignores scores for criteria not in the rubric", () => {
     const rows = buildEventRanking({
       teams: [{ id: "t-a", name: "Alpha" }],

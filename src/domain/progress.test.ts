@@ -211,6 +211,23 @@ describe("buildProgressBoard", () => {
     expect(board.teams[0]?.outliers).toEqual([]);
   });
 
+  it("lists a team's outliers by judge number", () => {
+    // 9, 1, 1: Judge 1 is 8 from 1; Judges 2 and 3 are 4 from (9 + 1) / 2.
+    const board = buildProgressBoard(
+      input([
+        a("j-three", "t-alpha", [1, 1]),
+        a("j-one", "t-alpha", [9, 9]),
+        a("j-two", "t-alpha", [1, 1]),
+      ]),
+    );
+
+    expect(board.teams[0]?.outliers).toEqual([
+      { judge: 1, weightedScore: 9, othersMean: 1 },
+      { judge: 2, weightedScore: 1, othersMean: 5 },
+      { judge: 3, weightedScore: 1, othersMean: 5 },
+    ]);
+  });
+
   it("uses the event's scale for outliers", () => {
     // 9 against 5 is 4: an outlier on 1–10 (threshold 2.7), not on 1–100 (29.7).
     const assignments = [
