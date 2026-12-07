@@ -34,6 +34,19 @@ The full version, not the smaller `router.refresh()` one: an organizer-only quer
 
 Judges appear only by number. The board is organizer-only; it must not be reused for a team-facing view.
 
+## Results (2026-12-07)
+
+| Check                                                                  | Result                                                                                                                                   |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| REFACTOR (`779dfd3`)                                                   | Ranking, scoring, and anomaly unit tests (51) and the results and team-results integration tests (25) pass before and after, unedited    |
+| RED (`16f9584`)                                                        | Domain 9 of 10 fail on assertions (the import check was shown to fail by importing `@/server/db`); integration 9 of 9 fail on assertions |
+| GREEN (`ddb8fa9`, `17d5481`)                                           | 10 of 10 and 9 of 9; no test edited                                                                                                      |
+| `npm run test:mutation`                                                | 95.77% overall; `progress.ts` 100% after `3144200` killed the outlier-sort mutants and a pre-existing gap in `event-ranking.ts`          |
+| `security-reviewer` sub-agent                                          | No findings                                                                                                                              |
+| Browser check ([evidence](../p3-evidence/46-progress-board/README.md)) | All four criteria pass at 375 px and desktop; one defect found and fixed (`5f12cd3` RED, `a541a03` GREEN)                                |
+
+**Correction to the plan:** a signed-out poll doesn't get a 404. In the browser, Clerk answers it with a 307 toward sign-in. The board now fetches with `redirect: "manual"` and stops on the resulting opaque redirect, as it does on a 401, 403, or 404.
+
 ## Not changed
 
 The schema, migrations, `detectAnomalies`, the assignments and results pages, and `manage/page.tsx` except one link (sprint plan: that page gets only links).
