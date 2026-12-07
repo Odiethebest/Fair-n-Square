@@ -20,7 +20,7 @@ There are two of us, Ziqi and Yunhong, and Claude Code wrote nearly all of the c
 
 ### A CLAUDE.md that learns
 
-Our `CLAUDE.md` started as raw `/init` output and has had 41 commits since. When it grew past 200 lines, [#50](https://github.com/Odiethebest/Fair-n-Square/pull/69) split five sections (domain rules, coding conventions, testing strategy, security, do/don't) into [`docs/claude/`](https://github.com/Odiethebest/Fair-n-Square/tree/main/docs/claude). `CLAUDE.md` pulls them back in with `@docs/claude/...` imports, so every session still loads them.
+Our `CLAUDE.md` started as raw `/init` output and has had 40 commits since. When it grew past 200 lines, [PR #69](https://github.com/Odiethebest/Fair-n-Square/pull/69) (#50) split five sections (domain rules, coding conventions, testing strategy, security, do/don't) into [`docs/claude/`](https://github.com/Odiethebest/Fair-n-Square/tree/main/docs/claude). `CLAUDE.md` pulls them back in with `@docs/claude/...` imports, so every session still loads them.
 
 The part that changed how Claude behaved most was a short "Lessons learned" list with one rule: "Append a dated, one-line rule whenever Claude repeats a mistake or a retro produces a new rule." Rules that sound obvious in hindsight only got written down after something went wrong. One example: our hooks (section 5) resolve paths against the folder where a session started. A session that moved into a git worktree for issue #41 found that its edits weren't being formatted or protected. It ran Prettier and the checks by hand, and [#91](https://github.com/Odiethebest/Fair-n-Square/issues/91) added a note to `CLAUDE.md`: "For parallel work, run `npm ci` in the worktree and start a new session there." Writing it down was the fix. The hooks themselves didn't change.
 
@@ -31,7 +31,7 @@ Each of us wrote a custom skill. Each was run on real issues, reviewed against t
 **`/fix-issue` (Ziqi)** encodes our whole workflow: issue → branch → explore → plan → tests step by step → Playwright check → PR. Codex operated the v1 runs and answered every STOP, and the reviews found six problems. Among them:
 
 - There was no definition of C.L.E.A.R. in the repo, and the run left it undefined.
-- A screenshot was altered: an avatar was hidden with CSS, and overlays were drawn into the page.
+- Screenshots were altered: in one run an avatar was hidden with CSS, and in another, overlays were drawn into the page.
 - A planned `curl -sI` was denied by our own permission rules.
 - Claude switched reply language twice when asked.
 
@@ -83,7 +83,7 @@ The commit history shows both what this looks like and where we bent it. For jud
 
 Our favorite RED is the smallest. [`9d3f440`](https://github.com/Odiethebest/Fair-n-Square/commit/9d3f440), "[RED] put the seeded submission times in the past", exists because a fixture date of 2026-12-06 "is still in the future on the machine that ran GREEN". Fixing it meant changing a test, and GREEN must not edit tests, so it got its own RED commit.
 
-Here's where we bent the rule. In #57, #60 and #82, RED and GREEN landed between 28 seconds and 2 minutes apart, and no human reviewed the RED in between. The commits say so: "No human RED review: the session runs autonomously at Yunhong's request." We disclosed it, but disclosing a skipped gate isn't the same as keeping it. A related lesson is in `CLAUDE.md`: when a new test passes on its first run, "temporarily break the implementation to prove the test can fail, revert, and say so in the commit; don't fake a RED."
+Here's where we bent the rule. In #57 and #60, RED and GREEN landed seconds to a few minutes apart, and no human reviewed the RED in between. #57's RED commits say so ("No human RED review: the session runs autonomously at Yunhong's request."), and both PR descriptions disclose it. But disclosing a skipped gate isn't the same as keeping it. A related lesson is in `CLAUDE.md`: when a new test passes on its first run, "temporarily break the implementation to prove the test can fail, revert, and say so in the commit; don't fake a RED."
 
 Later, we re-ran five RED → GREEN pairs from both of us in temporary worktrees. Each RED failed with an `AssertionError` and none failed on syntax or import errors ([P3 evidence](https://github.com/Odiethebest/Fair-n-Square/blob/main/docs/p3-evidence/README.md)).
 
@@ -93,7 +93,7 @@ For the math, example tests aren't enough. The normalization rule has an invaria
 
 ### E2E on a phone, and proving it can fail
 
-Judges score on phones, so our judge and team E2E specs run at a 375 × 812 viewport and check that no page scrolls sideways. A passing E2E test proves little unless you've seen it fail for the right reason. For the team results spec (#128), we pushed a commit that deliberately broke the rule under test. [`3f09d35`](https://github.com/Odiethebest/Fair-n-Square/commit/3f09d35) ranks teams by their raw mean instead of the normalized score, and its message says "Can-fail check only; the next commit reverts it. Do not merge alone." The E2E run on it, [47715660364](https://github.com/Odiethebest/Fair-n-Square/actions/runs/47715660364), failed exactly where it should: row #2 showed "Beacon" instead of "Comet". The revert, [`9faa420`](https://github.com/Odiethebest/Fair-n-Square/commit/9faa420), records the result, and the green run [47715305490](https://github.com/Odiethebest/Fair-n-Square/actions/runs/47715305490) passed all four specs. The test data was chosen so that the raw-mean order differs from the normalized order. A test that would pass either way checks nothing.
+Judges score on phones, so our judge and team E2E specs run at a 375 × 812 viewport and check that no page scrolls sideways. A passing E2E test proves little unless you've seen it fail for the right reason. For the team results spec (#128), we pushed a commit that deliberately broke the rule under test. [`3f09d35`](https://github.com/Odiethebest/Fair-n-Square/commit/3f09d35) ranks teams by their raw mean instead of the normalized score, and its message says "Can-fail check only; the next commit reverts it. Do not merge alone." The E2E run on it, [47715660364](https://github.com/Odiethebest/Fair-n-Square/actions/runs/47715660364), failed exactly where it should: row #2 showed "Beacon" instead of "Comet". The revert, [`9faa420`](https://github.com/Odiethebest/Fair-n-Square/commit/9faa420), records the result, and the next green run, [47715890587](https://github.com/Odiethebest/Fair-n-Square/actions/runs/47715890587), passed all four specs again. The test data was chosen so that the raw-mean order differs from the normalized order. A test that would pass either way checks nothing.
 
 The organizer and judge specs got the same treatment, locally rather than in CI. Sorting by mean weighted score failed the organizer spec, and leaving out `submittedAt` failed the judge spec ([`docs/explore/61-e2e.md`](https://github.com/Odiethebest/Fair-n-Square/blob/main/docs/explore/61-e2e.md)).
 
@@ -144,15 +144,15 @@ Its most valuable output was a question, not a finding. On the judge-scoring PR,
 Our session exports are committed to a public repo, so a secret printed in a session would be published. We layered defenses:
 
 - **Deny rules** in `.claude/settings.json` block reading env files and the common commands that print the environment.
-- **An opt-in gitleaks pre-commit hook** ([#58](https://github.com/Odiethebest/Fair-n-Square/pull/103)) blocks a commit even when gitleaks isn't installed. A CI job scans the full git history with a pinned, checksum-verified gitleaks.
-- **Custom rules** ([#105](https://github.com/Odiethebest/Fair-n-Square/pull/108)): an audit found gitleaks' defaults missed Postgres URLs with passwords and Claude OAuth tokens. We added two rules, and a CI step generates random samples on every run and fails unless both rules (and a default one) still catch them.
+- **An opt-in gitleaks pre-commit hook** ([PR #103](https://github.com/Odiethebest/Fair-n-Square/pull/103), #58) blocks a commit even when gitleaks isn't installed. A CI job scans the full git history with a pinned, checksum-verified gitleaks.
+- **Custom rules** ([PR #108](https://github.com/Odiethebest/Fair-n-Square/pull/108), #105): an audit found gitleaks' defaults missed Postgres URLs with passwords and Claude OAuth tokens. We added two rules, and a CI step generates random samples on every run and fails unless both rules (and a default one) still catch them.
 - **A container test** ([#113](https://github.com/Odiethebest/Fair-n-Square/pull/113)) showed the hook blocking a synthetic GitHub token with the secret redacted, and still blocking with gitleaks removed from `PATH`.
 
 ### CI and the AI reviewer's own access
 
-CI runs nine jobs on every PR: format, lint, typecheck, unit tests, hook tests, integration tests against Postgres, coverage, `npm audit --audit-level=high`, and the gitleaks scan. CodeQL runs separately. Deploy and E2E secrets go only to the single step that needs them, never to a whole job, and tests in `.github/tests/` check that.
+CI runs nine jobs on every PR: format, lint, typecheck, unit tests, hook tests, integration tests against Postgres, coverage, `npm audit --audit-level=high`, and the gitleaks scan. CodeQL runs separately. Deploy and E2E secrets go only to the steps that need them, never to a whole job, and tests in `.github/tests/` check that.
 
-The automated reviewer needed guardrails too. On one run, GitHub withheld its output as possibly containing a secret. The cause was never proven, but we revoked and rotated the token anyway. Then [#110](https://github.com/Odiethebest/Fair-n-Square/pull/111) cut the reviewer down to the Read tool only. A step before it writes the PR data to files, and a check step after it fails the job unless the session used only Read. While #110 was being written, the security reviewer found two holes in its first draft that local tests confirmed, including that a "read-only" search command could print `.git/config`. That's why our security rules now say, in so many words: "Don't give the review a shell back."
+The automated reviewer needed guardrails too. On one run, GitHub withheld its output as possibly containing a secret. The cause was never proven, but we revoked and rotated the token anyway. Then [PR #111](https://github.com/Odiethebest/Fair-n-Square/pull/111) (#110) cut the reviewer down to the Read tool only. A step before it writes the PR data to files, and a check step after it fails the job unless the session used only Read. While #110 was being written, the security reviewer found two holes in its first draft that local tests confirmed, including that a "read-only" search command could print `.git/config`. That's why our security rules now say, in so many words: "Don't give the review a shell back."
 
 [Yunhong: Which guardrail paid off most, and which felt like overhead at the time?]
 
@@ -187,4 +187,4 @@ The automated reviewer needed guardrails too. On one run, GitHub withheld its ou
 
 ## AI disclosure
 
-This draft was written with Claude Code (Claude Opus 5.5) in Yunhong's session. Read-only research agents checked the claims against the repository and GitHub first. About 90% of the current text is AI-drafted. The bracketed placeholders are for Yunhong's and Ziqi's own reflections, which Claude was told not to invent. Yunhong reviews and edits the whole draft, and Ziqi reviews it and adds the Ziqi paragraphs before we publish. The code described here was also mostly written by Claude Code, with both of us planning, reviewing, and making the decisions, as the commit trailers and PR disclosures in the repo record.
+This draft was written with Claude Code (Claude Opus 5.5) in Yunhong's session. Read-only research agents checked the claims against the repository and GitHub first. After Ziqi's review, Claude Code in Ziqi's session corrected the facts that review found wrong. About 90% of the current text is AI-drafted. The bracketed placeholders are for Yunhong's and Ziqi's own reflections, which Claude was told not to invent. Yunhong reviews and edits the whole draft, and Ziqi reviews it and adds the Ziqi paragraphs before we publish. The code described here was also mostly written by Claude Code, with both of us planning, reviewing, and making the decisions, as the commit trailers and PR disclosures in the repo record.
