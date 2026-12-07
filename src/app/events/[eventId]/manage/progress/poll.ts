@@ -7,7 +7,11 @@ export const POLL_INTERVAL_MS = 5000;
  * authorization failure looks like (requireEventRole's 404, Clerk's 401 or
  * 404 when signed out), and retrying them would only repeat the denial.
  */
-export function pollOutcome(status: number): "update" | "retry" | "stop" {
+export function pollOutcome(
+  status: number,
+  type?: string,
+): "update" | "retry" | "stop" {
+  void type;
   if (status === 401 || status === 403 || status === 404) {
     return "stop";
   }
