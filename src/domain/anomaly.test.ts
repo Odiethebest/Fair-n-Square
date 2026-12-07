@@ -182,14 +182,15 @@ describe("detectAnomalies", () => {
 
     it("flags exactly 30% of a 1–10 range (2.7) reached through a floating-point mean", () => {
       // The others' mean is 4.7, so the difference is exactly 2.7 = 0.3 × 9.
-      // In floating point (3.8 + 5.6) / 2 is 4.699999999999999, and the
+      // In floating point (4.6 + 4.8) / 2 is 4.699999999999999, and the
       // difference lands below 0.3 * 9, so an exact comparison would miss it.
+      // j2 (1.2 from 3.4) and j3 (1.5 from 3.3) are not outliers.
       expect(
-        Math.abs(2 - (3.8 + 5.6) / 2) >=
+        Math.abs(2 - (4.6 + 4.8) / 2) >=
           OUTLIER_SCALE_FRACTION * (SCALE_1_10.scaleMax - SCALE_1_10.scaleMin),
       ).toBe(false);
       const result = detectAnomalies(
-        [a("j1", "t1", 2), a("j2", "t1", 3.8), a("j3", "t1", 5.6)],
+        [a("j1", "t1", 2), a("j2", "t1", 4.6), a("j3", "t1", 4.8)],
         SCALE_1_10,
       );
       expect(result.outliers).toEqual([
