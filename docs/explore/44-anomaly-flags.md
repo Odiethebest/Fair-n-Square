@@ -31,3 +31,29 @@ Plus fast-check properties: with fewer than 3 judges on a team (fewer than 2 oth
 - `outliers`: `{ judgeId, teamId, weightedScore, othersMean }[]`, input order.
 
 The progress board is organizer-only, so judge IDs in the result are fine; #46 must not reuse it for a team-facing view.
+
+## Results (2026-12-06, after steps 1–3)
+
+Commits: 96feda5 (RED tests), 543a530 (RED stub), f72ef29 (RED exact-2.7 test), 9d29cd8 (test fix), b8f8e47 (GREEN).
+
+| Check                                       | Result                                                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| RED                                         | 11 of 25 tests failed on assertions against the stub; none on imports                          |
+| GREEN                                       | 25 of 25 pass; no test edited in the GREEN commit                                              |
+| `npm test`                                  | 20 files, 386 tests pass                                                                       |
+| `npm run typecheck`, `lint`, `format:check` | Pass                                                                                           |
+| `npm run test:mutation`                     | 94.94% overall (threshold 80); `anomaly.ts` 93.55% (58 killed, 3 survived, 1 with no coverage) |
+
+What happened along the way:
+
+- **The RED commit failed on an import, not on assertions.** 543a530 added a stub (thresholds, types, and a `detectAnomalies` that returns no flags), as #61's RED did.
+- **The exact-2.7 test was added after the RED review** (Yunhong's option (a)): the table above promised it, but the test used 7.8 against 5 (2.8). Score 2 against a floating-point mean of 4.699999999999999 gives 2.6999999999999993, below `0.3 * 9`; a precondition in the test checks that an exact comparison misses it.
+- **That test was wrong at first.** With the others at 3.8 and 5.6, j3 (5.6 against 2.9) is also exactly 2.7 away, so GREEN correctly flagged two outliers. Claude had checked only j1. With Yunhong's approval, 9d29cd8 changed them to 4.6 and 4.8 (j2 1.2 away, j3 1.5) in a test-only commit before GREEN.
+- **Tests that passed against the stub were shown to fail** by breaking the implementation, then reverting: requiring 1 other judge failed the fewer-than-3-judges property; measuring the range from 0 failed the shift property; dropping both tolerances failed the 1e-9 flat test and both floating-point boundary tests.
+- **`scoring.ts`** still has the 7 survivors `66-stryker.md` accepted (91.46%), 3 lines lower because of the tolerance's doc comment.
+
+### New mutants that weren't killed, all accepted
+
+- `anomaly.ts:73`: `<=` versus `<` for a flat spread of exactly 1e-9, and `anomaly.ts:101`: `>=` versus `>` for a difference of exactly 30% − 1e-9. Weighted scores are integer scores times integer weights over 100, so neither value can occur. This is the same group as `scoring.ts:70`.
+- `anomaly.ts:38`: a string pushed into the internal `submitted` list. Its `judgeId` and `teamId` are undefined, so it forms its own one-entry groups and is never flat or compared. The types forbid it, and no caller can see it.
+- `anomaly.ts:94` (no coverage): the `?? []` after `byTeam.get(teamId)`. Every submitted assignment is in its own team's group, so the fallback only satisfies the type checker.
