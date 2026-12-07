@@ -27,6 +27,14 @@ export default async function JudgeTeamsPage({
         Status: {STATUS_LABELS[data.status]} · {done} of {data.teams.length}{" "}
         submitted
       </p>
+      <p className="mt-2 text-sm">
+        <Link
+          href={`/events/${data.eventId}/judge/conflicts`}
+          className="underline underline-offset-4 hover:text-zinc-700 dark:hover:text-zinc-200"
+        >
+          Conflicts of interest
+        </Link>
+      </p>
       {!data.canEdit && (
         <p className="mt-4 rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">
           Scoring is closed. You can view your scores but not change them.
