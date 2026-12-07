@@ -37,3 +37,11 @@ The team page (#60) already shows the caller's own team's details as text, and `
 
 - **A save racing a close:** the action re-checks the status inside a transaction by writing the event row, as `submitScores` does, so details can't change after `CLOSED`.
 - **Credentials in a demo URL** (`https://user:pass@…`): refused (`demo_url_has_credentials`), so a link never carries a password.
+
+## Results (2026-12-06)
+
+- **RED:** 07fa8e7 had the tests but no stubs, so they failed on imports. 997bb1d added stubs and the save-versus-close race test. Unit: 31 failed on assertions and 3 passed against the stubs; a temporary mutation showed those 3 can fail. Integration, against a local `postgres:17` test container: 18 of 18 failed on assertions.
+- **GREEN:** c9dd908 (domain), 515d766 (form parser), 2711e4b (action). Dropping the status filter from the in-transaction event write fails only the race test.
+- **URL length:** counted on the trimmed text before normalizing, as the Limits section says; `Team.demoUrl` has no database length limit.
+- **UI** (9d17c99): the saved details always show, the demo URL as a link through `safeDemoUrl`, and the form is added below them while the event is `DRAFT` or `JUDGING`.
+- **Mutation:** one survivor, a password with no user name; 30514ce adds that case, and `team-details.ts` is at 100%.
