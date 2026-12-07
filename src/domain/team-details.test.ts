@@ -137,6 +137,7 @@ describe("validateTeamDetails", () => {
     it.each([
       "https://user:secret@demo.example/",
       "https://user@demo.example/",
+      "https://:secret@demo.example/",
     ])("refuses %s, which carries a user name or password", (demoUrl) => {
       expect(validateTeamDetails(input({ demoUrl }))).toEqual({
         ok: false,
