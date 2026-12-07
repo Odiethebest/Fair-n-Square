@@ -1,6 +1,6 @@
 # Two People, One AI Writer: What Held Up When We Built Fair-n-Square with Claude Code
 
-> **Draft for review (#65).** Bracketed `[Yunhong: …]` and `[Ziqi: …]` notes mark where each of us adds our own words before we publish. Every technical claim links to its source in [the repository](https://github.com/Odiethebest/Fair-n-Square).
+> **Draft for review (#65).** Bracketed `[Yunhong: …]` and `[Ziqi: …]` notes mark where each of us adds our own words before we publish. Most technical claims link to their source, and the rest can be checked in [the repository](https://github.com/Odiethebest/Fair-n-Square).
 
 ## 1. Why we built it, and how we worked
 
