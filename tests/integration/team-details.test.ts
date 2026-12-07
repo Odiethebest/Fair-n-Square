@@ -232,6 +232,66 @@ describe("updateTeamDetails", () => {
     },
   );
 
+  it("waits for a close that is in progress and then refuses, so no details change after judging closes", async () => {
+    const s = await seed();
+    signInAs(s.alphaMember.userId);
+
+    // The organizer's close: the event row is updated but not committed yet.
+    let commitClose!: () => void;
+    const closeMayCommit = new Promise<void>((resolve) => {
+      commitClose = resolve;
+    });
+    let closeStarted!: () => void;
+    const closeHoldsRow = new Promise<void>((resolve) => {
+      closeStarted = resolve;
+    });
+    const closing = testDb.$transaction(
+      async (tx) => {
+        await tx.event.update({
+          where: { id: s.event.id },
+          data: { status: "CLOSED" },
+        });
+        closeStarted();
+        await closeMayCommit;
+      },
+      { timeout: 10_000 },
+    );
+    await closeHoldsRow;
+
+    const saving = updateTeamDetails(
+      INITIAL_STATE,
+      detailsForm(s.event.id),
+    ).then(
+      (state) => ({ state }),
+      (error: unknown) => ({ error }),
+    );
+    const early = await Promise.race([
+      saving.then(() => "finished" as const),
+      new Promise<"waiting">((resolve) =>
+        setTimeout(() => resolve("waiting"), 1_000),
+      ),
+    ]);
+    commitClose();
+    await closing;
+    const outcome = await saving;
+
+    expect(early).toBe("waiting");
+    expect(outcome).toEqual({
+      state: {
+        errors: [{ code: "details_locked", path: [] }],
+        entered: NEW_DETAILS,
+      },
+    });
+    expect(await teamDetails(s.alpha.id)).toEqual(ALPHA_BEFORE);
+    expect(warn).toHaveBeenCalledWith(
+      JSON.stringify({
+        msg: "team_details_locked",
+        eventId: s.event.id,
+        status: "CLOSED",
+      }),
+    );
+  });
+
   it("refuses a non-http demo URL, saves nothing, and keeps what was typed", async () => {
     const s = await seed();
     signInAs(s.alphaMember.userId);
