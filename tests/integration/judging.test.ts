@@ -230,8 +230,9 @@ function expectOneDenial(eventId: string) {
 
 /**
  * Exactly one authz_denied log for a team that isn't assigned to the judge.
- * The entry is matched whole, so it carries the event ID and the reason only:
- * no user ID and no client-supplied team ID.
+ * The entry is matched whole and has requireEventRole's shape (msg, reason,
+ * eventId, and the roles the action requires), so it carries no user ID and
+ * no client-supplied team ID.
  */
 function expectNotAssignedDenial(eventId: string) {
   const denials = warn.mock.calls
@@ -244,7 +245,12 @@ function expectNotAssignedDenial(eventId: string) {
         entry.msg === "authz_denied",
     );
   expect(denials).toEqual([
-    { msg: "authz_denied", reason: "team_not_assigned", eventId },
+    {
+      msg: "authz_denied",
+      reason: "team_not_assigned",
+      eventId,
+      required: ["JUDGE"],
+    },
   ]);
 }
 

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { EventRole } from "@/domain/event-access";
 import type { EventStatus } from "@/domain/rubric";
 import type { Prisma } from "@/generated/prisma";
 import { assignJudges } from "@/server/actions/assignments";
@@ -339,16 +340,9 @@ function expectOneDenial(eventId: string) {
   ]);
 }
 
-/**
- * Exactly one authz_denied log for a client judge or team ID that isn't this
- * event's. The entry is matched whole, so it carries the event ID and the
- * reason only: no user ID and no client-supplied ID.
- */
-function expectResourceDenial(
-  eventId: string,
-  reason: "judge_not_in_event" | "team_not_in_event",
-) {
-  const denials = warn.mock.calls
+/** Every authz_denied entry logged so far in this test. */
+function denialsLogged(): unknown[] {
+  return warn.mock.calls
     .map((call: unknown[]): unknown => JSON.parse(String(call[0])))
     .filter(
       (entry: unknown) =>
@@ -357,7 +351,30 @@ function expectResourceDenial(
         "msg" in entry &&
         entry.msg === "authz_denied",
     );
-  expect(denials).toEqual([{ msg: "authz_denied", reason, eventId }]);
+}
+
+/**
+ * Exactly one authz_denied log for a client judge or team ID that isn't this
+ * event's. The entry is matched whole and has requireEventRole's shape (msg,
+ * reason, eventId, and the roles the action requires), so it carries no user
+ * ID and no client-supplied ID.
+ */
+function expectResourceDenial(
+  eventId: string,
+  reason: "judge_not_in_event" | "team_not_in_event",
+  required: readonly EventRole[],
+) {
+  expect(denialsLogged()).toEqual([
+    { msg: "authz_denied", reason, eventId, required },
+  ]);
+}
+
+/**
+ * No authz_denied log: a resource removed by a concurrent write is a race,
+ * not a client probing another event, so it gets the 404 without a denial.
+ */
+function expectNoDenial() {
+  expect(denialsLogged()).toEqual([]);
 }
 
 describe("declareOwnConflict", () => {
@@ -515,8 +532,33 @@ describe("declareOwnConflict", () => {
     await expect(
       declareOwnConflict(INITIAL_STATE, judgeForm(s.event.id, s.otherTeam.id)),
     ).rejects.toMatchObject(NOT_FOUND);
-    expectResourceDenial(s.event.id, "team_not_in_event");
+    expectResourceDenial(s.event.id, "team_not_in_event", ["JUDGE"]);
     expect(await snapshot()).toEqual(before);
+  });
+
+  it("returns the 404 without a denial log when the judge's membership is removed after the role check", async () => {
+    const s = await seed();
+    signInAs(s.judge1.userId);
+    // Removes the membership right after requireEventRole reads it, as an
+    // organizer could between that read and the action's own.
+    const findMany = testDb.eventMember.findMany.bind(testDb.eventMember);
+    const removeAfterRead = vi
+      .spyOn(testDb.eventMember, "findMany")
+      .mockImplementationOnce((async (args: never) => {
+        const rows = await findMany(args);
+        await testDb.eventMember.delete({ where: { id: s.judge1.id } });
+        return rows;
+      }) as never);
+
+    try {
+      await expect(
+        declareOwnConflict(INITIAL_STATE, judgeForm(s.event.id, s.alpha.id)),
+      ).rejects.toMatchObject(NOT_FOUND);
+    } finally {
+      removeAfterRead.mockRestore();
+    }
+    expectNoDenial();
+    expect(await conflictsIn(s.event.id)).toEqual([]);
   });
 
   it("refuses a malformed team ID with invalid_request and changes nothing", async () => {
@@ -684,6 +726,7 @@ describe("submitScores after a conflict", () => {
 
     expect(early).toBe("waiting");
     expect(outcome).toEqual({ error: expect.objectContaining(NOT_FOUND) });
+    expectNoDenial();
     expect(await testDb.score.count()).toBe(0);
     expect(await conflictsIn(s.event.id)).toEqual([
       { judgeId: s.judge1.id, teamId: s.alpha.id, declaredBy: "JUDGE" },
@@ -895,7 +938,7 @@ describe("declareConflict (organizer)", () => {
       await expect(
         declareConflict(INITIAL_STATE, pairForm(s.event.id, judgeId, teamId)),
       ).rejects.toMatchObject(NOT_FOUND);
-      expectResourceDenial(s.event.id, reason);
+      expectResourceDenial(s.event.id, reason, ["ORGANIZER"]);
       expect(await snapshot()).toEqual(before);
     },
   );
@@ -1002,7 +1045,7 @@ describe("removeConflict (organizer)", () => {
       ),
     ).rejects.toMatchObject(NOT_FOUND);
     // The judge is checked first, and notFound() ends the request there.
-    expectResourceDenial(s.event.id, "judge_not_in_event");
+    expectResourceDenial(s.event.id, "judge_not_in_event", ["ORGANIZER"]);
     expect(await snapshot()).toEqual(before);
   });
 
