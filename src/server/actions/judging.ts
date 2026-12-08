@@ -71,39 +71,50 @@ export async function submitScores(
   }
 
   const now = new Date();
-  const saved = await db.$transaction(async (tx) => {
-    // Re-checks the lock (the rule canEditSubmission applies) by writing the
-    // event row, which row-locks it until commit. A close in progress makes
-    // this wait and then re-read the committed status; a close that starts
-    // later waits for this submission. So no scores land after a close.
-    // Postgres row locks need raw SQL in Prisma; this write (which moves
-    // only Event.updatedAt) takes one through the generated client instead.
-    const open = await tx.event.updateMany({
-      where: { id: eventId, status: "JUDGING" },
-      data: { status: "JUDGING" },
-    });
-    if (open.count === 0) {
-      return false;
-    }
-    await tx.assignment.update({
-      where: { id: assignment.id },
-      data: { comment: submission.value.comment, submittedAt: now },
-    });
-    for (const { criterionId, value } of submission.value.scores) {
-      await tx.score.upsert({
-        where: {
-          assignmentId_criterionId: {
-            assignmentId: assignment.id,
-            criterionId,
-          },
-        },
-        create: { assignmentId: assignment.id, criterionId, value },
-        update: { value },
+  const saved = await db.$transaction(
+    async (tx): Promise<"saved" | "locked" | "removed"> => {
+      // Re-checks the lock (the rule canEditSubmission applies) by writing the
+      // event row, which row-locks it until commit. A close in progress makes
+      // this wait and then re-read the committed status; a close that starts
+      // later waits for this submission. So no scores land after a close.
+      // Postgres row locks need raw SQL in Prisma; this write (which moves
+      // only Event.updatedAt) takes one through the generated client instead.
+      const open = await tx.event.updateMany({
+        where: { id: eventId, status: "JUDGING" },
+        data: { status: "JUDGING" },
       });
-    }
-    return true;
-  });
-  if (!saved) {
+      if (open.count === 0) {
+        return "locked";
+      }
+      // A conflict declared since the read above may have removed this
+      // unsubmitted assignment (#45); then there is nothing to submit to.
+      const updated = await tx.assignment.updateMany({
+        where: { id: assignment.id },
+        data: { comment: submission.value.comment, submittedAt: now },
+      });
+      if (updated.count === 0) {
+        return "removed";
+      }
+      for (const { criterionId, value } of submission.value.scores) {
+        await tx.score.upsert({
+          where: {
+            assignmentId_criterionId: {
+              assignmentId: assignment.id,
+              criterionId,
+            },
+          },
+          create: { assignmentId: assignment.id, criterionId, value },
+          update: { value },
+        });
+      }
+      return "saved";
+    },
+  );
+  if (saved === "removed") {
+    // The same 404 as a team that was never assigned to this judge.
+    notFound();
+  }
+  if (saved === "locked") {
     const current = await db.event.findUnique({
       where: { id: eventId },
       select: { status: true },
