@@ -86,8 +86,8 @@ Routes:
 
 - `/events` — events I belong to, in any role
 - `/events/new` — create an event (any signed-in user)
-- `/events/[eventId]/manage/...` — organizer: setup, invites, assignments, progress, results
-- `/events/[eventId]/judge` and `/events/[eventId]/judge/[teamId]` — judge: assigned teams, scoring form
+- `/events/[eventId]/manage/...` — organizer: setup, invites, assignments, conflicts, progress, results
+- `/events/[eventId]/judge`, `/events/[eventId]/judge/[teamId]`, and `/events/[eventId]/judge/conflicts` — judge: assigned teams, scoring form, own conflicts of interest
 - `/events/[eventId]/team` — team: project details, released results
 - `/join/[token]` — accept an invite
 - `/api/events/[eventId]/progress` — organizer-only JSON for the polling progress board
