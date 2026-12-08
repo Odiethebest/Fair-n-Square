@@ -1,27 +1,29 @@
 # Reflection: Yunhong
 
-My part of Fair-n-Square was mostly the guardrails around an AI writer: hooks (#51), CI (#53), the read-only `security-reviewer` sub-agent (#54), secret scanning (#58), and the coverage gate (#63). I also built judge scoring (#57), team results (#60), their E2E tests, and the progress board (#46). Claude Code generated much of the implementation. I was responsible for the requirements, the product decisions, reviewing evidence, testing, and accepting the results.
+## 1. Project Motivation
 
-## Structured output is not correct output
+I often take part in hackathons and coding competitions, and I have always wondered what happens behind the scoring. As a participant, I only see my final score and ranking, not how judges are assigned, how scores are calculated, or how unusual scores and conflicts of interest are handled. Fair-n-Square let me see judging from the organizer's side and how software can make it fairer and more transparent.
 
-Version 1 of my `/clear-review` skill used "Concise, Logical, Explicit, Adaptive, Reflective" as its review headings. That is Leo S. Lo's prompt-design acronym, which came into the skill from interim headings in a handoff. Our course defines C.L.E.A.R. as Context, Logic, Evidence, Architecture, and Risk, and so does our own `docs/claude/clear-review.md`. Both v1 runs produced confident, well-organized reviews under the wrong headings, and one recommended rebasing a pushed branch, which our rules forbid. Version 2 hard-codes the five headings and checks project rules before recommending any process. The agent could review. I just hadn't grounded its instructions in the correct course material. Structured AI output looks trustworthy, but a correctly formatted response is not necessarily a correct one.
+## 2. C.L.E.A.R. and Prompt Engineering
 
-## Real browsers find what reading code misses
+At first, I misunderstood C.L.E.A.R. I found different interpretations online and in the course slides, and my HW5 `/clear-review` skill used one that did not match the course definition. The agent followed it carefully: its reviews looked complete but missed the course requirements, and one suggested a rebase that broke our workflow. I went back to the course materials, and my teammate and I agreed on Context, Logic, Evidence, Architecture, and Risk. I updated the skill to state our project constraints, require evidence for each finding, and keep a human approval step. A clear instruction can still be wrong, so the definition itself must be correct, not just clearly written.
 
-My best example of why real browser testing matters came from #46. The plan assumed Clerk answers a signed-out `fetch` with a 404, based on reading `auth.protect()`. The integration tests stub Clerk, and the `security-reviewer` found nothing, while noting that it couldn't check runtime signed-out behavior. During browser verification with Playwright, Claude found that a fresh signed-out browser actually got a 307 redirect to sign-in. `fetch` followed it, failed on CORS, and the board retried forever. No data leaked. The fix (`redirect: "manual"`, treating the redirect as "stop") went in as its own RED and GREEN commits. The plan, the integration tests, and the security review all missed the difference between assumed and actual runtime behavior. Only running the real thing showed it.
+## 3. Independent Verification
 
-## Checkpoints only work if a human uses them
+Issue #46, the progress board, changed my belief that passing tests meant a working feature. Our plan assumed Clerk returns a 404 for signed-out requests. The integration tests used a Clerk stub built on that assumption, and the security review could not check runtime behavior. In Playwright browser verification, Claude found that Clerk actually returned a 307 redirect, causing a CORS error and an infinite retry loop. We fixed it with new RED and GREEN commits. Code and tests that share a wrong assumption agree and are both wrong. A stub only checks what we already believe, so verifying the real user flow is a separate step that tests cannot replace.
 
-For #57, I let the session run RED and GREEN autonomously, and its RED commits disclose that no human reviewed them. Skipping that review may save time, but I don't think it is a good default: an agent can write tests that fail for the wrong reason. For #46, I stopped at RED and reviewed the evidence before approving GREEN. Review between partners had a similar weakness. Our Sprint 1 retro found that reviews flowed mostly one way. Even late in the project, I merged our blog PR (#136) myself after Ziqi approved it verbally, with no formal GitHub approval first. An approval that isn't recorded can't be checked later.
+## 4. TDD and Human Review
 
-## Isolation is cheap insurance
+Before implementing a feature, we should know how to verify it. I used to care mostly about speed and passing tests. Now I know tests can be wrong too: an agent that writes both the code and the tests can carry one mistaken assumption into both. A human should review the RED tests before GREEN to confirm they cover the acceptance criteria, edge cases, and error cases. Mutation testing adds another check: by making small changes to the code and confirming the tests fail, it shows whether they catch bugs rather than just raise coverage.
 
-#46 ran in its own git worktree, in a session started inside it, with two local databases that nothing else used. Starting the session there was a lesson from my own hooks. They resolve paths from the session's starting folder, so a session that moved into a worktree lost formatting and evidence protection (#91).
+## 5. Worktree Isolation and Multi-Agent Development
 
-## What I'd keep
+I found multi-agent development very convenient. Git worktrees gave each Claude Code session its own working directory and branch, so parallel agents never touched each other's uncommitted changes. For #45 and #46, each session also had its own local test database, and one agent kept developing while another waited for CI or review. This only works when tasks are clearly scoped: worktrees isolate files during development, but agents changing the same module still conflict at merge time.
 
-I now see my role less as someone who asks an AI to implement features and more as an engineer who defines constraints, verifies evidence independently, and takes responsibility for the final result.
+## 6. Most Important Lesson
+
+My job is not just to ask AI to generate code but to manage the process around it. I now make sure requirements and definitions are correct before an agent starts, because a well-written but wrong instruction leads to confident wrong work. I want RED-stage test review and real-environment checks like Playwright to be routine, and I will keep using worktrees with clear task boundaries. I now treat an AI agent like a fast teammate whose work still needs clear goals, evidence, and review.
 
 ---
 
-_AI disclosure: Claude Code (Claude Opus 5.5) drafted this reflection from my blog paragraphs, my HW5 retrospective, and the repository record, then revised it to my instructions. I chose the topics, corrected the attributions, and approved the final text._
+_AI disclosure: Claude Code (Claude Opus 5.5) helped me brainstorm topics, wrote an earlier full draft that I replaced, and suggested this section structure with evidence references. I also used AI to translate parts of my writing into English. I wrote this version from my own experience and opinions. Claude Code then edited it for grammar, concision, and terminology and checked its facts against the repository, without adding experiences or opinions._
