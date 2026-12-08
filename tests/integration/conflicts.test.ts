@@ -339,6 +339,27 @@ function expectOneDenial(eventId: string) {
   ]);
 }
 
+/**
+ * Exactly one authz_denied log for a client judge or team ID that isn't this
+ * event's. The entry is matched whole, so it carries the event ID and the
+ * reason only: no user ID and no client-supplied ID.
+ */
+function expectResourceDenial(
+  eventId: string,
+  reason: "judge_not_in_event" | "team_not_in_event",
+) {
+  const denials = warn.mock.calls
+    .map((call: unknown[]): unknown => JSON.parse(String(call[0])))
+    .filter(
+      (entry: unknown) =>
+        typeof entry === "object" &&
+        entry !== null &&
+        "msg" in entry &&
+        entry.msg === "authz_denied",
+    );
+  expect(denials).toEqual([{ msg: "authz_denied", reason, eventId }]);
+}
+
 describe("declareOwnConflict", () => {
   it.each(["DRAFT", "JUDGING"] as const)(
     "stores a conflict declared by the judge for their own membership while the event is %s",
@@ -494,6 +515,7 @@ describe("declareOwnConflict", () => {
     await expect(
       declareOwnConflict(INITIAL_STATE, judgeForm(s.event.id, s.otherTeam.id)),
     ).rejects.toMatchObject(NOT_FOUND);
+    expectResourceDenial(s.event.id, "team_not_in_event");
     expect(await snapshot()).toEqual(before);
   });
 
@@ -830,20 +852,41 @@ describe("declareConflict (organizer)", () => {
     expect(await snapshot()).toEqual(before);
   });
 
-  const NOT_A_JUDGE_HERE: [string, (s: Seeded) => [string, string]][] = [
-    ["an organizer's membership", (s) => [s.organizer.id, s.alpha.id]],
-    ["a team member's membership", (s) => [s.teamMember.id, s.alpha.id]],
-    ["a judge of another event", (s) => [s.otherJudge.id, s.alpha.id]],
+  const NOT_A_JUDGE_HERE: [
+    string,
+    (s: Seeded) => [string, string],
+    "judge_not_in_event" | "team_not_in_event",
+  ][] = [
+    [
+      "an organizer's membership",
+      (s) => [s.organizer.id, s.alpha.id],
+      "judge_not_in_event",
+    ],
+    [
+      "a team member's membership",
+      (s) => [s.teamMember.id, s.alpha.id],
+      "judge_not_in_event",
+    ],
+    [
+      "a judge of another event",
+      (s) => [s.otherJudge.id, s.alpha.id],
+      "judge_not_in_event",
+    ],
     [
       "a membership ID that doesn't exist",
       (s) => ["ckmissing0000000000000001", s.alpha.id],
+      "judge_not_in_event",
     ],
-    ["a team of another event", (s) => [s.judge1.id, s.otherTeam.id]],
+    [
+      "a team of another event",
+      (s) => [s.judge1.id, s.otherTeam.id],
+      "team_not_in_event",
+    ],
   ];
 
   it.each(NOT_A_JUDGE_HERE)(
-    "rejects %s with the 404 and changes nothing",
-    async (_label, pair) => {
+    "rejects %s with the 404, logs it, and changes nothing",
+    async (_label, pair, reason) => {
       const s = await seed();
       const before = await snapshot();
       signInAs(s.organizer.userId);
@@ -852,6 +895,7 @@ describe("declareConflict (organizer)", () => {
       await expect(
         declareConflict(INITIAL_STATE, pairForm(s.event.id, judgeId, teamId)),
       ).rejects.toMatchObject(NOT_FOUND);
+      expectResourceDenial(s.event.id, reason);
       expect(await snapshot()).toEqual(before);
     },
   );
@@ -957,6 +1001,8 @@ describe("removeConflict (organizer)", () => {
         pairForm(s.event.id, s.otherJudge.id, s.otherTeam.id),
       ),
     ).rejects.toMatchObject(NOT_FOUND);
+    // The judge is checked first, and notFound() ends the request there.
+    expectResourceDenial(s.event.id, "judge_not_in_event");
     expect(await snapshot()).toEqual(before);
   });
 
