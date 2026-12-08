@@ -3,7 +3,7 @@
 import { notFound, redirect } from "next/navigation";
 import { canEditSubmission, validateScoreSubmission } from "@/domain/judging";
 import type { EventStatus } from "@/domain/rubric";
-import { requireEventRole } from "@/server/auth";
+import { logDenial, requireEventRole } from "@/server/auth";
 import { db } from "@/server/db";
 import {
   parseScoreForm,
@@ -51,6 +51,7 @@ export async function submitScores(
     },
   });
   if (!assignment) {
+    logDenial({ reason: "team_not_assigned", eventId, required: ["JUDGE"] });
     notFound();
   }
 
