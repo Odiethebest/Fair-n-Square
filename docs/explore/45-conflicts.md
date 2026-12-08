@@ -49,3 +49,15 @@ The issue's three questions are still open on 2026-12-07: the issue has no comme
 - **Visibility change (Q1):** judges see every team's name in the event, not only assigned teams. `domain-rules.md` changes with this PR; Ziqi owns `docs/claude/` and is told in the PR.
 - **Assignment rule change (Q3):** a conflict can now delete an unsubmitted assignment. `assignJudges` is unchanged; the domain-rules line on #43 is updated.
 - **Shared file:** `manage/page.tsx` gets one link, which conflicts textually with PR #137's link.
+
+## Results (2026-12-07)
+
+| Check                                                             | Result                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RED (`d63c5d0`)                                                   | Unit 17 of 22 and integration 77 of 79 failed on assertions; the 7 that matched the stubs failed once the stubs were flipped, then the stubs were reverted. No failure came from setup                                  |
+| GREEN (`5b11fd8`, `8618bb2`, `96a17f9`)                           | Domain 10 of 10, parsers 12 of 12, integration 79 of 79; no test edited                                                                                                                                                 |
+| Found by RED                                                      | `submitScores` threw Prisma's P2025 when a conflict removed its assignment after it was read. Fixed in `96a17f9` with `updateMany` and the 404                                                                          |
+| Regression                                                        | Judging (44) and assignments integration tests pass unedited; `npm run test:coverage` 775 of 775, 96.64% lines                                                                                                          |
+| `npm run test:mutation`                                           | 95.65% overall; `conflicts.ts` 100% (36 of 36 killed)                                                                                                                                                                   |
+| `security-reviewer` sub-agent                                     | No rule broken. One question: a team or judge from another event gets the 404 without a denial log, as `submitScores` does for an unassigned team. Left as is for consistency; listed in the PR as a possible follow-up |
+| Browser check ([evidence](../p3-evidence/45-conflicts/README.md)) | 13 of 13 pass at 375 px and 1280 px                                                                                                                                                                                     |
