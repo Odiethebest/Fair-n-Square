@@ -1,16 +1,16 @@
-import { rankTeams, teamScores, weightedScore } from "@/domain/scoring";
+import {
+  rankTeams,
+  teamScores,
+  weighAssignments,
+  type ScoredAssignment,
+} from "@/domain/scoring";
 
 export type EventRankingInput = {
   /** Every team in the event. */
   teams: ReadonlyArray<{ id: string; name: string }>;
   criteria: ReadonlyArray<{ id: string; weight: number }>;
   /** Every assignment in the event. `judgeId` is used only to normalize. */
-  assignments: ReadonlyArray<{
-    judgeId: string;
-    teamId: string;
-    submitted: boolean;
-    scores: ReadonlyArray<{ criterionId: string; value: number }>;
-  }>;
+  assignments: ReadonlyArray<ScoredAssignment>;
 };
 
 /** One team as the organizer's results page shows it. */
@@ -37,19 +37,10 @@ export type EventRankingRow = {
  * are ignored.
  */
 export function buildEventRanking(input: EventRankingInput): EventRankingRow[] {
-  const weights = new Map(input.criteria.map((c) => [c.id, c.weight]));
-  const weighted = input.assignments
-    .filter((a) => a.submitted)
-    .map((a) => ({
-      judgeId: a.judgeId,
-      teamId: a.teamId,
-      weightedScore: weightedScore(
-        a.scores.flatMap(({ criterionId, value }) => {
-          const weight = weights.get(criterionId);
-          return weight === undefined ? [] : [{ weight, score: value }];
-        }),
-      ),
-    }));
+  const weighted = weighAssignments(input.criteria, input.assignments).flatMap(
+    ({ judgeId, teamId, weightedScore }) =>
+      weightedScore === null ? [] : [{ judgeId, teamId, weightedScore }],
+  );
 
   const scores = teamScores(weighted);
   const meanWeighted = new Map(

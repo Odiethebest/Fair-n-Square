@@ -32,6 +32,38 @@ export type Assignment = {
   weightedScore: number | null;
 };
 
+/** An assignment with the scores the judge entered, one per criterion. */
+export type ScoredAssignment = {
+  judgeId: string;
+  teamId: string;
+  submitted: boolean;
+  scores: ReadonlyArray<{ criterionId: string; value: number }>;
+};
+
+/**
+ * Each assignment's weighted score with the rubric's weights, or null when
+ * it isn't submitted. Scores for criteria not in the rubric are ignored.
+ * Input order.
+ */
+export function weighAssignments(
+  criteria: ReadonlyArray<{ id: string; weight: number }>,
+  assignments: ReadonlyArray<ScoredAssignment>,
+): Assignment[] {
+  const weights = new Map(criteria.map((c) => [c.id, c.weight]));
+  return assignments.map((a) => ({
+    judgeId: a.judgeId,
+    teamId: a.teamId,
+    weightedScore: a.submitted
+      ? weightedScore(
+          a.scores.flatMap(({ criterionId, value }) => {
+            const weight = weights.get(criterionId);
+            return weight === undefined ? [] : [{ weight, score: value }];
+          }),
+        )
+      : null,
+  }));
+}
+
 export function teamScores(
   assignments: ReadonlyArray<Assignment>,
 ): Map<string, number> {
