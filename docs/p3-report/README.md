@@ -1,0 +1,46 @@
+# Project 3 report
+
+The Project 3 report, [`CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf`](CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf) (31 pages, US Letter), and everything it is built from (#150). It follows the format of our Project 2 report: HTML and CSS printed to PDF by headless Chromium.
+
+- **Snapshot:** the numbers are as of 2026-12-09, 14:30–15:00 PST, with `main` at `507bcad` and #146–#148 still open. Red **TBD** labels mark what wasn't done by then (see [Open items](#open-items-at-the-snapshot)).
+- **How it was made:** Claude Code (Claude Opus 5.5) wrote the report in Ziqi's session, at Ziqi's request. It worked from the fact sheets in `data/`, which it collected read-only from git and GitHub. The reflections in Appendix B are the authors' own words.
+
+## Rebuild
+
+Once per clone, run `npm ci` and `npx playwright install chromium` (the E2E tests need both too). Then:
+
+```sh
+node docs/p3-report/src/build.mjs
+```
+
+It writes the PDF in this folder (pass a path to write it elsewhere) and warns about unknown figure references or missing images. Commit the PDF with the source change, so the two match.
+
+## What's where
+
+| Path                             | What it holds                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/report.html`                | All the text. The sections follow the rubric: 1 Overview (with the rubric map), 2 Application, 3 Claude Code, 4 Testing and TDD, 5 CI/CD, 6 Pair process, 7 Documentation and demo, 8 Bonus, 9 Limitations, Appendix A (RED → GREEN pairs), Appendix B (reflections)                                                             |
+| `src/report.css`                 | Print styles: page size, header and footer, tables, figure layouts (`half`, `narrow`, `pair`, `phones`, `figrow`), and the `pill` and `tbd` labels                                                                                                                                                                               |
+| `src/build.mjs`                  | The build                                                                                                                                                                                                                                                                                                                        |
+| `src/arch.svg`, `src/status.svg` | The root README's two Mermaid diagrams, rendered by `tools/mermaid.mjs`. Run it again after changing either diagram                                                                                                                                                                                                              |
+| `src/reflections.html`           | Appendix B, generated from `docs/reflections/yunhong.md` and `ziqi.md`. Don't edit it: change the reflection and rebuild. Until #147 merges, `ziqi.md` isn't on `main`, so the build keeps this copy                                                                                                                             |
+| `img/crop/`                      | App screenshots, cropped: the organizer pages and the 375 px judge and team pages from the browser checks in [`docs/p3-evidence/`](../p3-evidence/) (Dec 5–7), and the organizer's results page, captured locally from the seeded demo event on Dec 9. Three uncropped ones come straight from `docs/p3-evidence/browser-check/` |
+| `img/github/`                    | GitHub pages captured logged out on Dec 9 with `tools/shot.mjs`. `tools/captured.jsonl` logs the URL and time of every capture, including uncropped originals and captures the report doesn't use, which aren't committed. The `*-crop.png` and `*-top.png` files are crops                                                      |
+| `data/facts-*.md`                | The fact sheets behind sections 3–6. Each fact gives its command or source                                                                                                                                                                                                                                                       |
+| `tools/md2html.mjs`              | The Markdown → HTML converter for Appendix B. It keeps the text word for word                                                                                                                                                                                                                                                    |
+
+## Editing
+
+- Figures are numbered when the PDF is built. Give a figure an `id`, and refer to it with `<a class="fig" href="#id"></a>`, which becomes "Figure N".
+- Mark an open item with `<span class="tbd">TBD</span>`. When it's done, replace the label with the fact and its source, and update section 9 and the rubric map in section 1 if they mention it.
+- If you update a number past the snapshot, update the snapshot note in section 1 too, so the report says which numbers are newer.
+- Keep this folder safe to publish, like `docs/hw5/hw5-fair-n-square.pdf` (#33): no secrets, email addresses, Clerk instance host, or avatars, in text or screenshots. The course's assignment text isn't copied here.
+
+## Open items at the snapshot
+
+- The demo video and its link (#65)
+- The published blog post and its link. The draft is `docs/blog/post.md`, and Ziqi's paragraphs are in #146
+- The Showcase form (#65)
+- The README links to the blog and the video (#64)
+- Yunhong's Sprint 2 standups in #126 (one so far)
+- Yunhong's approval of #146–#148, and then the final contribution numbers in section 6.6
