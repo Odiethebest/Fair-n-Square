@@ -1,6 +1,6 @@
 # Two People, One AI Writer: What Held Up When We Built Fair-n-Square with Claude Code
 
-> **Draft for review (#65).** Bracketed `[Yunhong: …]` and `[Ziqi: …]` notes mark where each of us adds our own words before we publish. Most technical claims link to their source, and the rest can be checked in [the repository](https://github.com/Odiethebest/Fair-n-Square).
+> **Draft for review (#65).** Most technical claims link to their source, and the rest can be checked in [the repository](https://github.com/Odiethebest/Fair-n-Square).
 
 ## 1. Why we built it, and how we worked
 
@@ -187,4 +187,4 @@ Put branch protection in place before the first PR. I had already written down t
 
 ## AI disclosure
 
-This draft was written with Claude Code (Claude Opus 5.5) in Yunhong's session. Read-only research agents checked the claims against the repository and GitHub first. After Ziqi's review, Claude Code in Ziqi's session corrected the facts that review found wrong. About 90% of the current text is AI-drafted. The bracketed placeholders are for Yunhong's and Ziqi's own reflections, which Claude was told not to invent. Yunhong reviews and edits the whole draft, and Ziqi reviews it and adds the Ziqi paragraphs before we publish. Codex helped Ziqi draft Ziqi's five paragraphs. Claude Code in Ziqi's session put them in place, turned their two links into Markdown links, and replaced the branch protection plan in section 3 with its status on December 9. The code described here was also mostly written by Claude Code, with both of us planning, reviewing, and making the decisions, as the commit trailers and PR disclosures in the repo record.
+This draft was written with Claude Code (Claude Opus 5.5) in Yunhong's session. Read-only research agents checked the claims against the repository and GitHub first. After Ziqi's review, Claude Code in Ziqi's session corrected the facts that review found wrong. About 90% of the current text is AI-drafted. The draft left bracketed placeholders for Yunhong's and Ziqi's own reflections, which Claude was told not to invent, and each of us has since filled in our own. Codex helped Ziqi draft Ziqi's five paragraphs, and Ziqi supplied the sentence in section 3 on branch protection's status on December 9. Claude Code in Ziqi's session put that text in place, turned its two bare links into Markdown links, formatted `/fix-issue` as code, and made its apostrophes straight to match the rest of the post. The code described here was also mostly written by Claude Code, with both of us planning, reviewing, and making the decisions, as the commit trailers and PR disclosures in the repo record.
