@@ -228,6 +228,32 @@ function expectOneDenial(eventId: string) {
   ]);
 }
 
+/**
+ * Exactly one authz_denied log for a team that isn't assigned to the judge.
+ * The entry is matched whole and has requireEventRole's shape (msg, reason,
+ * eventId, and the roles the action requires), so it carries no user ID and
+ * no client-supplied team ID.
+ */
+function expectNotAssignedDenial(eventId: string) {
+  const denials = warn.mock.calls
+    .map((call: unknown[]): unknown => JSON.parse(String(call[0])))
+    .filter(
+      (entry: unknown) =>
+        typeof entry === "object" &&
+        entry !== null &&
+        "msg" in entry &&
+        entry.msg === "authz_denied",
+    );
+  expect(denials).toEqual([
+    {
+      msg: "authz_denied",
+      reason: "team_not_assigned",
+      eventId,
+      required: ["JUDGE"],
+    },
+  ]);
+}
+
 describe("getJudgeAssignments", () => {
   it("lists only the judge's assigned teams, by name, each marked submitted or not", async () => {
     const s = await seed();
@@ -681,6 +707,7 @@ describe("submitScores", () => {
           }),
         ),
       ).rejects.toMatchObject(NOT_FOUND);
+      expectNotAssignedDenial(s.event.id);
       expect(await snapshot()).toEqual(before);
     },
   );

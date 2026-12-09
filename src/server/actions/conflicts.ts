@@ -8,10 +8,11 @@ import {
   type ConflictError,
   type ConflictSource,
 } from "@/domain/conflicts";
+import type { EventRole } from "@/domain/event-access";
 import { EVENT_STATUSES } from "@/domain/event-status";
 import type { EventStatus } from "@/domain/rubric";
 import type { Prisma } from "@/generated/prisma";
-import { requireEventRole } from "@/server/auth";
+import { logDenial, requireEventRole } from "@/server/auth";
 import { db } from "@/server/db";
 import { isUniqueViolation } from "@/server/prisma-errors";
 import {
@@ -59,7 +60,7 @@ export async function declareOwnConflict(
     // Removed between the role check and this read.
     notFound();
   }
-  await requireTeam(eventId, form.value.teamId);
+  await requireTeam(eventId, form.value.teamId, ["JUDGE"]);
 
   return declare(
     eventId,
@@ -85,7 +86,7 @@ export async function declareConflict(
   if (!form.ok) {
     return { errors: [{ code: form.error, path: [] }] };
   }
-  await requirePair(eventId, form.value);
+  await requirePair(eventId, form.value, ["ORGANIZER"]);
 
   return declare(eventId, form.value, "ORGANIZER");
 }
@@ -108,7 +109,7 @@ export async function removeConflict(
   if (!form.ok) {
     return { errors: [{ code: form.error, path: [] }] };
   }
-  await requirePair(eventId, form.value);
+  await requirePair(eventId, form.value, ["ORGANIZER"]);
 
   const removed = await db.$transaction(async (tx) => {
     if (!(await lockIfEditable(tx, eventId))) {
@@ -220,25 +221,38 @@ async function lockIfEditable(
 }
 
 /** The judge must be a JUDGE member of the event, and the team its own. */
-async function requirePair(eventId: string, pair: Pair): Promise<void> {
+async function requirePair(
+  eventId: string,
+  pair: Pair,
+  required: readonly EventRole[],
+): Promise<void> {
   // The foreign key would prove only membership, so check the role here.
   const judge = await db.eventMember.findFirst({
     where: { id: pair.judgeId, eventId, role: "JUDGE" },
     select: { id: true },
   });
   if (!judge) {
+    logDenial({ reason: "judge_not_in_event", eventId, required });
     notFound();
   }
-  await requireTeam(eventId, pair.teamId);
+  await requireTeam(eventId, pair.teamId, required);
 }
 
-/** A team ID from the client must name a team of this event. */
-async function requireTeam(eventId: string, teamId: string): Promise<void> {
+/**
+ * A team ID from the client must name a team of this event. `required` is
+ * the roles of the calling action, for the denial log.
+ */
+async function requireTeam(
+  eventId: string,
+  teamId: string,
+  required: readonly EventRole[],
+): Promise<void> {
   const team = await db.team.findFirst({
     where: { id: teamId, eventId },
     select: { id: true },
   });
   if (!team) {
+    logDenial({ reason: "team_not_in_event", eventId, required });
     notFound();
   }
 }

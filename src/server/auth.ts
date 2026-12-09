@@ -48,9 +48,18 @@ export async function requireEventRole(
   return { userId, eventId: parsed.data };
 }
 
-/** Logs an authorization denial without the user ID or other personal data. */
-function logDenial(details: {
-  reason: "invalid_event_id" | "missing_role";
+/**
+ * Logs an authorization denial without the user ID or other personal data.
+ * `required` is the roles the action requires. Actions call this for a client
+ * judge or team ID that isn't the event's, never with that ID.
+ */
+export function logDenial(details: {
+  reason:
+    | "invalid_event_id"
+    | "missing_role"
+    | "judge_not_in_event"
+    | "team_not_in_event"
+    | "team_not_assigned";
   eventId: string | null;
   required: readonly EventRole[];
 }): void {
