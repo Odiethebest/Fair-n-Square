@@ -188,3 +188,19 @@ test("only the HTML report is uploaded, and Playwright records no traces or vide
   assert.match(config, /^\s*trace: "off",$/m);
   assert.match(config, /^\s*video: "off",$/m);
 });
+
+test("the Playwright config masks Clerk tokens in console output before anything else runs", () => {
+  // @clerk/testing logs FAPI URLs that carry `__clerk_db_jwt` when a test
+  // ends with a request in flight, and CI logs are public (#61).
+  const config = read(PLAYWRIGHT_CONFIG);
+  assert.match(
+    config,
+    /^import \{ installConsoleRedaction \} from "\.\/e2e\/support\/redact-logs";$/m,
+  );
+  const call = config.search(/^installConsoleRedaction\(\);$/m);
+  assert.ok(call > 0, "installConsoleRedaction() is called at the top level");
+  assert.ok(
+    call < config.search(/^loadDotenv\(/m),
+    "it is called before .env is loaded or any key is read",
+  );
+});
