@@ -22,4 +22,4 @@ On December 6, I merged six of my own PRs without Yunhong's review. I wanted to 
 
 ---
 
-_AI disclosure: Codex helped me draft this reflection. Claude Code (Claude Opus 5.5) suggested the five topics as questions with pointers to the repository, put the text in this file under section headings it added, formatted commands and file names as code, and checked the facts against the repository and GitHub. The experiences, opinions, and conclusions are mine._
+_AI disclosure: Codex helped me draft this reflection. Claude Code (Claude Opus 5.5) suggested the five topics as questions with pointers to the repository, put the text in this file under section headings it added, formatted commands and file names as code, checked the facts against the repository and GitHub, and wrote this note. The experiences, opinions, and conclusions are mine._
