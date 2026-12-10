@@ -44,7 +44,7 @@ Still open on Dec 10:
 
 Done after the snapshot:
 
-- The README's links to the blog post, the video and this report, at the top (#154, #155, #64). #151, #153, #154 and #155 merged on Dec 10 without a partner approval: the approval requirement was removed for those merges and then restored (report section 5.3)
+- The README's links to the blog post, the video and this report, at the top (#154, #155, #64). #155 also fixes the one CodeQL alert, in a test helper (section 5.4). #151, #153, #154 and #155 merged on Dec 10 without a partner approval: the approval requirement was removed for those merges and then restored (report section 5.3)
 - The demo video: on YouTube (<https://www.youtube.com/watch?v=eIhgoV8AgU4>, 9 min 35 s), linked in the title block, section 1, section 7 and section 9
 - The blog post: published on DEV on Dec 10 under @odiethebest, and the report links it (title block, section 1, section 7, section 9). The source is `docs/blog/post.md`; the pre-publication fixes are in #154
 - Yunhong's Sprint 2 standups in #126: Dec 8 and Dec 9 (section 6.4)
