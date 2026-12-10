@@ -44,3 +44,4 @@ It writes the PDF in this folder (pass a path to write it elsewhere) and warns a
 - The README links to the blog and the video (#64)
 - Yunhong's Sprint 2 standups in #126 (one so far)
 - Yunhong's approval of #146–#148, and then the final contribution numbers in section 6.6
+- Deleting the `playwright-report` artifacts uploaded after Dec 9, 18:54 PST, once #152 merges (section 5.5)

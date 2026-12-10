@@ -72,8 +72,8 @@
         after release (#60), the judge and team E2E tests at 375 px (#62, #128),
         coverage in CI (#63); on the Claude Code side the hooks (#51), the
         security-reviewer sub-agent (#54), the <code>/clear-review</code> skill
-        and GitHub MCP (HW5, #52), CI (#53), and the secret scanning and CodeQL
-        gates (#58, #82).
+        and GitHub MCP (HW5, #52), CI (#53), the secret scanning and CodeQL
+        gates (#58), and the CSP fix for Clerk (#82).
       </li>
       <li>
         <b>Both:</b> sprint planning and retros (#48, #125), standups (#49,
@@ -279,7 +279,10 @@
         href="#fig-results"
       ></a
       >) was captured locally on Dec 9, because the production account held no
-      events. The GitHub screenshots were taken logged out on Dec 9.
+      events. The GitHub screenshots were taken logged out on Dec 9. Section
+      5.5's account of the <code>playwright-report</code> artifacts is newer: it
+      comes from Yunhong's review of this report and their deletion, both on the
+      evening of Dec 9.
     </p>
 
     <!-- ============================================================ 2 -->
@@ -1205,8 +1208,10 @@
       </li>
       <li>
         <b>Yunhong:</b> worktrees <code>fns-44</code>, <code>fns-45</code>,
-        <code>fns-46</code>, <code>fns-47</code>, <code>fns-blog</code>,
-        <code>fns-retro</code> and <code>fns-review-127</code>. On Dec 6,
+        <code>fns-46</code>, <code>fns-47</code>, <code>fns-128</code>,
+        <code>fns-authz</code>, <code>fns-browser-check</code>,
+        <code>fns-blog</code>, <code>fns-retro</code> and
+        <code>fns-review-127</code> (named in her session exports). On Dec 6,
         commits on three branches interleaved within 17 minutes: #128 (team E2E)
         at 15:10–15:22, #47 (team details) at 15:18–15:20 with its RED, and #44
         (anomaly flags) at 15:25–15:27 with its RED. #45 and #46 had separate
@@ -1910,18 +1915,30 @@
         <code>.github/tests/ai-review.test.mjs</code> check this.
       </li>
       <li>
-        <b>Clerk tokens in public E2E logs (#144).</b> When a test ended with a
-        Clerk request in flight, <code>@clerk/testing</code> logged the
-        request's full URL, including <code>__clerk_db_jwt</code> for the E2E
-        test instance, in public CI logs. Yunhong's fix masks
-        <code>__clerk_db_jwt</code> and <code>__clerk_testing_token</code> in
-        all console output (<code>e2e/support/redact-logs.ts</code>, 8 unit
-        tests, each of 8 mutations caught); a later run printed
+        <b>Clerk tokens in public E2E logs and reports (#144, #152).</b> When a
+        test ended with a Clerk request in flight,
+        <code>@clerk/testing</code> logged the request's full URL, including
+        <code>__clerk_db_jwt</code> for the E2E test instance, in public CI
+        logs. Yunhong's fix masks <code>__clerk_db_jwt</code> and
+        <code>__clerk_testing_token</code> in all console output
+        (<code>e2e/support/redact-logs.ts</code>, 8 unit tests, each of 8
+        mutations caught); a later run printed
         <code>__clerk_db_jwt=[redacted]</code>. Ziqi found 22 of the 72 E2E runs
-        since Dec 6 with unmasked values and deleted those logs, and the test
-        user's sessions were revoked. The test instance's keys can't be the
-        app's keys: <code>playwright.config.ts</code> refuses keys that equal
-        the app's or aren't <code>pk_test_</code>/<code>sk_test_</code>.
+        since Dec 6 with unmasked values and deleted those logs. Ziqi reports
+        revoking the test user's sessions in the Clerk test application that
+        night (Sprint 2 retro; Ziqi's Dec 9 standup in #126). That didn't close
+        the incident: the HTML reports that <code>e2e.yml</code> uploads as
+        <code>playwright-report</code> artifacts record
+        <code>@clerk/testing</code>'s requests with their URLs, and #144 masks
+        only console output. Yunhong's review of this report (Dec 9) says the 59
+        such artifacts that existed on Dec 8 were scanned and held raw
+        test-instance tokens; the 9 uploaded later weren't scanned. At Ziqi's
+        request, Claude Code deleted all 68 unexpired ones through the GitHub
+        API on Dec 9 at 18:54 PST. Yunhong's #152 stops the upload from carrying
+        the tokens; until it merges, each E2E run uploads a new report. The test
+        instance's keys can't be the app's keys:
+        <code>playwright.config.ts</code> refuses keys that equal the app's or
+        aren't <code>pk_test_</code>/<code>sk_test_</code>.
       </li>
     </ul>
 
@@ -2232,8 +2249,9 @@
       non-merge commits were 59 and 25; at the end of Sprint 1, 214 and 83
       (Yunhong 28%). Sprint 2's plan gave Yunhong the remaining code, and she
       wrote 38 of its 40 commits while Ziqi reviewed, which took Yunhong's share
-      to 40.8%. Ziqi's open PRs #146–#148 add 6 commits, so after they merge the
-      commits would be 227 and 152 (59.9% / 40.1%).
+      to 40.8%. Ziqi's open PRs add more: #146–#148 have 6 commits, and #149 and
+      this report's #151 add more, so if nothing else lands the share moves to
+      about 60% / 40%.
       <span class="tbd">TBD</span> final numbers after the last merges.
     </p>
 
@@ -2415,6 +2433,12 @@
         allows <code>'unsafe-inline'</code> scripts and there is no HSTS header
         of our own; one CodeQL alert is open in a test helper. The UI isn't in
         the coverage numbers, and E2E runs in Chromium only.
+      </li>
+      <li>
+        <b>Clerk test tokens in CI artifacts:</b> until #152 merges, each E2E
+        run uploads a <code>playwright-report</code> artifact that can hold
+        test-instance tokens, so the ones uploaded after Dec 9, 18:54 PST still
+        have to be deleted (section 5.5).
       </li>
       <li>
         <b>Screenshots:</b> the app screenshots come from local runs on the
