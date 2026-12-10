@@ -40,11 +40,12 @@ It writes the PDF in this folder (pass a path to write it elsewhere) and warns a
 
 Still open on Dec 10:
 
-- The demo video and its link (#65)
 - The Showcase form (#65)
-- The README's video link (#64); its blog link is in #154
+- The README's blog and video links, in #154 (#64)
 
 Done after the snapshot:
+
+- The demo video: on YouTube (<https://www.youtube.com/watch?v=eIhgoV8AgU4>, 9 min 35 s), linked in the title block, section 1, section 7 and section 9
 
 - The blog post: published on DEV on Dec 10 under @odiethebest, and the report links it (title block, section 1, section 7, section 9). The source is `docs/blog/post.md`; the pre-publication fixes are in #154
 - Yunhong's Sprint 2 standups in #126: Dec 8 and Dec 9 (section 6.4)
