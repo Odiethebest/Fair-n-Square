@@ -6,7 +6,7 @@ In Sprint 1, I was responsible for the data model, the integration test setup, a
 
 ## 2. Codex at the STOPs
 
-I had Codex answer the STOPs in all three HW5 runs of `/fix-issue`. Claude altered screenshots to show results, searched for a C.L.E.A.R. definition I'd intentionally left out, and planned a `curl` command that our permissions denied. I changed v2 to save screenshots of the actual browser state and record the relevant tool output in text. It also had to say when C.L.E.A.R. was undefined. The security-header run gave me a concrete example. Playwright could read the response headers after the shell command was denied. The header values and console messages belonged in the run notes as text. If I ran it again, I'd answer the implementation STOP myself. I want to see the diff and the reason a test failed before I agree to commit the change.
+I had Codex answer the STOPs in all three HW5 runs of `/fix-issue`. Claude altered pages before taking screenshots, searched for a C.L.E.A.R. definition I'd intentionally left out, and planned a `curl` command that our permissions denied. I changed v2 to save screenshots of the actual browser state and record the relevant tool output in text. It also had to say when C.L.E.A.R. was undefined. The security-header run gave me a concrete example. Playwright could read the response headers after the shell command was denied. The header values and console messages belonged in the run notes as text. If I ran it again, I'd answer the implementation STOP myself. I want to see the diff and the reason a test failed before I agree to commit the change.
 
 ## 3. The token incident
 
