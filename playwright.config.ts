@@ -45,12 +45,16 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // One app, one database: tests run one at a time.
   workers: 1,
-  reporter: [["list"], ["html", { open: "never" }]],
+  // No HTML report in CI: it records @clerk/testing's request URLs, tokens
+  // included, and e2e.yml would publish it. Local runs keep it.
+  reporter: process.env.CI
+    ? [["list"]]
+    : [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: BASE_URL,
     // No traces or videos: a trace records cookies and network calls,
-    // including Clerk's client cookie and the testing token, and CI uploads
-    // the report where any signed-in GitHub user can download it.
+    // including Clerk's client cookie and the testing token, and any
+    // signed-in GitHub user can download a CI artifact.
     trace: "off",
     video: "off",
     screenshot: "only-on-failure",

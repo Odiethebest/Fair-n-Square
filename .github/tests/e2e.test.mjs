@@ -2,8 +2,9 @@
 // that reads a secret: the E2E Clerk instance's secret key, which can manage
 // that instance's users. So only the step that runs the tests gets it, fork
 // PRs (which get no secrets) skip the job, the checkout keeps no token, and
-// the uploaded report never holds a Playwright trace, which would record
-// Clerk's cookies. Run with `npm run test:hooks`, which CI runs too. The
+// the only upload is a failed run's screenshots: never a Playwright trace,
+// which would record Clerk's cookies, or the HTML report, which records
+// Clerk's token URLs. Run with `npm run test:hooks`, which CI runs too. The
 // workflow is read as text, as in deploy.test.mjs, so no YAML parser is
 // needed.
 import assert from "node:assert/strict";
@@ -175,18 +176,29 @@ test("the browser and the Prisma client are ready before the tests run", () => {
   assert.ok(generate >= 0 && generate < tests, "the client is generated first");
 });
 
-test("only the HTML report is uploaded, and Playwright records no traces or videos", () => {
+test("only failure screenshots are uploaded, and Playwright records no traces or videos", () => {
+  // The HTML report records @clerk/testing's requests with their URLs, which
+  // carry the test instance's `__clerk_db_jwt` and testing token, and any
+  // signed-in GitHub user can download an artifact (#61). So CI uploads only
+  // the PNG screenshots of a failed run, kept briefly.
   const uploads = steps().filter((step) =>
     /uses: actions\/upload-artifact@/.test(step.text),
   );
   assert.equal(uploads.length, 1, "one upload");
-  assert.match(uploads[0].text, /^ {10}path: playwright-report\/$/m);
-  // test-results/ is where Playwright would write traces and videos.
-  assert.doesNotMatch(codeLines.join("\n"), /test-results/);
+  const upload = uploads[0].text;
+  assert.match(upload, /^ {8}if: \$\{\{ failure\(\) \}\}$/m, "only on failure");
+  assert.match(upload, /^ {10}path: test-results\/\*\*\/\*\.png$/m);
+  assert.match(upload, /^ {10}retention-days: 3$/m);
+  assert.doesNotMatch(codeLines.join("\n"), /playwright-report/);
 
   const config = read(PLAYWRIGHT_CONFIG);
   assert.match(config, /^\s*trace: "off",$/m);
   assert.match(config, /^\s*video: "off",$/m);
+  // CI writes no HTML report at all; local runs still get one.
+  assert.match(
+    config,
+    /^\s*reporter: process\.env\.CI\s*\?\s*\[\["list"\]\]\s*:\s*\[\["list"\], \["html", \{ open: "never" \}\]\],$/m,
+  );
 });
 
 test("the Playwright config masks Clerk tokens in console output before anything else runs", () => {
