@@ -207,12 +207,21 @@ test("the Playwright config masks Clerk tokens in console output before anything
   const config = read(PLAYWRIGHT_CONFIG);
   assert.match(
     config,
-    /^import \{ installConsoleRedaction \} from "\.\/e2e\/support\/redact-logs";$/m,
+    /^import \{\s*installConsoleRedaction,\s*installOutputRedaction,?\s*\} from "\.\/e2e\/support\/redact-logs";$/m,
   );
-  const call = config.search(/^installConsoleRedaction\(\);$/m);
-  assert.ok(call > 0, "installConsoleRedaction() is called at the top level");
-  assert.ok(
-    call < config.search(/^loadDotenv\(/m),
-    "it is called before .env is loaded or any key is read",
-  );
+  const dotenv = config.search(/^loadDotenv\(/m);
+  // The list reporter prints a failed test's error with process.stdout.write,
+  // not through console, so both streams are wrapped too.
+  for (const call of [
+    /^installConsoleRedaction\(\);$/m,
+    /^installOutputRedaction\(process\.stdout\);$/m,
+    /^installOutputRedaction\(process\.stderr\);$/m,
+  ]) {
+    const at = config.search(call);
+    assert.ok(at > 0, `${call.source} is called at the top level`);
+    assert.ok(
+      at < dotenv,
+      "it is called before .env is loaded or any key is read",
+    );
+  }
 });

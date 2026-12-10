@@ -1,12 +1,19 @@
 import { defineConfig, devices } from "@playwright/test";
 import { config as loadDotenv } from "dotenv";
 import { assertTestClerkInstance, readE2eEnv } from "./e2e/support/env";
-import { installConsoleRedaction } from "./e2e/support/redact-logs";
+import {
+  installConsoleRedaction,
+  installOutputRedaction,
+} from "./e2e/support/redact-logs";
 
 // CI logs are public, and @clerk/testing logs request URLs that carry Clerk
 // tokens when a test ends with a request in flight. This file loads in the
 // runner and in every test worker, so mask them in both before anything logs.
+// The reporter prints a failed test's error, which can hold such a URL, with
+// process.stdout.write rather than console, so both streams are wrapped too.
 installConsoleRedaction();
+installOutputRedaction(process.stdout);
+installOutputRedaction(process.stderr);
 
 /**
  * E2E tests (#61): `npm run test:e2e`. Playwright builds the app and starts
