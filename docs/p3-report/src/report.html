@@ -1,0 +1,2691 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Project 3: Production Application with Claude Code Mastery</title>
+    <meta name="author" content="Ziqi (Odie) Yang · Yunhong Huang" />
+    <link rel="stylesheet" href="src/report.css" />
+  </head>
+  <body>
+    <h1 class="title">
+      Project 3: Production Application with Claude Code Mastery
+    </h1>
+    <p class="subtitle">
+      Fair-n-Square: fair judging for hackathons, demo days, and class showcases
+    </p>
+    <p class="authors">Ziqi (Odie) Yang · Yunhong Huang | CS 6983</p>
+    <div class="links-box">
+      <div>
+        <b>Demo video:</b>
+        <a href="https://www.youtube.com/watch?v=eIhgoV8AgU4"
+          >https://www.youtube.com/watch?v=eIhgoV8AgU4</a
+        >
+      </div>
+      <div>
+        <b>Live app:</b>
+        <a href="https://fair-n-square-ten.vercel.app"
+          >https://fair-n-square-ten.vercel.app</a
+        >
+      </div>
+      <div>
+        <b>Repository:</b>
+        <a href="https://github.com/Odiethebest/Fair-n-Square"
+          >https://github.com/Odiethebest/Fair-n-Square</a
+        >
+      </div>
+      <div>
+        <b>Blog post:</b>
+        <a
+          href="https://dev.to/odiethebest/two-people-one-ai-writer-what-held-up-when-we-built-fair-n-square-with-claude-code-25g4"
+          >https://dev.to/odiethebest/two-people-one-ai-writer-what-held-up-when-we-built-fair-n-square-with-claude-code-25g4</a
+        >
+      </div>
+    </div>
+
+    <!-- ============================================================ 1 -->
+    <h2>1. Project Overview</h2>
+    <p>
+      Hackathons and demo days ask a few judges to score dozens of teams in an
+      hour or two. Assignments are made by hand, so some teams see four judges
+      and others see one, and a judge can end up scoring a coworker's team.
+      Judges also grade on different scales: one judge's 6 is another's 9, so a
+      team that draws strict judges can lose to a weaker project. Fair-n-Square
+      is a judging platform for events with 10 to 60 teams. Organizers build a
+      weighted rubric and invite judges and teams; the app assigns judges
+      automatically, judges score on their phones, and the ranking normalizes
+      each judge's scores, so the winner doesn't depend on which judges a team
+      drew (<code>docs/prd.md</code>).
+    </p>
+    <p>
+      <b>Out of scope:</b> registration, ticketing, team formation, payments,
+      and video streaming.
+    </p>
+    <p><b>Who did what:</b></p>
+    <ul>
+      <li>
+        <b>Ziqi (Odie) Yang</b> (GitHub <code>Odiethebest</code>): event
+        creation with a weighted rubric (#3, HW4), the judging data model (#38),
+        integration tests against Postgres with factories (#39), the demo seed
+        (#40), event status transitions (#41), teams and invite links (#42),
+        automatic judge assignment (#43), the results page and release (#59),
+        the E2E setup with Clerk test sign-in and the organizer path (#61),
+        mutation testing (#66); on the Claude Code side the modular
+        <code>CLAUDE.md</code> and the C.L.E.A.R. definition (#50), the
+        <code>/fix-issue</code> skill (HW5), the AI review workflow (#56) and
+        its hardening after a token incident (#105, #110), and the Vercel deploy
+        workflow (#55, #109).
+      </li>
+      <li>
+        <b>Yunhong Huang</b> (GitHub <code>santiaojun</code>): the scoring rules
+        (#5, HW4: weighted scores, per-judge normalization, ranking), anomaly
+        flags (#44), conflicts of interest (#45), the live progress board (#46),
+        team project details (#47), judge scoring on a phone (#57), team results
+        after release (#60), the judge and team E2E tests at 375 px (#62, #128),
+        coverage in CI (#63); on the Claude Code side the hooks (#51), the
+        security-reviewer sub-agent (#54), the <code>/clear-review</code> skill
+        and GitHub MCP (HW5, #52), CI (#53), the secret scanning and CodeQL
+        gates (#58), and the CSP fix for Clerk (#82).
+      </li>
+      <li>
+        <b>Both:</b> sprint planning and retros (#48, #125), standups (#49,
+        #126), the blog post and reflections (#65), and reviews of each other's
+        pull requests. Section 6 gives the numbers per person.
+      </li>
+    </ul>
+
+    <table>
+      <colgroup>
+        <col style="width: 24%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Deliverable</th>
+          <th>Where</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Repository</td>
+          <td>
+            <a href="https://github.com/Odiethebest/Fair-n-Square"
+              >https://github.com/Odiethebest/Fair-n-Square</a
+            >
+            (public; final <code>main</code> at <code>df84f3c</code>; most
+            counts are from <code>507bcad</code>, and the note below the rubric
+            map lists which are newer)
+          </td>
+        </tr>
+        <tr>
+          <td>Production app</td>
+          <td>
+            <a href="https://fair-n-square-ten.vercel.app"
+              >https://fair-n-square-ten.vercel.app</a
+            >
+            (sign in with Clerk), deployed from <code>main</code> by
+            <code>deploy.yml</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Claude Code configuration</td>
+          <td>
+            <code>CLAUDE.md</code> with <code>docs/claude/</code>;
+            <code>.claude/skills/</code>, <code>.claude/hooks/</code>,
+            <code>.claude/agents/</code>, <code>.claude/settings.json</code>;
+            <code>.mcp.json</code>
+          </td>
+        </tr>
+        <tr>
+          <td>CI/CD pipeline</td>
+          <td>
+            <code>.github/workflows/</code>: <code>ci.yml</code>,
+            <code>e2e.yml</code>, <code>ai-review.yml</code>,
+            <code>codeql.yml</code>, <code>deploy.yml</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Technical blog post</td>
+          <td>
+            Published on DEV (link above); source in
+            <code>docs/blog/post.md</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Video demonstration</td>
+          <td>On YouTube (link above)</td>
+        </tr>
+        <tr>
+          <td>Individual reflections</td>
+          <td>
+            <code>docs/reflections/yunhong.md</code> and
+            <code>docs/reflections/ziqi.md</code>, both on <code>main</code>;
+            reproduced in Appendix B
+          </td>
+        </tr>
+        <tr>
+          <td>Showcase submission</td>
+          <td><span class="tbd">TBD</span> Google Form</td>
+        </tr>
+        <tr>
+          <td>Sprint records</td>
+          <td>
+            <code>docs/sprints/sprint-1/</code> and
+            <code>sprint-2/</code> (<code>planning.md</code>,
+            <code>retro.md</code>); standups in issues #49 and #126; milestones
+            "Sprint 1" and "Sprint 2"
+          </td>
+        </tr>
+        <tr>
+          <td>Session exports</td>
+          <td>
+            <code>docs/sessions/</code> (Project 3),
+            <code>docs/hw4/sessions/</code>, <code>docs/hw5/sessions/</code>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p><b>How this report maps to the rubric:</b></p>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 22%" />
+        <col style="width: 8%" />
+        <col style="width: 8%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th class="num">Points</th>
+          <th>Section</th>
+          <th>Main evidence</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Application Quality</td>
+          <td class="num">40</td>
+          <td>2</td>
+          <td>
+            Deployed on Vercel; three per-event roles enforced on the server;
+            all eight user stories done; automatic assignment, phone scoring at
+            375 px, a live progress board with anomaly flags, and a normalized
+            ranking released to teams
+          </td>
+        </tr>
+        <tr>
+          <td>Claude Code Mastery</td>
+          <td class="num">55</td>
+          <td>3</td>
+          <td>
+            <code>CLAUDE.md</code> with 7 <code>@</code> imports and 53 commits
+            from both of us; two skills taken from v1 to v2; three hooks with 49
+            tests; Playwright and GitHub MCP; the
+            <code>security-reviewer</code> sub-agent; worktrees; C.L.E.A.R.
+            reviews drafted in the reviewer's own session; AI disclosure in 63
+            of 84 merged PRs
+          </td>
+        </tr>
+        <tr>
+          <td>Testing &amp; TDD</td>
+          <td class="num">30</td>
+          <td>4</td>
+          <td>
+            18 issues with RED → GREEN commits, 12 of them domain or
+            authorization features; 477 unit, 342 integration and 4 E2E tests;
+            96.57% line coverage; 21 fast-check properties
+          </td>
+        </tr>
+        <tr>
+          <td>CI/CD &amp; Production</td>
+          <td class="num">35</td>
+          <td>5</td>
+          <td>
+            All eight stages green on <code>main</code> and on PRs; AI review on
+            every PR; preview per PR and production after CI; branch protection
+            with ten required checks; five security gates, OWASP rules in
+            <code>CLAUDE.md</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Pair Process</td>
+          <td class="num">25</td>
+          <td>6</td>
+          <td>
+            Two sprints with planning and retros; branch per issue, merge
+            commits only; C.L.E.A.R. reviews (mostly one way); standups short of
+            3 in three of four cases; contribution numbers as they are
+          </td>
+        </tr>
+        <tr>
+          <td>Documentation &amp; Demo</td>
+          <td class="num">15</td>
+          <td>7</td>
+          <td>
+            README with Mermaid diagrams, setup and commands; reflections
+            (Appendix B); blog post on DEV and demo video on YouTube. Showcase
+            <span class="tbd">TBD</span>
+          </td>
+        </tr>
+        <tr>
+          <td>Bonus</td>
+          <td class="num">+10</td>
+          <td>8</td>
+          <td>
+            fast-check properties; Stryker at 95.91% on the final
+            <code>src/</code> (break at 80%). No Agent SDK feature
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small muted">
+      Counts in this report were pulled read-only with <code>git</code> and
+      <code>gh</code> on 2026-12-09 between 14:30 and 15:00 PST, from
+      <code>main</code> at <code>507bcad</code> (the merge of PR #142); Ziqi's
+      PRs #146–#148 were open at that time. These parts are newer, recounted on
+      Dec 10 from the final <code>main</code> at <code>df84f3c</code> (Dec 9,
+      19:05 PST, the merge of PR #152), which production serves: the standups
+      (6.4), the PR reviews (3.7 and 6.5), the contribution balance (6.6), the
+      Stryker score (8), the deliverables' status (sections 1, 7 and 9), and
+      section 5.5's account of the <code>playwright-report</code> artifacts.
+      Everything else, such as test counts, coverage, run history and the
+      AI-disclosure count, is as of <code>507bcad</code>. Sprint 1 ran Dec 3 –
+      Dec 6 and Sprint 2 Dec 7 – Dec 9; work before Dec 3 is HW4 and HW5 in the
+      same repository. The app screenshots in section 2 come from the local
+      browser checks recorded in <code>docs/p3-evidence/</code> (Dec 5–7), so
+      the Next.js development indicator shows in a corner. The results page (<a
+        class="fig"
+        href="#fig-results"
+      ></a
+      >) was captured locally on Dec 9, because the production account held no
+      events. The GitHub screenshots were taken logged out on Dec 9.
+    </p>
+
+    <!-- ============================================================ 2 -->
+    <h2>2. Application Quality</h2>
+    <h3>2.1 Roles</h3>
+    <p>
+      Fair-n-Square has three roles, stored per event in
+      <code>EventMember</code>, so one person can organize one event and judge
+      another. Clerk handles only identity. Every server action and query calls
+      <code>requireEventRole(eventId, roles)</code> before it reads or writes; a
+      malformed event ID, a missing event and a missing role all get the same
+      404, so event IDs can't be probed. Three entry points take only a
+      signed-in user (<code>createEvent</code>, the <code>/events</code> list,
+      and joining with an invite), and the invite token is the authorization for
+      the last one.
+    </p>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 11%" />
+        <col style="width: 23%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>How you get it</th>
+          <th>What it can do</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Organizer</td>
+          <td>Create an event</td>
+          <td>
+            Build the rubric (weights sum to 100, integer scale, <i>k</i> judges
+            per team); add teams and make invite links; declare or remove
+            conflicts for any judge–team pair; run "Assign judges"; open, close,
+            reopen and release judging; watch the progress board; see the
+            normalized ranking
+          </td>
+        </tr>
+        <tr>
+          <td>Judge</td>
+          <td>Open the event's judge link</td>
+          <td>
+            See every team's name and declare their own conflicts; see and score
+            their assigned teams on a phone while the event is
+            <code>JUDGING</code>; edit their own submission until judging closes
+          </td>
+        </tr>
+        <tr>
+          <td>Team</td>
+          <td>Open their team's link</td>
+          <td>
+            Edit the team's description, table number and demo URL while the
+            event is <code>DRAFT</code> or <code>JUDGING</code>; after release,
+            see the ranking, their own per-criterion averages and the judges'
+            comments, never the judges' names
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>2.2 User stories</h3>
+    <p>
+      The eight user stories in <code>docs/prd.md</code> each became one or more
+      issues with Given/When/Then acceptance criteria. All eight are done on
+      <code>main</code>:
+    </p>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 40%" />
+        <col style="width: 14%" />
+        <col style="width: 11%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>User story</th>
+          <th>Issues</th>
+          <th>Status</th>
+          <th>Owner</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>US1 Create an event with a weighted rubric</td>
+          <td>#3, #41</td>
+          <td><span class="pill done">Done</span></td>
+          <td>Ziqi</td>
+        </tr>
+        <tr>
+          <td>US2 Join with an invite link and add project details</td>
+          <td>#42, #47</td>
+          <td><span class="pill done">Done</span></td>
+          <td>Ziqi (#42), Yunhong (#47)</td>
+        </tr>
+        <tr>
+          <td>US3 Flag conflicts of interest</td>
+          <td>#45</td>
+          <td><span class="pill done">Done</span></td>
+          <td>Yunhong</td>
+        </tr>
+        <tr>
+          <td>US4 Assign judges automatically</td>
+          <td>#43</td>
+          <td><span class="pill done">Done</span></td>
+          <td>Ziqi</td>
+        </tr>
+        <tr>
+          <td>US5 Score assigned teams on a phone</td>
+          <td>#57</td>
+          <td><span class="pill done">Done</span></td>
+          <td>Yunhong</td>
+        </tr>
+        <tr>
+          <td>US6 Live progress board with missing and unusual scores</td>
+          <td>#44, #46</td>
+          <td><span class="pill done">Done</span></td>
+          <td>Yunhong</td>
+        </tr>
+        <tr>
+          <td>US7 Rankings that normalize each judge's scores</td>
+          <td>#5, #59</td>
+          <td><span class="pill done">Done</span></td>
+          <td>Yunhong (#5), Ziqi (#59)</td>
+        </tr>
+        <tr>
+          <td>US8 Teams see scores and comments after release</td>
+          <td>#60</td>
+          <td><span class="pill done">Done</span></td>
+          <td>Yunhong</td>
+        </tr>
+        <tr>
+          <td>Stretch: AI-drafted team feedback (Agent SDK), awards reveal</td>
+          <td>—</td>
+          <td><span class="pill todo">Not built</span></td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>2.3 The judging path</h3>
+    <p>
+      An event moves through four states. The rubric can change only in
+      <code>DRAFT</code>, judges can edit their scores only while the event is
+      <code>JUDGING</code>, and nobody but the organizers sees results before
+      <code>RELEASED</code>. Every transition is a pure function in
+      <code>src/domain/event-status.ts</code>, checked again on the server.
+    </p>
+    <figure id="fig-status" class="w85">
+      <!--svg:status.svg-->
+      <figcaption>
+        Event states, from the README's Mermaid diagram. Reopening (<code
+          >CLOSED → JUDGING</code
+        >) lets an organizer collect a late score; release is final.
+      </figcaption>
+    </figure>
+    <p>
+      <b>Organizer setup.</b> The organizer creates the event with its rubric,
+      adds teams, and shares one judge link for the event and one link per team.
+      A link lasts 14 days, can be revoked, and is stored only as a hash of a
+      random token. The manage page shows the status, <i>k</i> and the scale,
+      links to the other organizer pages, and offers only the transitions the
+      current state allows (<a class="fig" href="#fig-manage"></a>).
+    </p>
+    <figure id="fig-manage" class="narrow">
+      <img src="img/crop/organizer-manage.png" alt="Manage event page" />
+      <figcaption>
+        The organizer's manage page during judging (a local event from the #45
+        browser check, <i>k</i> = 2): status, judges per team and scale; links
+        to teams and invites, assignments, conflicts and results; "Close
+        judging"; and the rubric, locked because judging has started.
+      </figcaption>
+    </figure>
+    <p>
+      <b>Conflicts and assignment.</b> A judge can declare a conflict with any
+      team before or after assignment; an organizer can declare or remove one
+      for any pair. Declaring a conflict deletes the pair's unscored assignment
+      in the same transaction, and a conflict on a pair that already has a
+      submitted score is refused, so no score is ever deleted (<a
+        class="fig"
+        href="#fig-conflicts"
+      ></a
+      >). "Assign judges" then gives every team exactly <i>k</i> distinct
+      judges, never a conflicted one, with loads within one of each other when
+      there are no conflicts. It is seeded by the event ID, so a re-run gives
+      the same result; it only fills gaps and never moves an existing
+      assignment. If any team has fewer than <i>k</i> eligible judges, it names
+      every such team and writes nothing.
+    </p>
+    <figure id="fig-conflicts" class="phones">
+      <div>
+        <img
+          src="img/crop/organizer-conflicts.png"
+          alt="Organizer conflicts page"
+          style="width: 3.1in"
+        />
+      </div>
+      <div>
+        <img
+          src="img/crop/judge-conflict-375.png"
+          alt="Judge conflicts page at 375 px"
+          style="width: 1.5in"
+        />
+      </div>
+      <figcaption>
+        Conflicts from both sides (#45 browser check). Left: the organizer's
+        page after declaring a conflict, which removed the judge's unscored
+        assignment and points to "Assign judges" to fill the gap; each conflict
+        says who declared it. Right: the judge's page at 375 px, where a judge
+        can declare but not withdraw a conflict.
+      </figcaption>
+    </figure>
+    <p>
+      <b>Scoring on a phone.</b> A judge's list shows their assigned teams with
+      Submitted or To score. The form shows each criterion with its weight and
+      the scale, and an optional comment that the team sees only after release.
+      Errors are returned as values and shown under each field, and the form
+      keeps what was typed (<a class="fig" href="#fig-judge"></a>). The
+      Playwright test for this path (#62) runs at 375 px and fails if the page
+      scrolls sideways.
+    </p>
+    <figure id="fig-judge" class="phones">
+      <div>
+        <img src="img/crop/judge-list-375.png" alt="Judge's assigned teams" />
+      </div>
+      <div>
+        <img
+          src="../p3-evidence/browser-check/03-score-form.png"
+          alt="Score form"
+        />
+      </div>
+      <div>
+        <img
+          src="../p3-evidence/browser-check/04-score-form-errors.png"
+          alt="Score form with errors"
+        />
+      </div>
+      <figcaption>
+        A judge at 375 px on the seeded demo event. Left: four assigned teams,
+        two submitted. Middle: the score form, with four weighted criteria on a
+        1–10 scale. Right: submitting with blanks and an 11 keeps the typed
+        values and marks each field ("The score is outside the event's scale.").
+      </figcaption>
+    </figure>
+    <p>
+      <b>Progress board.</b> While judging runs, the organizer's board refreshes
+      every 5 seconds (polling, because Vercel functions don't hold sockets). It
+      counts submitted reviews and lists, per team, who is still missing and
+      which scores are unusual: an <i>outlier</i> is a weighted score 30% of the
+      scale range or more away from the mean of at least two other judges on the
+      same team, and a <i>flat</i> judge has three or more submissions that all
+      have the same weighted score (<a class="fig" href="#fig-progress"></a>).
+      The flags name judges, so only organizers see them: the JSON route the
+      board polls calls <code>requireEventRole(eventId, ["ORGANIZER"])</code>,
+      and the board stops polling after a 404.
+    </p>
+    <p>
+      <b>Ranking and release.</b> The organizer's results page ranks teams by
+      their normalized team score (section 2.4) and shows each team's mean
+      weighted score and number of submitted reviews (<a
+        class="fig"
+        href="#fig-results"
+      ></a
+      >). While judging is open, the ranking is marked provisional and only
+      organizers see it. After closing judging, the organizer releases it, which
+      shows the ranking to every team in the event; judges don't get a results
+      view. A team page shows only the team's own details before release, then
+      adds the ranking, the team's averages per criterion, and the judges'
+      comments without their names (<a class="fig" href="#fig-team"></a>).
+    </p>
+    <div class="figrow">
+      <figure id="fig-progress">
+        <img src="img/crop/organizer-progress.png" alt="Progress board" />
+        <figcaption>
+          The progress board in the #46 browser check: 11 of 15 reviews
+          submitted and 4 unusual scores, with outliers and missing judges named
+          per team. "Delta Robotics with a deliberately long team name" tests
+          wrapping.
+        </figcaption>
+      </figure>
+      <figure id="fig-results">
+        <img
+          src="img/crop/organizer-results.png"
+          alt="Organizer results page"
+        />
+        <figcaption>
+          The organizer's results page for the seeded demo event, captured
+          locally on Dec 9 while judging is still open, so the ranking is
+          provisional. The normalized order differs from the order of mean
+          scores: Quiet Hours (mean 6.27) ranks third, above StudyBuddy (7.25)
+          and Paper Trail (7.70). Release waits until judging is closed.
+        </figcaption>
+      </figure>
+    </div>
+    <figure id="fig-team" class="phones">
+      <div>
+        <img
+          src="img/crop/team-before-release-375.png"
+          alt="Team page before release"
+        />
+      </div>
+      <div>
+        <img
+          src="../p3-evidence/browser-check/08-team-after-release.png"
+          alt="Team page after release"
+        />
+      </div>
+      <div>
+        <img src="img/crop/team-details-375.png" alt="Team details form" />
+      </div>
+      <figcaption>
+        The team's view at 375 px. Left: during judging, only the project
+        details and "Results appear here after the organizers release them."
+        Middle: after release, the ranking with the team marked, its averages
+        per criterion, and three judges' comments with no names. Right: the
+        details form (#47 browser check); a description containing
+        <code>&lt;script&gt;</code> and <code>&lt;b&gt;</code> is shown as plain
+        text, never as HTML.
+      </figcaption>
+    </figure>
+
+    <h3>2.4 Fair scoring</h3>
+    <p>
+      The scoring rules are pure, property-tested functions in
+      <code>src/domain/scoring.ts</code>:
+    </p>
+    <ol>
+      <li>
+        <b>Weighted score</b> of an assignment = Σ(weight × criterion score) /
+        100, on the event's scale.
+      </li>
+      <li>
+        <b>Normalize per judge:</b> z = (weighted score − that judge's mean) /
+        that judge's population standard deviation, over the judge's submitted
+        assignments. If all of a judge's scores are equal (checked by equality,
+        not by comparing the standard deviation with 0), all of their z-scores
+        are 0.
+      </li>
+      <li>
+        <b>Team score</b> = the mean z over the team's submitted assignments; a
+        team with none is unranked.
+      </li>
+      <li>
+        <b>Rank</b> by team score, descending; ties go to the higher mean
+        weighted score, and teams still tied share a rank (1, 1, 3). Scores
+        within 1e-9 count as equal.
+      </li>
+    </ol>
+    <table
+      class="compact"
+      style="width: 62%; margin-left: auto; margin-right: auto"
+    >
+      <thead>
+        <tr>
+          <th>Team</th>
+          <th class="num">Strict judge</th>
+          <th class="num">z</th>
+          <th class="num">Lenient judge</th>
+          <th class="num">z</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>A</td>
+          <td class="num">4</td>
+          <td class="num">−1.22</td>
+          <td class="num">7</td>
+          <td class="num">−1.22</td>
+        </tr>
+        <tr>
+          <td>B</td>
+          <td class="num">5</td>
+          <td class="num">0.00</td>
+          <td class="num">8</td>
+          <td class="num">0.00</td>
+        </tr>
+        <tr>
+          <td>C</td>
+          <td class="num">6</td>
+          <td class="num">+1.22</td>
+          <td class="num">9</td>
+          <td class="num">+1.22</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      A strict judge and a lenient judge who agree on the order produce the same
+      z-scores. A fast-check property checks the general rule: adding a constant
+      to every score from one judge, or multiplying them all by a positive
+      constant, leaves every team's score unchanged. The organizer E2E test
+      (#61) uses data whose raw-mean order differs from its normalized order, so
+      it fails if the ranking skips normalization.
+    </p>
+
+    <h3>2.5 Production quality</h3>
+    <ul>
+      <li>
+        <b>Server-side rules:</b> every action authenticates, authorizes the
+        event role, validates with Zod, calls the domain, writes through Prisma,
+        and returns a DTO. Results stay hidden until <code>RELEASED</code> on
+        the server, not just in the UI, and integration tests show each
+        non-permitted role and members of other events are rejected.
+      </li>
+      <li>
+        <b>Untrusted text:</b> team descriptions and judge comments are never
+        rendered as HTML; demo URLs must be absolute <code>http</code> or
+        <code>https</code> with no credentials, are shown only as links, and are
+        never fetched by the server.
+      </li>
+      <li>
+        <b>Phones first:</b> judge and team pages are built for 375 px, and
+        their E2E tests check that no page scrolls sideways.
+      </li>
+      <li>
+        <b>Headers:</b> a Content-Security-Policy with
+        <code>frame-ancestors</code> and a <code>Referrer-Policy</code> are set
+        in <code>next.config.ts</code> from
+        <code>src/lib/security-headers.ts</code> (#15, #82).
+      </li>
+      <li>
+        <b>Data rules in the database:</b> composite foreign keys keep every
+        team and judge in the same event as the row that names them, and
+        hand-written <code>CHECK</code> constraints make a
+        <code>TEAM</code> membership and a team invite name exactly one team.
+      </li>
+    </ul>
+    <figure id="fig-arch">
+      <!--svg:arch.svg-->
+      <figcaption>
+        Architecture, from the README's Mermaid diagram. Dependencies point one
+        way: <code>src/app</code> → <code>src/server</code> →
+        <code>src/domain</code>. Only <code>src/server</code> touches the
+        database (Neon, through Prisma); Clerk provides identity, and roles live
+        in our database.
+      </figcaption>
+    </figure>
+
+    <!-- ============================================================ 3 -->
+    <h2 class="newpage">3. Claude Code Mastery</h2>
+    <p>
+      Both of us built Fair-n-Square with Claude Code (Claude Opus 5.5). Ziqi
+      also used Codex to operate several of his Claude Code sessions: it
+      answered the checkpoints in his <code>/fix-issue</code> runs (section
+      3.2). The table summarizes each required concept; the subsections give the
+      evidence.
+    </p>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 22%" />
+        <col style="width: 13%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Concept</th>
+          <th>Status</th>
+          <th>Main evidence</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>CLAUDE.md</code> and memory</td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            195 lines and 7 <code>@</code> imports; 53 commits to it and
+            <code>docs/claude/</code> from both of us; memory recalled and
+            written in 8 committed session exports
+          </td>
+        </tr>
+        <tr>
+          <td>2 custom skills, v1 → v2</td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            <code>/fix-issue</code> (Ziqi, tags <code>skill-v1</code>,
+            <code>skill-v2</code>) and <code>/clear-review</code> (Yunhong, tags
+            <code>yunhong-skill-v1</code>, <code>yunhong-skill-v2</code>), each
+            rewritten from its own runs, with a CHANGELOG. Neither of us has a
+            recorded use of the other's skill
+          </td>
+        </tr>
+        <tr>
+          <td>2+ hooks</td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            PreToolUse <code>protect-evidence</code>, PostToolUse
+            <code>format-file</code>, Stop <code>stop-tests</code>; 49 hook
+            tests in CI
+          </td>
+        </tr>
+        <tr>
+          <td>MCP in <code>.mcp.json</code></td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            <code>playwright</code> (browser checks of acceptance criteria; one
+            found a bug) and <code>github-yunhong</code> (read-only PR data for
+            <code>/clear-review</code>)
+          </td>
+        </tr>
+        <tr>
+          <td>Agents</td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            <code>security-reviewer</code> sub-agent (Read, Grep, Glob only),
+            recorded in 18 PRs, four of whose findings changed code; plus the AI
+            review agent in CI
+          </td>
+        </tr>
+        <tr>
+          <td>Worktrees, parallel features</td>
+          <td><span class="pill partial">Partly</span></td>
+          <td>
+            Worktrees for #41, #42, #39, #50 (Ziqi) and #44–#47, the blog and
+            reviews (Yunhong); three branches interleaving within 17 minutes on
+            Dec 6. Ziqi's #41 and #42 didn't overlap in time
+          </td>
+        </tr>
+        <tr>
+          <td>Writer/reviewer, C.L.E.A.R., AI disclosure</td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            24 PRs reviewed before merge with a C.L.E.A.R. review drafted in the
+            reviewer's own session; the AI review on all 50 PRs from #87; 63 of
+            84 merged PRs give an AI percentage. The reviews went mostly one way
+            (section 6.5)
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>3.1 <code>CLAUDE.md</code> and memory</h3>
+    <p>
+      <code>CLAUDE.md</code> has 195 lines and imports 7 files with
+      <code>@</code>, which add 151 more: <code>docs/prd.md</code> and
+      <code>docs/claude/clear-review.md</code> at the top, then
+      <code>domain-rules.md</code>, <code>coding-conventions.md</code>,
+      <code>testing-strategy.md</code>, <code>security.md</code> (OWASP Top 10)
+      and <code>do-dont.md</code>. The main file keeps what every session needs:
+      commands, the tech stack with the version differences that trip up older
+      training data (Next.js 16 middleware in <code>src/proxy.ts</code>, Clerk
+      7's <code>&lt;Show&gt;</code>, Prisma 7's config), the three-layer
+      architecture, routes, database and deploy rules, five numbered
+      architecture decisions, the domain model, the Definition of Done, the
+      workflow, the hooks, the sub-agent, the HW5 rules for working in one repo,
+      and lessons learned. When Ziqi split it into modules (#50, PR #69), Codex
+      checked that the imports really load: a temporary
+      <code>InstructionsLoaded</code> hook recorded all six new files with
+      <code>load_reason=include</code>, and a no-tools
+      <code>claude -p</code> probe quoted 11 lines from them, all of which
+      matched.
+    </p>
+    <p>
+      <b>Evolution in git.</b> 31 commits touch <code>CLAUDE.md</code> (Ziqi 23,
+      Yunhong 8); with <code>docs/claude/</code>, 53 non-merge commits (Ziqi 40,
+      Yunhong 13). It grew from the raw <code>/init</code> output (49 lines) to
+      215 lines, was split to 151 with the modules, and is 195 now:
+    </p>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 10%" />
+        <col style="width: 12%" />
+        <col style="width: 10%" />
+        <col style="width: 8%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Commit</th>
+          <th>Date</th>
+          <th>Author</th>
+          <th>PR</th>
+          <th>What changed and why</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>fbdf592</code></td>
+          <td>Nov 18</td>
+          <td>Ziqi</td>
+          <td>#1</td>
+          <td>
+            Raw <code>/init</code> output committed as the starting point (49
+            lines)
+          </td>
+        </tr>
+        <tr>
+          <td><code>e197876</code></td>
+          <td>Nov 18</td>
+          <td>Ziqi</td>
+          <td>#1</td>
+          <td>
+            Replaced with the team's own rules; <code>f55b0aa</code> adds
+            <code>docs/prd.md</code> and the first <code>@</code> import
+          </td>
+        </tr>
+        <tr>
+          <td><code>315a138</code></td>
+          <td>Nov 20</td>
+          <td>Yunhong</td>
+          <td>#9</td>
+          <td>
+            Second <code>/init</code> review; adds the 11 "Lessons learned"
+            rules from HW4 (#8)
+          </td>
+        </tr>
+        <tr>
+          <td><code>c4b21c4</code></td>
+          <td>Dec 3</td>
+          <td>Ziqi</td>
+          <td>#69</td>
+          <td>
+            Splits it into six <code>docs/claude/</code> modules and defines
+            C.L.E.A.R. from the course slide (#50)
+          </td>
+        </tr>
+        <tr>
+          <td><code>bfb7d56</code></td>
+          <td>Dec 4</td>
+          <td>Yunhong</td>
+          <td>#85</td>
+          <td>Hooks section (#51)</td>
+        </tr>
+        <tr>
+          <td><code>382e4e7</code></td>
+          <td>Dec 4</td>
+          <td>Ziqi</td>
+          <td>#92</td>
+          <td>
+            Hooks don't cover a worktree a session moved into (#91, section 3.6)
+          </td>
+        </tr>
+        <tr>
+          <td><code>ca6eede</code></td>
+          <td>Dec 5</td>
+          <td>Ziqi</td>
+          <td>#95</td>
+          <td>
+            "Writing shell commands that don't prompt": most permission prompts
+            came from how a command was written (#94)
+          </td>
+        </tr>
+        <tr>
+          <td><code>1444a5a</code></td>
+          <td>Dec 5</td>
+          <td>Yunhong</td>
+          <td>#101</td>
+          <td>Sub-agents section for <code>security-reviewer</code> (#54)</td>
+        </tr>
+        <tr>
+          <td><code>94ef2cb</code></td>
+          <td>Dec 8</td>
+          <td>Yunhong</td>
+          <td>#141</td>
+          <td>Lists the conflict routes (#65)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small muted">
+      Gap: the 11 lessons are all from Nov 19–20. <code>CLAUDE.md</code> says to
+      add one whenever Claude repeats a mistake, but none was added during
+      Project 3; those lessons went into the sprint retros and the security
+      rules instead.
+    </p>
+    <p>
+      <b>Auto-memory.</b> Claude Code's memory lives in
+      <code>~/.claude/projects/&lt;project&gt;/memory/</code>, outside the
+      repository, so it can't be committed. Committed session exports show it in
+      use: 11 "Recalled" or "Wrote" memory lines across 8 exports (for example
+      <code>docs/sessions/2026-12-04-ziqi-issue-41-continued.md</code>, "Wrote
+      2"), and one session lists the index, whose first line keeps the chat
+      language apart from the repo language. In Yunhong's Dec 5 session (<code
+        >docs/p3-evidence/</code
+      >
+      §3), Claude saved a project memory to hold a follow-up for the
+      security-reviewer agent until PR #100 merged, recalled it after the
+      context was compacted, and deleted it once <code>main</code> already had
+      the change. Memory also fed a skill change: the "runs are in English" rule
+      lived only in a memory note, Claude rewrote that note twice in
+      <code>/fix-issue</code> run 2, and v2 moved the rule into
+      <code>SKILL.md</code> (CHANGELOG change 6). The exports show only the
+      collapsed line, not the memory's content.
+    </p>
+
+    <h3>3.2 Skills</h3>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 15%" />
+        <col style="width: 42%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Skill</th>
+          <th>v1 → v2</th>
+          <th>Use</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>/fix-issue</code> (Ziqi)</td>
+          <td>
+            Takes one issue from its acceptance criteria to an open PR: explore,
+            plan, one plan step at a time with tests, check in a browser, with
+            STOPs for review. v2 (tag <code>skill-v2</code>,
+            <code>16f6187</code>) made <b>6 changes</b> from runs 1 and 2, each
+            written as Problem → Evidence → Change in <code>CHANGELOG.md</code>:
+            say when C.L.E.A.R. isn't defined instead of searching for it;
+            screenshot only real states; record which Playwright tools ran and
+            what they returned; separate <code>[RED]</code> and
+            <code>[GREEN]</code> commits; check planned commands against the
+            permissions (<code>curl</code> is denied); keep replies in English.
+            v1 is kept in <code>history/SKILL.v1.md</code>
+          </td>
+          <td>
+            HW5 runs 1–3 on #14, #15 (v1) and #16 (v2): "5 of the 6 v2 changes
+            worked" (<code>docs/hw5/run3-review.md</code>). In Project 3: #38,
+            #50 and #39 (PRs #68–#71). Codex operated these runs and answered
+            every STOP, and the PR bodies say so
+          </td>
+        </tr>
+        <tr>
+          <td><code>/clear-review</code> (Yunhong)</td>
+          <td>
+            Reads a PR through GitHub MCP and drafts a C.L.E.A.R. review for a
+            human to approve. v2 (tag <code>yunhong-skill-v2</code>,
+            <code>c98298e</code>) made <b>3 changes</b>: the course's Context,
+            Logic, Evidence, Architecture, Risk instead of an unrelated
+            "C.L.E.A.R." found online, with our project rules and merge policy;
+            finding the issue and its acceptance evidence; handling large
+            responses and recording where each fact came from. v1 is kept in
+            <code>history/</code>
+          </td>
+          <td>
+            HW5 runs 1–3 on Ziqi's #68, #71 (v1) and #69 (v2). In Project 3: the
+            review of #127 (<code>/clear-review 127</code>, 8 and then 10 calls
+            to <code>github-yunhong</code>), #100 (followed by hand while the
+            MCP server couldn't connect), and the six post-merge reviews of Dec
+            8 (#108, #111, #116–#119)
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      The Sprint 2 plan had each of us run the other's skill once. Neither run
+      is recorded: Yunhong prepared <code>/fix-issue 47</code> but no export
+      shows it, and Ziqi's C.L.E.A.R. comments on #146–#148 came from a
+      sub-agent, not <code>/clear-review</code>.
+    </p>
+    <figure id="fig-tags" class="narrow">
+      <img src="img/github/tags-crop.png" alt="Skill tags" />
+      <figcaption>
+        The four skill tags on GitHub:
+        <code>skill-v1</code> (<code>ff7fb42</code>) and
+        <code>skill-v2</code> (<code>16f6187</code>) for
+        <code>/fix-issue</code>;
+        <code>yunhong-skill-v1</code> (<code>4fadbdf</code>) and
+        <code>yunhong-skill-v2</code> (<code>c98298e</code>) for
+        <code>/clear-review</code>.
+      </figcaption>
+    </figure>
+
+    <h3>3.3 Hooks</h3>
+    <p>
+      Yunhong added three hooks in <code>.claude/settings.json</code> (#51, PR
+      #85). They run in every permission mode, auto mode included. They are
+      workflow guardrails, not a security boundary, and
+      <code>.claude/hooks/README.md</code> lists their limits.
+    </p>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 14%" />
+        <col style="width: 22%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Script</th>
+          <th>What it does</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>PreToolUse (Write, Edit, NotebookEdit)</td>
+          <td><code>protect-evidence.mjs</code></td>
+          <td>
+            Exits 2 to block an edit or overwrite of a git-tracked file under
+            <code>prisma/migrations/</code>, <code>docs/plans/</code> or the
+            session-export folders, naming the rule; new files stay writable, so
+            a <code>--create-only</code> migration or a draft plan can be edited
+          </td>
+        </tr>
+        <tr>
+          <td>PostToolUse (Write, Edit)</td>
+          <td><code>format-file.mjs</code></td>
+          <td>
+            Runs the project's Prettier on the file Claude wrote, except in the
+            evidence folders; never blocks
+          </td>
+        </tr>
+        <tr>
+          <td>Stop (quality)</td>
+          <td><code>stop-tests.mjs</code></td>
+          <td>
+            When <code>src/</code> has uncommitted changes, runs
+            <code>npm test</code> and, if it fails, tells Claude to fix it
+            before stopping and not to weaken a test; skips when
+            <code>stop_hook_active</code> is set, so it can't loop
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>
+        <b>Tested:</b> 49 hook tests in temporary git repos (47 pass on macOS
+        and Linux, 2 Windows-only), run by CI's required <code>hooks</code> job.
+        PR #85 also broke each behavior once (7 negative controls) and saw a
+        test fail.
+      </li>
+      <li>
+        <b>Seen working:</b> in fresh <code>claude -p</code> sessions with debug
+        logs (PR #85): <code>const a={b:1}</code> was formatted, a committed
+        plan was blocked in auto mode and a committed migration in bypass mode,
+        and Stop blocked once and then let go. In Yunhong's #44 session, the
+        Stop hook fired on a failing test ("There are uncommitted changes under
+        src/ and npm test failed …"), and Claude left the test red for the RED
+        review on purpose. No export shows a live PreToolUse block of a real
+        edit.
+      </li>
+      <li>
+        <b>A limit we found:</b> the hooks resolve paths against the folder a
+        session started in, so a session that moves into a worktree loses them
+        (#91, section 3.6).
+      </li>
+    </ul>
+
+    <h3>3.4 MCP servers</h3>
+    <ul>
+      <li>
+        <b><code>playwright</code></b> (stdio,
+        <code>@playwright/mcp@0.0.86</code>, pinned): lets Claude open the local
+        app and check acceptance criteria. In HW5 it made 22, 88 and 10 calls in
+        Ziqi's three runs, including reading response headers and the CSP. In
+        Project 3, Ziqi's #40 and #41 and Yunhong's #45, #46 and #47 sessions
+        used it; the screenshots in <code>docs/p3-evidence/45-conflicts/</code>,
+        <code>46-progress-board/</code> and <code>47-team-details/</code> come
+        from those checks (section 2.3). The #46 check found a real bug that the
+        tests had missed: Clerk answers a signed-out request with a 307
+        redirect, not the 404 the plan assumed, so the board retried forever.
+        The fix went in test-first (<code>5f12cd3</code> [RED] →
+        <code>a541a03</code> [GREEN], "stop polling when the API redirects to
+        sign-in").
+      </li>
+      <li>
+        <b><code>github-yunhong</code></b> (HTTP, GitHub's MCP endpoint): the
+        token is an environment placeholder
+        (<code>${YUNHONG_GITHUB_MCP_PAT}</code>), never a value, and it is
+        read-only, so <code>/clear-review</code> can read PRs but publishing
+        goes through <code>gh</code> after Yunhong approves. It was used in her
+        HW5 runs and for #127. It failed to connect on Dec 5, and the Dec 8
+        reviews used read-only <code>gh</code> commands instead.
+      </li>
+    </ul>
+
+    <h3>3.5 Agents</h3>
+    <p>
+      <b><code>security-reviewer</code></b>
+      (<code>.claude/agents/security-reviewer.md</code>, Yunhong, #54) reviews a
+      saved diff against the security rules and reports each finding with
+      <code>path:line</code>, the rule and a fix, or "No findings". Its tools
+      are only Read, Grep and Glob, because a sub-agent's
+      <code>tools</code> can't limit Bash to read-only commands, so the caller
+      saves the diff to a file first. Seven tests in
+      <code>.claude/agents/tests/</code> keep it read-only and check its rules
+      and output format. On PR #101, a synthetic diff with one planted violation
+      per rule was the negative control: every violation was reported, with
+      correct lines. Its output is recorded in 18 PR bodies or comments, and
+      four of its findings changed code:
+    </p>
+    <ul>
+      <li>
+        <b>#104 (#57):</b> a question about re-checking the lock led to a
+        test-first event-row lock (<code>d981302</code> → <code>d418491</code>),
+        so a score can't be submitted while judging is being closed.
+      </li>
+      <li>
+        <b>#108 (#105):</b> two should-fix findings (more env deny rules, and
+        naming the gitleaks config everywhere), fixed in
+        <code>0aee5a0</code> and <code>0da9697</code>; a third finding, outside
+        the diff, became #109 (<code>VERCEL_TOKEN</code> only in the steps that
+        use it).
+      </li>
+      <li>
+        <b>#119 (#61)</b> and <b>#123 (#66):</b> should-fix findings, fixed
+        before merge, including Stryker copying env files into its sandbox.
+      </li>
+    </ul>
+    <p>
+      <b>The AI review</b> (<code>ai-review.yml</code>, #56) is a second agent,
+      in CI: <code>claude-code-action</code> reviews every PR from this repo
+      against the five C.L.E.A.R. sections and the security rules, and posts the
+      result as advice, "not a sign-off". It reviewed all 50 PRs from #87 to
+      #148 (91 reviews). After the Dec 5 incident, it runs with only the Read
+      tool (section 5.5).
+    </p>
+
+    <h3>3.6 Worktrees and parallel development</h3>
+    <p>
+      Each of us ran parallel work in git worktrees, one Claude Code session per
+      worktree with its own test database.
+    </p>
+    <ul>
+      <li>
+        <b>Ziqi:</b> worktrees <code>/private/tmp/fair-n-square-issue-39</code>,
+        <code>-41</code>, <code>-42</code> and <code>-50</code> (session headers
+        in <code>docs/sessions/</code>). #41 (status transitions) and #42 (teams
+        and invites) were planned as the parallel pair, but #41's code was done
+        before #42's worktree was created, so they didn't overlap in time. Work
+        did run side by side on Dec 5: #42 in its worktree alongside #97 in the
+        main checkout that morning, and #110 in the #42 worktree alongside #105
+        in the main checkout that evening, with PRs #108 and #111 open at once.
+      </li>
+      <li>
+        <b>Yunhong:</b> worktrees <code>fns-44</code>, <code>fns-45</code>,
+        <code>fns-46</code>, <code>fns-47</code>, <code>fns-128</code>,
+        <code>fns-authz</code>, <code>fns-browser-check</code>,
+        <code>fns-blog</code>, <code>fns-retro</code> and
+        <code>fns-review-127</code> (named in her session exports). On Dec 6,
+        commits on three branches interleaved within 17 minutes: #128 (team E2E)
+        at 15:10–15:22, #47 (team details) at 15:18–15:20 with its RED, and #44
+        (anomaly flags) at 15:25–15:27 with its RED. #45 and #46 had separate
+        worktrees on Dec 7, but their sessions ran one after the other; their
+        branches were open at the same time, and #45 needed a merge of
+        <code>main</code> after #46 landed.
+      </li>
+      <li>
+        <b>What we learned:</b> Ziqi's #41 session showed that the hooks resolve
+        paths against the folder a session started in, so after a session moved
+        into a worktree, Prettier skipped its files and the Stop hook checked
+        the main checkout. <code>CLAUDE.md</code> now says to start a new
+        session in each worktree (#91), and both sprint plans follow it.
+      </li>
+    </ul>
+
+    <h3>3.7 Writer/reviewer, C.L.E.A.R. and AI disclosure</h3>
+    <p>
+      We defined C.L.E.A.R. from the course slide in
+      <code>docs/claude/clear-review.md</code> (Context, Logic, Evidence,
+      Architecture, Risk) and wrote down how we apply it: the writer and the
+      reviewer are independent, every finding has evidence (a
+      <code>file:line</code>, a failing test or command output), the writer
+      answers each finding, and a human signs off. In practice,
+      <b
+        >the writer is a Claude Code session in the author's checkout, and the
+        reviewer is a separate Claude Code session in the other partner's
+        checkout</b
+      >, which reads the diff and the checks, not the writer's summary, and
+      drafts the review for its human to decide on.
+    </p>
+    <ul>
+      <li>
+        <b>Ziqi → Yunhong:</b> 25 PRs got a C.L.E.A.R. review before merge (30
+        GitHub reviews: 18 approvals, 3 changes requested, 9 comments), each
+        naming all five letters. Each says Claude drafted it in Ziqi's session,
+        which wrote none of the PR, and from #129 on, "Ziqi decided every
+        point", except #152, where Claude Code reviewed and merged at Ziqi's
+        request.
+      </li>
+      <li>
+        <b>Yunhong → Ziqi:</b> 14 merged PRs got a C.L.E.A.R. review, five
+        before merge (#100, and #146–#149 on Dec 9); the other nine came after
+        merge, six of them on Dec 8 with "Yunhong's own check and sign-off:
+        pending" (section 6.5). She also requested changes twice on this
+        report's PR, #151, and didn't re-review it before it merged (section
+        5.3).
+      </li>
+      <li>
+        <b>Reviews changed the code:</b> Ziqi's changes-requested review of #139
+        found a message that sent judges to a fix the app doesn't have; his
+        review of #134 and #135 requested changes that were made before
+        approval; Yunhong's post-merge review of #116 pointed out the untested
+        concurrency claim and the skipped sign-off (<a
+          class="fig"
+          href="#fig-reviews"
+        ></a
+        >).
+      </li>
+      <li>
+        <b>AI disclosure:</b> At <code>507bcad</code>, 63 of 84 merged PRs give
+        an approximate AI-generated percentage, and so do #146–#148, which were
+        open then and merged on Dec 9. Of the 66 merged in Project 3, 53 give a
+        percentage, the other 13 disclose AI use without one, and all name the
+        tool. Most say about 95% or 100%; the lowest is 80%. Many also say
+        plainly that no human had reviewed the code when the PR was opened.
+      </li>
+    </ul>
+    <figure id="fig-reviews" class="pair">
+      <div>
+        <img
+          src="img/github/review-139-ziqi-top.png"
+          alt="Ziqi's C.L.E.A.R. review of #139"
+        />
+      </div>
+      <div>
+        <img
+          src="img/github/review-139-bot-top.png"
+          alt="The AI review of #139"
+        />
+      </div>
+      <figcaption>
+        PR #139 (Yunhong's #45, conflicts). Left: Ziqi requests changes in a
+        C.L.E.A.R. review that Claude drafted in Ziqi's session, which wrote
+        none of the PR; "Ziqi decided every point". Right: the automated AI
+        review of the same PR, posted as "Advice for the human reviewer: not a
+        sign-off".
+      </figcaption>
+    </figure>
+
+    <!-- ============================================================ 4 -->
+    <h2>4. Testing and TDD</h2>
+    <h3>4.1 Red, green, refactor in the git history</h3>
+    <p>
+      <code>docs/claude/testing-strategy.md</code> requires strict TDD for
+      everything in <code>src/domain</code> and for authorization rules, one
+      acceptance criterion at a time. A <code>[RED]</code> commit holds only the
+      test for the current criterion, run so that it fails on an assertion, not
+      on a syntax or import error; then the session stops for review. A
+      <code>[GREEN]</code> commit adds the minimum code to pass without touching
+      the tests, and <code>[REFACTOR]</code> commits keep every test green. A
+      RED commit adds the tests plus a stub of the code under test, so the run
+      reaches the assertions: <code>25ec943</code> (#5) adds
+      <code>weightedScore</code> returning <code>0</code>. Pull requests are
+      merged with a merge commit, never squashed, so the order stays visible on
+      <code>main</code>.
+    </p>
+    <ul>
+      <li>
+        <b>On <code>main</code> at <code>507bcad</code>:</b> 53
+        <code>[RED]</code>, 50 <code>[GREEN]</code> and 3
+        <code>[REFACTOR]</code> commit subjects. <b>18 issues</b> have at least
+        one RED and one GREEN commit (Appendix A).
+      </li>
+      <li>
+        <b>12 of the 18 are domain or authorization features,</b> where the rule
+        applies, from both of us: Ziqi's #16, #41, #42, #43, #59 and Yunhong's
+        #5, #44, #45, #46, #47, #57, #60. The other six are the security headers
+        (#15, #82), a form helper (#78), the demo seed (#40), the E2E
+        infrastructure (#61) and the deploy workflow's token scope (#109).
+      </li>
+      <li>
+        <b>Failing for the right reason:</b> most RED bodies record the failing
+        run, for example "19 failed (AssertionError each)" for #41 and "Unit: 17
+        of 22 failed on assertions … Integration: 77 of 79 failed on assertions"
+        for #45.
+      </li>
+    </ul>
+    <p>
+      On Dec 5 Yunhong checked out five RED commits in temporary worktrees and
+      ran the tests each one added
+      (<code>docs/p3-evidence/scripts/tdd-rerun.sh</code>). Every RED failed on
+      assertions only and passed at its GREEN:
+    </p>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 36%" />
+        <col style="width: 11%" />
+        <col style="width: 30%" />
+        <col style="width: 11%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Feature (author)</th>
+          <th>RED</th>
+          <th>Result at RED</th>
+          <th>GREEN</th>
+          <th>At GREEN</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>#5 weighted score (Yunhong)</td>
+          <td><code>25ec943</code></td>
+          <td>4 failed of 4, AssertionError</td>
+          <td><code>d0cf13e</code></td>
+          <td>4 passed</td>
+        </tr>
+        <tr>
+          <td>#41 status transitions (Ziqi)</td>
+          <td><code>fba1d5e</code></td>
+          <td>19 failed, 3 passed, AssertionError</td>
+          <td><code>9bc4d0a</code></td>
+          <td>22 passed</td>
+        </tr>
+        <tr>
+          <td>#42 invite expiry (Ziqi)</td>
+          <td><code>2aa99c5</code></td>
+          <td>6 failed, 2 passed, AssertionError</td>
+          <td><code>749ec7e</code></td>
+          <td>8 passed</td>
+        </tr>
+        <tr>
+          <td>#57 locking and score validation (Yunhong)</td>
+          <td><code>aaac55b</code></td>
+          <td>12 failed, 3 passed, AssertionError</td>
+          <td><code>844ab5a</code></td>
+          <td>15 passed</td>
+        </tr>
+        <tr>
+          <td>#60 team results visibility (Yunhong)</td>
+          <td><code>8586f9d</code></td>
+          <td>13 failed, 10 passed, AssertionError</td>
+          <td><code>a66c163</code></td>
+          <td>23 passed</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small muted">
+      The evidence file labels #5 as Ziqi's
+      (<code>docs/p3-evidence/README.md</code>, line 31); git and PR #7 show
+      that Yunhong wrote it, as above.
+    </p>
+    <figure id="fig-tdd" class="half">
+      <img src="img/github/pr116-commits.png" alt="PR #116 commits" />
+      <figcaption>
+        PR #116 (#43, automatic assignment) on GitHub: an explore note and plan,
+        then one RED → GREEN pair per plan step (hard rules, load spread, same
+        seed same result, re-runs only fill gaps). 16 commits, merged with a
+        merge commit.
+      </figcaption>
+    </figure>
+
+    <h3>4.2 Where our TDD is weaker</h3>
+    <ul>
+      <li>
+        <b>Gaps of seconds.</b> In #43, #59, #82, #109 and part of #41, GREEN
+        lands 2 to 60 seconds after its RED, so commit times alone can't show
+        that the code came after the test. The RED trees (tests plus a stub) and
+        the recorded failing runs are the evidence. The #43, #57 and #59
+        sessions ran without a human stop between RED and GREEN, which PR #116
+        and the body of <code>aaac55b</code> say openly, although the testing
+        strategy says to stop for review.
+      </li>
+      <li>
+        <b>Unrecorded runs.</b> The RED bodies of #5, #15 and #16 don't record a
+        failing run; only #5's first RED was re-run later.
+      </li>
+      <li>
+        <b>Import failures.</b> The first REDs of #44 (<code>96feda5</code>) and
+        #47 (<code>07fa8e7</code>) failed on missing modules. Both were fixed
+        with stub commits before GREEN, and those commits say so.
+      </li>
+      <li>
+        <b>Few refactors.</b> Only 3 <code>[REFACTOR]</code> commits:
+        <code>4c60c19</code> (#5, extract a mean helper) follows a GREEN;
+        <code>6b12a49</code> (#78) and <code>779dfd3</code> (#46) prepare the
+        code before their feature's RED. So the full red → green → refactor
+        cycle is visible only in #5.
+      </li>
+      <li>
+        <b>E2E specs aren't tagged.</b> The E2E specs (#62, #128) were instead
+        shown to fail by breaking the rule they test, as the testing strategy
+        asks.
+      </li>
+    </ul>
+
+    <h3>4.3 Test pyramid</h3>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 16%" />
+        <col style="width: 22%" />
+        <col style="width: 17%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Level</th>
+          <th>Tool</th>
+          <th>On <code>main</code> (CI)</th>
+          <th>What it covers</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Unit</td>
+          <td>Vitest, <code>node</code> environment</td>
+          <td>477 tests, 27 files</td>
+          <td>
+            14 files in <code>src/domain</code> (rubric, assignment, scoring,
+            ranking, anomaly flags, conflicts, invites, status, locking,
+            visibility), form parsers and the token helper in
+            <code>src/server</code>, the security headers in
+            <code>src/lib</code>, pure UI helpers, and the E2E support code
+          </td>
+        </tr>
+        <tr>
+          <td>Integration</td>
+          <td>Vitest + PostgreSQL 17</td>
+          <td>342 tests, 17 files</td>
+          <td>
+            Every server action and query against a real database in a schema
+            each run creates and drops; only Clerk's identity is stubbed
+            (<code>signInAs</code>). Each action has tests that every
+            non-permitted role and members of other events are rejected (13 of
+            17 files test another event)
+          </td>
+        </tr>
+        <tr>
+          <td>E2E</td>
+          <td>Playwright, Chromium, production build</td>
+          <td>4 tests, 3 specs</td>
+          <td>
+            One happy path per role: the organizer releases a closed event and
+            sees the normalized ranking (#61); a judge scores at 375 px (#62); a
+            team member at 375 px sees only their details before release and the
+            results after (#128)
+          </td>
+        </tr>
+        <tr>
+          <td>Tooling</td>
+          <td><code>node:test</code></td>
+          <td>91 tests (2 skipped on macOS and Linux)</td>
+          <td>
+            The three Claude Code hooks, the sub-agent's read-only tools, and
+            the AI review, deploy and E2E workflows' token and secret scopes
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>4.4 Tests that check behavior and edge cases</h3>
+    <p>
+      <b>21 fast-check properties</b> in 10 files state the rules generally
+      instead of by example. Among them:
+    </p>
+    <ul>
+      <li>
+        <b>Normalization:</b> adding a constant b ∈ [−100, 100] to one judge's
+        scores, or multiplying them by a ∈ [0.1, 10], leaves every team score
+        unchanged.
+      </li>
+      <li>
+        <b>Assignment</b> (seven properties): it succeeds exactly when every
+        team has <i>k</i> eligible judges, and then gives each team
+        <i>k</i> distinct unconflicted judges; with no conflicts, max load − min
+        load ≤ 1; the same input and seed give the same result, in any input
+        order; a re-run after adding teams or removing a judge changes only what
+        it has to.
+      </li>
+      <li>
+        <b>Ranking and visibility:</b> ranks start at 1 and never go down;
+        exactly the teams with a submission are ranked; team results never
+        include a judge ID, for any event.
+      </li>
+    </ul>
+    <p>
+      Two properties found real bugs: for #43, "fast-check found the
+      counterexample against the GREEN code" and the fix got its own RED
+      (<code>be43c50</code>); for #78 the RED body shows the counterexample
+      <code>[[11], [12]]</code>. Example-based tests cover the edges: all 16
+      status-transition pairs; the exact 30% outlier boundary reached through a
+      floating-point mean (2.7 computed as 2.6999999999999993); a score
+      submitted while judging is being closed (a race the security-reviewer
+      sub-agent raised, fixed with an event-row lock in <code>d981302</code> →
+      <code>d418491</code>); and per-role rejection blocks such as
+      <code>tests/integration/results.test.ts</code>, which rejects a judge, a
+      team member before and after release, a non-member, another event's
+      organizer, a malformed ID and a signed-out caller.
+    </p>
+
+    <h3>4.5 Coverage</h3>
+    <p>
+      CI's <code>coverage</code> job runs the unit and integration tests
+      together (819 tests) over <code>src/domain</code>,
+      <code>src/server</code> and <code>src/lib</code>, fails below 70% lines,
+      and uploads the HTML report. On <code>main</code> at
+      <code>507bcad</code> (run 48407483172): <b>96.57% lines</b>, 96.77%
+      statements, 90.71% branches, 99.58% functions. By folder:
+      <code>domain</code> 99.49%, <code>lib</code> 100%,
+      <code>server</code> 90.38% lines. The UI in <code>src/app</code> is not
+      measured; it is left to the E2E tests. Only a lines threshold is set.
+    </p>
+
+    <h3>4.6 E2E with a real sign-in</h3>
+    <p>
+      The E2E tests build the app, start it on its own port against a Postgres
+      service, migrate the database, and sign in to a Clerk application kept for
+      tests with <code>@clerk/testing</code> sign-in tokens. Each test builds
+      its own data with the factories and deletes it afterwards. The data is
+      chosen so the test fails if the rule is skipped: the organizer's event has
+      a raw-mean order that differs from its normalized order. The phone specs
+      set a 375 × 812 touch viewport and check that no page scrolls sideways.
+      Playwright keeps traces and videos off, because a trace records Clerk's
+      cookies (section 5.5).
+    </p>
+
+    <!-- ============================================================ 5 -->
+    <h2>5. CI/CD and Production</h2>
+    <h3>5.1 Workflows</h3>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 17%" />
+        <col style="width: 23%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Workflow</th>
+          <th>Triggers</th>
+          <th>Jobs</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>CI</code> (<code>ci.yml</code>, #53)</td>
+          <td>
+            every PR; push to <code>main</code>. Read-only token, no secrets
+          </td>
+          <td>
+            <code>format</code> (Prettier), <code>lint</code> (ESLint),
+            <code>typecheck</code> (<code>next typegen</code> +
+            <code>tsc --noEmit</code>), <code>unit</code>, <code>hooks</code>,
+            <code>integration</code> (Postgres 17),
+            <code>coverage</code> (Postgres 17, 70% lines),
+            <code>audit</code> (<code>npm audit --audit-level=high</code>),
+            <code>secrets</code> (gitleaks 8.30.1 with a pinned checksum over
+            the whole history)
+          </td>
+        </tr>
+        <tr>
+          <td><code>E2E</code> (<code>e2e.yml</code>, #61)</td>
+          <td>every PR from this repo; push to <code>main</code></td>
+          <td>
+            Postgres 17, Playwright Chromium, <code>npm run test:e2e</code>;
+            only that step gets the E2E Clerk secret
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <code>AI review</code> (<code>ai-review.yml</code>, #56, #110)
+          </td>
+          <td>every push to a PR from this repo</td>
+          <td>
+            <code>review</code>:
+            <code>anthropics/claude-code-action</code> pinned to a commit, with
+            only the Read tool, on files a step prepared; <code>post</code>: the
+            only job that can write, posts the review as a comment
+          </td>
+        </tr>
+        <tr>
+          <td><code>Deploy</code> (<code>deploy.yml</code>, #55, #109)</td>
+          <td>
+            every PR → <code>preview</code>; <code>CI</code> finished on
+            <code>main</code> → <code>tip</code>, <code>production</code>
+          </td>
+          <td>
+            <code>vercel build</code>, <code>prisma migrate deploy</code> on the
+            preview or production Neon branch,
+            <code>vercel deploy --prebuilt</code>. <code>tip</code> deploys only
+            if CI passed and the commit is still the tip of <code>main</code>;
+            production never cancels mid-migration
+          </td>
+        </tr>
+        <tr>
+          <td><code>CodeQL</code> (<code>codeql.yml</code>, #58)</td>
+          <td>every PR; push to <code>main</code>; weekly</td>
+          <td>
+            <code>javascript-typescript</code> with the
+            <code>security-extended</code> queries
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Vercel's own Git deploys are off (<code>vercel.json</code>), so
+      <code>deploy.yml</code> is the only way to deploy. The build runs in
+      Actions with placeholder database URLs, and every route that reads data is
+      dynamic, so no page queries the database at build time.
+    </p>
+
+    <h3>5.2 The eight stages, all green</h3>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 24%" />
+        <col style="width: 22%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Rubric stage</th>
+          <th>Job</th>
+          <th>Latest run</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1. Lint (ESLint + Prettier)</td>
+          <td>CI <code>lint</code>, <code>format</code></td>
+          <td>
+            Run 48407483172 on <code>main</code> at <code>507bcad</code>, Dec 9
+            13:17 PST: success
+          </td>
+        </tr>
+        <tr>
+          <td>2. Type checking</td>
+          <td>CI <code>typecheck</code></td>
+          <td>same run: success</td>
+        </tr>
+        <tr>
+          <td>3. Unit and integration tests</td>
+          <td>
+            CI <code>unit</code>, <code>integration</code>,
+            <code>coverage</code>
+          </td>
+          <td>same run: 477, 342 and 819 tests passed</td>
+        </tr>
+        <tr>
+          <td>4. E2E tests (Playwright)</td>
+          <td>E2E <code>organizer</code></td>
+          <td>Run 48407482775 on <code>507bcad</code>: 4 of 4 passed</td>
+        </tr>
+        <tr>
+          <td>5. Security scan (<code>npm audit</code>)</td>
+          <td>CI <code>audit</code></td>
+          <td>
+            Run 48407483172: success; 5 moderate advisories (Stryker's dev
+            dependencies), none high
+          </td>
+        </tr>
+        <tr>
+          <td>6. AI PR review</td>
+          <td>AI review <code>review</code>, <code>post</code></td>
+          <td>
+            Run 48415861114 on PR #146, Dec 9 14:02 PST: success, review posted
+            at 14:03. On the latest code PR, #144: run 48195127522, then Ziqi's
+            C.L.E.A.R. approval
+          </td>
+        </tr>
+        <tr>
+          <td>7. Preview deploy (Vercel)</td>
+          <td>Deploy <code>preview</code></td>
+          <td>
+            Run 48415861128 on PR #146: success, preview deployment at 14:03 PST
+          </td>
+        </tr>
+        <tr>
+          <td>8. Production deploy on merge</td>
+          <td>Deploy <code>tip</code>, <code>production</code></td>
+          <td>
+            Run 48407739685 after CI on <code>507bcad</code>: production
+            deployed Dec 9 13:20 PST, served at
+            <code>fair-n-square-ten.vercel.app</code>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <figure id="fig-ci" class="pair">
+      <div style="flex: 1.35">
+        <img src="img/github/ci-run-crop.png" alt="CI run on main" />
+      </div>
+      <div style="flex: 1">
+        <img src="img/github/deploy-run-crop.png" alt="Deploy run on main" />
+      </div>
+      <figcaption>
+        Left: CI on <code>main</code> at <code>507bcad</code> (the merge of PR
+        #142), all nine jobs green in 1 m 16 s. Right: the Deploy run that CI's
+        success started: <code>tip</code> confirmed the commit was still the tip
+        of <code>main</code>, then <code>production</code> migrated and deployed
+        it (1 m 12 s); <code>preview</code> runs only on PRs.
+      </figcaption>
+    </figure>
+
+    <h3>5.3 Branch protection and run history</h3>
+    <p>
+      <b>Branch protection on <code>main</code></b
+      >, turned on Dec 9: the ten CI and E2E checks are required
+      (<code>format</code>, <code>lint</code>, <code>typecheck</code>,
+      <code>unit</code>, <code>hooks</code>, <code>integration</code>,
+      <code>coverage</code>, <code>audit</code>, <code>secrets</code>,
+      <code>organizer</code>), one approving review is required, the rules apply
+      to admins, and force pushes and deletions are blocked. CodeQL, the AI
+      review and the preview are not required checks. PRs merged before Dec 9
+      were not gated by it (section 6.5).
+    </p>
+    <p>
+      <b>One exception after Dec 9.</b> On Dec 10, Yunhong had no time left to
+      review, so Ziqi decided to merge his last three PRs without her approval:
+      #154 (the blog fixes and the README's blog and video links), #153 (token
+      masking in the E2E reporter's output) and #151 (this report). Each got a
+      C.L.E.A.R. review from an independent Claude Code sub-agent started in
+      Ziqi's session, posted as a PR comment and labeled as AI input, not a
+      partner review. To merge, Ziqi's session removed the approval requirement,
+      merged the three PRs with merge commits after all ten required checks
+      passed, and put the requirement back to one approval. #151 still had
+      Yunhong's request for changes at <code>087c23f</code>; Ziqi's reply on
+      #151 answers each item, but she hadn't checked the answers. The checks and
+      the other rules stayed on throughout.
+    </p>
+    <table class="compact" style="width: 72%">
+      <thead>
+        <tr>
+          <th>Workflow</th>
+          <th>Runs and conclusions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>CI on <code>main</code> (since Dec 5)</td>
+          <td>39 success</td>
+        </tr>
+        <tr>
+          <td>CI on PRs</td>
+          <td>76 success, 2 failure, 1 cancelled</td>
+        </tr>
+        <tr>
+          <td>E2E on <code>main</code> (since Dec 6)</td>
+          <td>21 success, 3 failure (all on Dec 6, the day E2E landed)</td>
+        </tr>
+        <tr>
+          <td>Deploy on <code>main</code> (since Dec 4)</td>
+          <td>
+            38 success, 2 failure (Dec 6:
+            <code>P1001: Can't reach database server</code> at the production
+            migration; later deploys succeeded)
+          </td>
+        </tr>
+        <tr>
+          <td>Deploy on PRs</td>
+          <td>93 success, 1 cancelled</td>
+        </tr>
+        <tr>
+          <td>CodeQL on <code>main</code></td>
+          <td>36 success</td>
+        </tr>
+        <tr>
+          <td>AI review</td>
+          <td>91 success, 1 failure (PR #108, section 5.5), 2 cancelled</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small muted">
+      The pipeline was built between Dec 4 and Dec 6, so earlier PRs, such as #5
+      (Nov 20) and #15 and #16 (Dec 2), never ran through it.
+    </p>
+
+    <h3>5.4 Security gates</h3>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 22%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Gate</th>
+          <th>Evidence</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Pre-commit secret detection</td>
+          <td>
+            <code>.githooks/pre-commit</code> runs gitleaks on the staged
+            changes with <code>.gitleaks.toml</code> and blocks the commit when
+            gitleaks isn't installed. A check in a throwaway container: a clean
+            commit passed, a generated <code>ghp_…</code>-shaped token was
+            blocked (exit 1, <code>RuleID: github-pat</code>,
+            <code>Secret: REDACTED</code>), and a missing gitleaks was blocked
+            (<code>docs/p3-evidence/</code> §1). Each clone opts in with
+            <code>git config core.hooksPath .githooks</code>, so CI's
+            <code>secrets</code> job is the enforced backstop: 369 commits
+            scanned on <code>507bcad</code>, no leaks
+          </td>
+        </tr>
+        <tr>
+          <td>Custom gitleaks rules (#105)</td>
+          <td>
+            gitleaks 8.30.1's defaults missed a Postgres URL with a password and
+            a Claude OAuth token, so <code>.gitleaks.toml</code> adds a rule for
+            each; the <code>secrets</code> job checks that both, and a default
+            rule, still catch freshly generated samples
+          </td>
+        </tr>
+        <tr>
+          <td>Dependency scanning</td>
+          <td>
+            <code>npm audit --audit-level=high</code> in CI;
+            <code>package.json</code> overrides <code>effect</code> to 3.22.1
+            because Prisma 7.10.1 pins a version with a high advisory
+          </td>
+        </tr>
+        <tr>
+          <td>SAST</td>
+          <td>
+            CodeQL <code>security-extended</code> on every PR, every push and
+            weekly: 1 open alert,
+            <code>js/incomplete-url-substring-sanitization</code> in a test
+            helper (<code>src/lib/security-headers.test.ts:185</code>)
+          </td>
+        </tr>
+        <tr>
+          <td>Security sub-agent</td>
+          <td>
+            <code>security-reviewer</code> (Read, Grep and Glob only), run on
+            saved diffs before PRs; its question on PR #104 led to a RED/GREEN
+            fix for a race (section 3)
+          </td>
+        </tr>
+        <tr>
+          <td>Definition of Done</td>
+          <td>
+            <code>CLAUDE.md</code>: every new action or query calls
+            <code>requireEventRole</code>, validates with Zod, and has a test
+            proving unauthorized roles are rejected; no secrets in code, logs or
+            client bundles; judge screens checked at 375 px
+          </td>
+        </tr>
+        <tr>
+          <td>OWASP Top 10 in <code>CLAUDE.md</code></td>
+          <td>
+            <code>@docs/claude/security.md</code>, "Security (OWASP Top 10)":
+            access control, injection, cryptographic failures and secrets,
+            misconfiguration, vulnerable components, authentication, integrity
+            and SSRF, E2E secrets, the gates and where each runs, and logging
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>5.5 Two incidents and what changed</h3>
+    <ul>
+      <li>
+        <b>The AI review's output was withheld (#105, #110).</b> On PR #108 (Dec
+        5), GitHub refused to pass on the review because it "may contain
+        secret". We couldn't see what triggered it, so Ziqi revoked the Claude
+        OAuth token and set a new one. The audit (#105) found no secret in the
+        tree or the history, and added the custom gitleaks rules. The hardening
+        (#110, PR #111) cut the review down to what it needs: a step before
+        Claude writes the PR, its issues and the diff into
+        <code>.ai-review/</code>; Claude gets only the Read tool and no project
+        settings, with reads of <code>.git/</code>, <code>/proc</code>, the
+        runner's temp folder and home config denied, because even a read-only
+        command such as <code>rg --hidden</code> could read
+        <code>.git/config</code>, where the action keeps the job's token. A step
+        after Claude fails unless the session had only Read and no MCP servers,
+        and refuses a review shaped like a token; a separate job with no
+        checkout posts it. 15 tests in
+        <code>.github/tests/ai-review.test.mjs</code> check this.
+      </li>
+      <li>
+        <b>Clerk tokens in public E2E logs and reports (#144, #152).</b> When a
+        test ended with a Clerk request in flight,
+        <code>@clerk/testing</code> logged the request's full URL, including
+        <code>__clerk_db_jwt</code> for the E2E test instance, in public CI
+        logs. Yunhong's fix masks <code>__clerk_db_jwt</code> and
+        <code>__clerk_testing_token</code> in all console output
+        (<code>e2e/support/redact-logs.ts</code>, 8 unit tests, each of 8
+        mutations caught); a later run printed
+        <code>__clerk_db_jwt=[redacted]</code>. Ziqi found 22 of the 72 E2E runs
+        since Dec 6 with unmasked values and deleted those logs. Ziqi reports
+        revoking the test user's sessions in the Clerk test application that
+        night (Sprint 2 retro; Ziqi's Dec 9 standup in #126). That didn't close
+        the incident: the HTML reports that <code>e2e.yml</code> uploaded as
+        <code>playwright-report</code> artifacts recorded
+        <code>@clerk/testing</code>'s requests with their URLs, and #144 masks
+        only console output. Yunhong's review of this report (Dec 9) says the 59
+        such artifacts that existed on Dec 8 were scanned and held raw
+        test-instance tokens; the 9 uploaded later weren't scanned. At Ziqi's
+        request, Claude Code deleted all 68 unexpired ones through the GitHub
+        API on Dec 9 at 18:54 PST. Yunhong's #152 (merged Dec 9, 19:04 PST)
+        stops the upload: CI writes no HTML report and uploads only the PNG
+        screenshots of a failed run. Claude Code then deleted the last six
+        <code>playwright-report</code> artifacts, from runs before #152 merged,
+        at 19:06 PST (the time is from Ziqi's session; GitHub doesn't show when
+        an artifact was deleted); on Dec 10 the repository had none left (<code
+          >gh api …/actions/artifacts</code
+        >). #153 (merged Dec 10) also masks the tokens in what the reporter
+        writes. The test instance's keys can't be the app's keys:
+        <code>playwright.config.ts</code> refuses keys that equal the app's or
+        aren't <code>pk_test_</code>/<code>sk_test_</code>.
+      </li>
+    </ul>
+
+    <h3>5.6 Production</h3>
+    <p>
+      The live app is at
+      <a href="https://fair-n-square-ten.vercel.app"
+        >https://fair-n-square-ten.vercel.app</a
+      >, on Vercel with Neon Postgres. Every response gets a
+      Content-Security-Policy (<code>default-src 'self'</code>,
+      <code>frame-ancestors 'none'</code>, <code>object-src 'none'</code>,
+      Clerk's hosts only where needed) and
+      <code>Referrer-Policy: strict-origin-when-cross-origin</code>; the build
+      fails if the Clerk publishable key is missing or malformed, so a bad key
+      can't change the policy. Known gaps: production uses Clerk's development
+      instance, <code>script-src</code> allows
+      <code>'unsafe-inline'</code> because there are no nonces, and the app sets
+      no HSTS or <code>X-Content-Type-Options</code> header itself.
+    </p>
+
+    <!-- ============================================================ 6 -->
+    <h2>6. Pair Process</h2>
+    <h3>6.1 Sprints</h3>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 11%" />
+        <col style="width: 13%" />
+        <col style="width: 38%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Sprint</th>
+          <th>Dates</th>
+          <th>Planning</th>
+          <th>Retrospective</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Sprint 1</td>
+          <td>Dec 3 – Dec 6</td>
+          <td>
+            <code>docs/sprints/sprint-1/planning.md</code> (PR #67, Dec 3): the
+            data model, CI, the Claude Code setup and the first production
+            deploy; the work split in #37
+          </td>
+          <td>
+            <code>docs/sprints/sprint-1/retro.md</code> (PRs #121, #129, #131,
+            Dec 6): what we shipped, reviews and merges, standups, the
+            contribution gap, and action items
+          </td>
+        </tr>
+        <tr>
+          <td>Sprint 2</td>
+          <td>Dec 7 – Dec 9</td>
+          <td>
+            <code>docs/sprints/sprint-2/planning.md</code> (PR #127, Dec 6):
+            deliverables out, production running the main path at the Dec 8
+            freeze, every PR with the partner's C.L.E.A.R. review and branch
+            protection, a standup a day, and "Yunhong leads the remaining code,
+            so the contribution gap narrows"; <i>k</i> = 2 for the demo event
+          </td>
+          <td>
+            <code>docs/sprints/sprint-2/retro.md</code> (PR #142, dated Dec 8):
+            results against each goal, PRs merged without a review, commits made
+            on the other's PR, contribution numbers, and action items
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Each sprint is a GitHub milestone. Both retros were written by both of us:
+      each wrote their own parts, and the other reviewed them.
+    </p>
+    <figure id="fig-milestones" class="half">
+      <img src="img/github/milestones-crop.png" alt="Milestones" />
+      <figcaption>
+        Milestones on Dec 9: Sprint 1, 19 of 19 closed; Sprint 2, 14 of 17
+        closed, with #64 (README links), #65 (blog, video, reflections,
+        Showcase) and #126 (standups) still open.
+      </figcaption>
+    </figure>
+    <p class="small muted">
+      Gaps: #44–#47, Yunhong's Sprint 2 features, have no milestone, 12 of the
+      13 closed issues in the Sprint 2 milestone were finished early, in Sprint
+      1, and neither milestone has been closed.
+    </p>
+
+    <h3>6.2 Issues with acceptance criteria</h3>
+    <p>
+      Project 3's feature issues name their user story or their part of #37, the
+      owner, the sprint and the issues they depend on, list the acceptance
+      criteria as checkboxes, and often end with open questions to settle before
+      the plan (#43 asks in which statuses assignment may run). There are 61
+      issues in all, 56 opened by Ziqi and 5 by Yunhong. The criteria are
+      written as testable statements, and the issue body becomes the test plan:
+      in strict TDD each criterion becomes one RED → GREEN step.
+      <code>CLAUDE.md</code> asks for Given/When/Then, but only 24 of the 61
+      issues use it, and only 9 for every criterion. The best examples are #3
+      (four criteria, each with its own Given, When and Then lines, including
+      signed-out users and non-organizers), #5 (six, with values such as
+      "weights 50/30/20 with scores 8/6/10 give 7.8", and a fast-check property)
+      and #78. Most main-path issues, such as #41, #43 and #59, use plain
+      checkbox criteria ("Tests cover all 16 pairs").
+    </p>
+
+    <h3>6.3 Branches and merges</h3>
+    <p>
+      80 of the 84 merged PRs use a
+      <code>&lt;type&gt;/&lt;issue&gt;-&lt;slug&gt;</code> branch, such as
+      <code>feat/43-assign-judges</code>; the other four are three HW4 setup
+      branches and one session-export branch. Each PR references its issue, and
+      some issues took more than one PR (#48's planning and retro, #65's blog
+      and reflections).
+      <b>All 84 were merged with a merge commit and none was squashed</b>, so
+      the RED and GREEN commits stay on <code>main</code>. Branch protection,
+      with one required approval and the ten checks, was turned on only on Dec 9
+      (section 5.3); the Sprint 2 plan had set it for Dec 7.
+    </p>
+
+    <h3>6.4 Async standups</h3>
+    <p>
+      Standups are comments on one issue per sprint (#49 and #126), with the
+      headings Done, Next and Blockers. GitHub's timestamps are the record, so
+      neither of us posts one for an earlier day.
+    </p>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 22%" />
+        <col style="width: 39%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Person</th>
+          <th>Sprint 1 (#49)</th>
+          <th>Sprint 2 (#126)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Ziqi (Odie) Yang</td>
+          <td>Dec 3, Dec 4, Dec 6 (3)</td>
+          <td>Dec 8, Dec 9 (2)</td>
+        </tr>
+        <tr>
+          <td>Yunhong Huang</td>
+          <td>Dec 5, Dec 6 (2)</td>
+          <td>Dec 8, Dec 9 (2)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      The minimum is 3 per sprint per partner, and only Ziqi's Sprint 1 meets
+      it: in all, Ziqi posted 5 and Yunhong 4. Both retros record the shortfall
+      ("Neither of us posted on 12/7"), and both Dec 8 posts say which day they
+      missed instead of backfilling it. Yunhong's Dec 9 standup was posted at
+      18:46 PST (GitHub shows Dec 10 UTC). Sprint 2 had only three days, so 3
+      standups meant one every day.
+    </p>
+    <figure id="fig-standups" class="half">
+      <img
+        src="img/github/issue49-standups.png"
+        alt="Sprint 1 standups issue"
+      />
+      <figcaption>
+        Issue #49, the Sprint 1 standups: the rules (three comments each by Dec
+        6, Done, Next and Blockers, never for an earlier day) and Ziqi's Dec 3
+        standup.
+      </figcaption>
+    </figure>
+
+    <h3>6.5 Pull request reviews</h3>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 46%" />
+        <col style="width: 27%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>89 merged PRs (<code>df84f3c</code>)</th>
+          <th class="num">Ziqi's PRs (54)</th>
+          <th class="num">Yunhong's PRs (35)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Partner C.L.E.A.R. review before merge</td>
+          <td class="num">5 (#100, a comment; #146–#149, approvals)</td>
+          <td class="num">25 (GitHub reviews)</td>
+        </tr>
+        <tr>
+          <td>Partner review only after merge</td>
+          <td class="num">9 (+ #89, sub-agent output)</td>
+          <td class="num">0</td>
+        </tr>
+        <tr>
+          <td>No partner review</td>
+          <td class="num">39 (25 in Project 3)</td>
+          <td class="num">10 (6 in Project 3)</td>
+        </tr>
+        <tr>
+          <td>Merged by</td>
+          <td class="num">Ziqi, all 54</td>
+          <td class="num">Ziqi 28, Yunhong 7</td>
+        </tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>
+        <b>The reviews went mostly one way.</b> Ziqi reviewed 25 of Yunhong's
+        PRs before they merged; Yunhong reviewed five of Ziqi's before merge
+        (#100, and #146–#149 once branch protection required it) and nine after.
+        Until Dec 9, <code>main</code> required no approval, and Ziqi merged his
+        own PRs without a review, six of them on Dec 6 alone (#119, #120, #121,
+        #123, #124, #127). In Sprint 2 the roles were planned the other way
+        round: Yunhong wrote the remaining code, and 11 of the 15 PRs merged in
+        Sprint 2's dates were hers, ten with Ziqi's approval before merge (#136
+        had none). The other four were Ziqi's docs PRs #146–#149, merged on the
+        evening of Dec 9 after Yunhong's approval.
+      </li>
+      <li>
+        <b
+          >Every partner review was drafted by Claude Code in the reviewer's
+          session, and its text says so.</b
+        >
+        Ziqi's from #129 on say he decided every point; only #113 has a separate
+        human sign-off comment. Yunhong's six post-merge reviews of Dec 8 still
+        say her own check and sign-off are pending. Her approvals of #146–#149
+        say Claude Code in her session checked the evidence and drafted the
+        text, and that she made the decision. Several approvals came seconds
+        before the merge, for example #129 (approved 15:20:16, merged 15:20:36)
+        and #152 (19:04:53, then 19:04:59), which Claude Code reviewed and
+        approved from Ziqi's account at his request; its review says Ziqi didn't
+        read the diff line by line.
+      </li>
+      <li>
+        <b>#142 (the Sprint 2 retro)</b> merged on Dec 9 before Yunhong had
+        reviewed Ziqi's parts, and Ziqi's PR comment says so. Ziqi's #146–#148
+        each carry an AI C.L.E.A.R. comment that calls itself "not the
+        independent partner review". Yunhong approved #146–#149 at 18:55 PST on
+        Dec 9, after those comments, and Ziqi merged #146, #148 and #149 at
+        18:57 and #147 at 19:04, all with merge commits.
+      </li>
+    </ul>
+
+    <h3>6.6 Contribution balance</h3>
+    <p>
+      Numbers from <code>main</code> at <code>df84f3c</code> (Dec 9, 19:05 PST,
+      the merge of PR #152), recounted on Dec 10 with the same commands as the
+      <code>507bcad</code> snapshot. This report's own PR (#151) and #153 and
+      #154 were still open then; all three merged later on Dec 10 (section 5.3).
+      Commit counts include docs, standup and setup commits and say nothing
+      about the effort behind each one.
+    </p>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 52%" />
+        <col style="width: 24%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th></th>
+          <th class="num">Ziqi (Odie) Yang</th>
+          <th class="num">Yunhong Huang</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Non-merge commits on <code>main</code>, all time</td>
+          <td class="num">229 (59.8%)</td>
+          <td class="num">154 (40.2%)</td>
+        </tr>
+        <tr>
+          <td>… Project 3 only (from Dec 3)</td>
+          <td class="num">171 (57.0%)</td>
+          <td class="num">129 (43.0%)</td>
+        </tr>
+        <tr>
+          <td>… Sprint 1 / Sprint 2 dates</td>
+          <td class="num">161 / 10</td>
+          <td class="num">89 / 40</td>
+        </tr>
+        <tr>
+          <td>Lines added, without the lockfile and session exports</td>
+          <td class="num">+21,053 (58.5%)</td>
+          <td class="num">+14,915 (41.5%)</td>
+        </tr>
+        <tr>
+          <td>
+            … app code and tests only (<code>src/</code>, <code>tests/</code>,
+            <code>e2e/</code>, <code>prisma/</code>)
+          </td>
+          <td class="num">+12,272 (55.9%)</td>
+          <td class="num">+9,663 (44.1%)</td>
+        </tr>
+        <tr>
+          <td>PRs merged, all time / Project 3</td>
+          <td class="num">54 / 40</td>
+          <td class="num">35 / 31</td>
+        </tr>
+        <tr>
+          <td>Partner GitHub reviews given</td>
+          <td class="num">30 on 25 PRs</td>
+          <td class="num">12 on 11 PRs (4 before merge)</td>
+        </tr>
+        <tr>
+          <td>Standups</td>
+          <td class="num">5</td>
+          <td class="num">4</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      The split moved during the project. At the Sprint 1 planning (Dec 3) the
+      non-merge commits were 59 and 25; at the end of Sprint 1, 214 and 83
+      (Yunhong 28%). Sprint 2's plan gave Yunhong the remaining code, and she
+      wrote 38 of its first 40 commits while Ziqi reviewed, which took her share
+      to 40.8% at the <code>507bcad</code> snapshot. On the evening of Dec 9,
+      Ziqi's #146–#149 added 8 commits and Yunhong's #152 added 2, which leaves
+      59.8% / 40.2%. Ziqi's #151, #153 and #154 add 15 more (8, 3 and 4), which
+      makes the split 61.3% / 38.7%. The review counts are on PRs merged by
+      <code>df84f3c</code>; Yunhong also requested changes twice on #151.
+    </p>
+
+    <!-- ============================================================ 7 -->
+    <h2>7. Documentation and Demo</h2>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 22%" />
+        <col style="width: 12%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Required</th>
+          <th>Status</th>
+          <th>Where</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>README with a Mermaid architecture diagram</td>
+          <td><span class="pill partial">Links pending</span></td>
+          <td>
+            <code>README.md</code>: overview and status per role, how scoring
+            works with the event state diagram, the architecture diagram (<a
+              class="fig"
+              href="#fig-arch"
+            ></a
+            >), repository layout, routes, a quickstart from a fresh clone (env
+            variable names, <code>db:generate</code>, migrations, seed, dev
+            server, gitleaks hook), every test and CI command, CI/CD and
+            security, the Claude Code setup, project status and a documentation
+            index. The links to the blog post and the video came with PR #154
+            (#64)
+          </td>
+        </tr>
+        <tr>
+          <td>Technical blog post</td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            Published on DEV under @odiethebest:
+            <a
+              href="https://dev.to/odiethebest/two-people-one-ai-writer-what-held-up-when-we-built-fair-n-square-with-claude-code-25g4"
+              >“Two People, One AI Writer”</a
+            >. Source in <code>docs/blog/post.md</code> (about 4,000 words, six
+            sections: why and how we worked, <code>CLAUDE.md</code> and skills,
+            writer/reviewer, testing with an AI writer, guardrails, takeaways)
+            with an AI disclosure; Ziqi's paragraphs in PR #146, the
+            pre-publication fixes in PR #154
+          </td>
+        </tr>
+        <tr>
+          <td>Video demonstration (5–10 min)</td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            On YouTube:
+            <a href="https://www.youtube.com/watch?v=eIhgoV8AgU4"
+              >youtube.com/watch?v=eIhgoV8AgU4</a
+            >, 9 min 35 s. Yunhong presents the project and our Claude Code
+            workflow on slides; Ziqi demos the live app (the progress board, the
+            normalized ranking, the team page) and a pull request on GitHub with
+            its AI review, human review and CI checks (#65)
+          </td>
+        </tr>
+        <tr>
+          <td>Individual reflections (500 words)</td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            Both on <code>main</code>: <code>docs/reflections/yunhong.md</code>
+            (about 590 words with its headings) and
+            <code>docs/reflections/ziqi.md</code> (PR #147, merged Dec 9, about
+            530 words); each with its own AI disclosure. Appendix B
+          </td>
+        </tr>
+        <tr>
+          <td>Showcase form</td>
+          <td><span class="tbd">TBD</span></td>
+          <td>Project name, URLs, thumbnail, video, blog link</td>
+        </tr>
+        <tr>
+          <td>Also</td>
+          <td></td>
+          <td>
+            <code>docs/prd.md</code>; <code>CLAUDE.md</code> and
+            <code>docs/claude/</code> (domain rules, conventions, testing
+            strategy, security, C.L.E.A.R.); explore notes in
+            <code>docs/explore/</code> and plans in <code>docs/plans/</code>;
+            <code>docs/sprints/</code>; session exports;
+            <code>docs/p3-evidence/</code> (browser checks, gitleaks hook test,
+            TDD re-run); <code>docs/README.md</code> indexes every folder
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ============================================================ 8 -->
+    <h2>8. Bonus</h2>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 24%" />
+        <col style="width: 13%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Bonus</th>
+          <th>Status</th>
+          <th>Evidence</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Property-based testing with fast-check (+3)</td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            21 properties in 10 files: the normalization invariant, seven
+            assignment properties, ranking, anomaly flags, visibility, the event
+            list, progress counts, score validation, rubric validation and a
+            form helper (section 4.4). Two found real bugs (#43, #78)
+          </td>
+        </tr>
+        <tr>
+          <td>Mutation testing with Stryker (+3)</td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            <code>npm run test:mutation</code> (#66,
+            <code>stryker.config.mjs</code>) mutates <code>src/domain</code> and
+            runs the unit tests against each change; it fails below an 80%
+            score. First run on Dec 6: <b>95.04%</b> (783 killed, 3 timed out,
+            39 survived, 2 with no coverage) in about 10 seconds; setting the
+            break threshold to 99 made it fail, so the gate works. Later runs
+            after #44, #46 and #45 scored 94.94%, 95.77% and 95.65% (Dec 7; all
+            36 mutants of <code>conflicts.ts</code> killed). A run on the final
+            <code>src/</code>, as of <code>main</code> at <code>df84f3c</code>,
+            scored <b>95.91%</b> on Dec 10 (1,051 killed, 3 timed out, 42
+            survived, 3 with no coverage, in 18 seconds), the same result as
+            Yunhong's run on that commit on Dec 9. Survivors are either a
+            missing test, then added, or a change no caller can see, listed in
+            <code>docs/explore/66-stryker.md</code>. Stryker copies only
+            <code>src/</code> and the test config into its sandbox, so it never
+            copies env files. Not in CI
+          </td>
+        </tr>
+        <tr>
+          <td>Agent SDK feature (+4)</td>
+          <td><span class="pill todo">Not built</span></td>
+          <td>
+            AI-drafted team feedback from judges' notes was the stretch goal
+            (<code>docs/prd.md</code>), with the safety rules already written in
+            <code>docs/claude/security.md</code>: notes are untrusted input,
+            read-only tools scoped to one team, drafts only, and an organizer
+            approves before a team sees anything. We didn't build it
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ============================================================ 9 -->
+    <h2>9. Limitations and What's Left</h2>
+    <ul>
+      <li>
+        <b>Deliverables not finished on Dec 10:</b> the Showcase form (#65). The
+        blog post is on DEV and the demo video on YouTube, and the README links
+        both (#154, #64).
+        <span class="tbd">TBD</span>
+      </li>
+      <li>
+        <b>Review process:</b> partner reviews went mostly one way, Ziqi merged
+        most of his PRs without a review, every partner review was drafted by
+        Claude Code, Yunhong's six post-merge reviews have no recorded sign-off,
+        and branch protection came only on Dec 9 (section 6.5). On Dec 10 Ziqi
+        merged #151, #153 and #154 without a partner approval, by removing the
+        approval requirement for those merges, after only an AI self-review
+        (section 5.3). Neither of us has a recorded use of the other's skill.
+      </li>
+      <li>
+        <b>Standups:</b> below 3 per sprint per partner in three of four cases
+        (section 6.4).
+      </li>
+      <li>
+        <b>Issues and milestones:</b> Given/When/Then in 24 of 61 issues;
+        #44–#47 have no milestone, and neither milestone is closed.
+      </li>
+      <li>
+        <b>TDD record:</b> some GREEN commits land seconds after their RED,
+        three sessions ran without a human stop at RED, two REDs first failed on
+        imports, and only #5 shows a full red → green → refactor cycle (section
+        4.2). <code>CLAUDE.md</code>'s lessons learned stopped at Nov 20.
+      </li>
+      <li>
+        <b>Production:</b> the app uses Clerk's development instance; the CSP
+        allows <code>'unsafe-inline'</code> scripts and there is no HSTS header
+        of our own; one CodeQL alert is open in a test helper. The UI isn't in
+        the coverage numbers, and E2E runs in Chromium only.
+      </li>
+      <li>
+        <b>Clerk test tokens in CI:</b> the <code>playwright-report</code>
+        artifacts held test-instance tokens until #152 stopped the upload on Dec
+        9, and none of them is left (section 5.5). #153, merged on Dec 10, also
+        masks the tokens in what the reporter writes.
+      </li>
+      <li>
+        <b>One rule and the code disagree:</b>
+        <code>docs/claude/domain-rules.md</code> says that after release "all
+        members see the ranking", but the code shows it only to organizers
+        (<code>src/server/queries/results.ts</code>) and teams
+        (<code>team-results.ts</code>); judges have no results view. Section 2.3
+        describes the code. Neither has been changed for this report.
+      </li>
+      <li>
+        <b>Screenshots:</b> the app screenshots come from local runs on the
+        seeded demo event, not production. On Dec 9 the production account held
+        no events, so the main path had not yet been walked there with that
+        account.
+      </li>
+    </ul>
+
+    <!-- ============================================================ A -->
+    <h2>Appendix A. RED → GREEN pairs per issue</h2>
+    <p class="small">
+      The 18 issues with at least one <code>[RED]</code> and one
+      <code>[GREEN]</code> commit subject on <code>main</code> at
+      <code>507bcad</code>, in order of their first RED. Times are PST; the gap
+      is from the last RED of a step to its GREEN. "Failing run recorded" means
+      the RED commit's body reports the failing tests.
+    </p>
+    <table class="compact">
+      <colgroup>
+        <col style="width: 21%" />
+        <col style="width: 52%" />
+        <col />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Issue (PR, author)</th>
+          <th>RED → GREEN (gap)</th>
+          <th>Failing run recorded</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>#5 scoring (PR #7, Yunhong)</td>
+          <td>
+            AC1 <code>25ec943</code> Nov 19 13:52 → <code>d0cf13e</code> 20:49;
+            AC2 → <code>3f7daaa</code> (8 min); AC3 → <code>9bc1b0a</code> (5
+            min); AC4 → <code>887f1ef</code> (10 min); REFACTOR
+            <code>4c60c19</code>; AC6 → <code>3b31a2f</code> (22 min)
+          </td>
+          <td>No; AC1 re-run on Dec 5 failed on assertions</td>
+        </tr>
+        <tr>
+          <td>#15 CSP headers (PR #21, Ziqi)</td>
+          <td>Three pairs on Dec 2, 60 s, 1 min 49 s and 40 min</td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td>#16 events list (PR #26, Ziqi)</td>
+          <td>Two pairs on Dec 2, 3 and 2 min</td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td>#78 criterion rows (PR #79, Ziqi)</td>
+          <td>
+            REFACTOR <code>6b12a49</code> first; <code>368386b</code> →
+            <code>d433ac2</code> Dec 4 (21 s)
+          </td>
+          <td>Yes, with a fast-check counterexample</td>
+        </tr>
+        <tr>
+          <td>#40 demo seed (PR #81, Ziqi)</td>
+          <td><code>6618db8</code> Dec 4 10:29 → <code>caca57c</code> 10:35</td>
+          <td>Yes: all 7 tests</td>
+        </tr>
+        <tr>
+          <td>#82 Clerk Protect CSP (PR #84, Yunhong)</td>
+          <td>Two pairs on Dec 4, 9 s and 2 s</td>
+          <td>Yes: 3 and 4 tests</td>
+        </tr>
+        <tr>
+          <td>#41 event status (PR #89, Ziqi)</td>
+          <td>Three pairs on Dec 4, 51 s, 37 s and 1 min 49 s</td>
+          <td>Yes: 19, 1 and 13 failed</td>
+        </tr>
+        <tr>
+          <td>#42 invites (PR #100, Ziqi)</td>
+          <td>Five steps on Dec 5: 17, 12, 14, 2 and 2 min</td>
+          <td>Yes: each an AssertionError</td>
+        </tr>
+        <tr>
+          <td>#57 judge scoring (PR #104, Yunhong)</td>
+          <td>
+            Three steps on Dec 5: 28 s, 61 s, and 7 min for the lock race (<code
+              >d981302</code
+            >
+            → <code>d418491</code>)
+          </td>
+          <td>Yes; "No human RED review: the session runs autonomously"</td>
+        </tr>
+        <tr>
+          <td>#60 team results (PR #106, Yunhong)</td>
+          <td>Two steps on Dec 5, 62 s and 64 s</td>
+          <td>Yes: 13 of 23, then 13</td>
+        </tr>
+        <tr>
+          <td>#43 judge assignment (PR #116, Ziqi)</td>
+          <td>
+            Six steps on Dec 5, 8 to 61 s; one extra RED (<code>be43c50</code>)
+            after fast-check found a counterexample
+          </td>
+          <td>
+            Yes; the PR says there were no human checkpoints between RED and
+            GREEN
+          </td>
+        </tr>
+        <tr>
+          <td>#59 results (PR #117, Ziqi)</td>
+          <td>Three steps on Dec 5, 20 to 30 s</td>
+          <td>Yes: 5, 5 and 12 failed</td>
+        </tr>
+        <tr>
+          <td>#109 deploy token scope (PR #118, Ziqi)</td>
+          <td>Two steps on Dec 5, 45 s and 24 s (workflow tests)</td>
+          <td>Yes: 4 of 6, then 2</td>
+        </tr>
+        <tr>
+          <td>#61 E2E infrastructure (PR #119, Ziqi)</td>
+          <td>Two steps on Dec 6, 2 min and 50 s</td>
+          <td>Yes: 7 of 8, then 8</td>
+        </tr>
+        <tr>
+          <td>#44 anomaly flags (PR #133, Yunhong)</td>
+          <td>
+            <code>96feda5</code>, <code>543a530</code>, <code>f72ef29</code> Dec
+            6 → <code>b8f8e47</code> 16:34 (20 min)
+          </td>
+          <td>
+            First RED failed on an import; the stub commit then "10 of 24 fail
+            on assertions"
+          </td>
+        </tr>
+        <tr>
+          <td>#47 team details (PR #135, Yunhong)</td>
+          <td>
+            <code>07fa8e7</code>, <code>997bb1d</code> Dec 6 →
+            <code>c9dd908</code> 20:53 (1 h 53 min)
+          </td>
+          <td>
+            First RED failed on missing modules; then 31 failed, AssertionError
+            each
+          </td>
+        </tr>
+        <tr>
+          <td>#46 progress board (PR #137, Yunhong)</td>
+          <td>
+            REFACTOR <code>779dfd3</code> first; two steps on Dec 7, 13 min and
+            63 s (the redirect fix from the browser check)
+          </td>
+          <td>Yes: 9 of 10 unit, 9 of 9 integration</td>
+        </tr>
+        <tr>
+          <td>
+            #45 conflicts (PR #139, and #140 for the denial logs, Yunhong)
+          </td>
+          <td>
+            <code>d63c5d0</code> Dec 7 14:39 → <code>5b11fd8</code> 14:45;
+            follow-up <code>2dd2e61</code>, <code>e92e9dd</code> →
+            <code>1ae4ee9</code> Dec 8 (about 1 h)
+          </td>
+          <td>Yes: 17 of 22 unit, 77 of 79 integration; 11 failed</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ============================================================ B -->
+    <h2 class="newpage">Appendix B. Individual reflections</h2>
+    <p class="small muted">
+      Each partner wrote their own reflection. They are reproduced as written
+      from <code>main</code>: Yunhong's from
+      <code>docs/reflections/yunhong.md</code>, and Ziqi's from
+      <code>docs/reflections/ziqi.md</code>, merged through PR #147 on Dec 9.
+      Each ends with its author's AI disclosure.
+    </p>
+    <!--html:reflections.html-->
+  </body>
+</html>
