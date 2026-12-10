@@ -1,6 +1,6 @@
 # Two People, One AI Writer: What Held Up When We Built Fair-n-Square with Claude Code
 
-> **Draft for review (#65).** Bracketed `[Yunhong: …]` and `[Ziqi: …]` notes mark where each of us adds our own words before we publish. Most technical claims link to their source, and the rest can be checked in [the repository](https://github.com/Odiethebest/Fair-n-Square).
+> **Draft for review (#65).** Most technical claims link to their source, and the rest can be checked in [the repository](https://github.com/Odiethebest/Fair-n-Square).
 
 ## 1. Why we built it, and how we worked
 
@@ -14,7 +14,7 @@ There are two of us, Ziqi and Yunhong, and Claude Code wrote nearly all of the c
 
 I chose this project because I frequently participate in hackathons and have always been curious about how judges evaluate projects, how scores from different judges are combined, and how final rankings are determined fairly. Building Fair-n-Square gave me an opportunity to explore these questions from the engineering side. Before starting, I expected AI-assisted development to mainly reduce the time spent writing code. However, I gradually realized that defining requirements, verifying results, and coordinating multiple agents could be more challenging than implementation itself. AI made coding faster, but it also made having a reliable development process more important.
 
-[Ziqi: One or two sentences on your role in the project and what you expected going in.]
+I handled the data model, the integration test setup, and parts of deployment in Sprint 1. Going into Sprint 2, I expected review to be the easier part once we had agreed on what each issue needed to do.
 
 ## 2. CLAUDE.md and custom skills
 
@@ -39,7 +39,7 @@ v2 says "Not done" when a definition is missing. It takes screenshots only of re
 
 **`/clear-review` (Yunhong)** reads a PR through GitHub MCP, drafts a C.L.E.A.R. review pinned to the head commit, waits for approval, and posts one comment. Its most instructive failure: [both v1 drafts](https://github.com/Odiethebest/Fair-n-Square/blob/main/.claude/skills/clear-review/CHANGELOG.md) used "Concise, Logical, Explicit, Adaptive, Reflective". That's a prompt-design acronym with the same letters, not the course's Context, Logic, Evidence, Architecture, Risk. The reviews looked confident and well structured, and they were wrong from the first heading. One run also proposed rebasing a pushed branch and having the author review their own PR. v2 hard-codes the five correct headings, checks project rules before recommending any process, traces each acceptance criterion, and audits its own MCP calls. It was validated on [PR #69](https://github.com/Odiethebest/Fair-n-Square/pull/69) and is tagged [`yunhong-skill-v1`](https://github.com/Odiethebest/Fair-n-Square/tree/yunhong-skill-v1) → [`yunhong-skill-v2`](https://github.com/Odiethebest/Fair-n-Square/tree/yunhong-skill-v2).
 
-[Ziqi: What surprised you most in the `/fix-issue` runs? What did having Codex answer every STOP teach you about where a human needs to be in the loop?]
+The `/fix-issue` sessions looked tidy in the transcript. Every STOP had an answer, and every answer came from Codex. The one I would take back is the STOP before the implementation commit. That's where I want to read the diff myself and check whether the tests would actually catch the change I'm worried about.
 
 The mistake with the C.L.E.A.R. acronym taught me that an agent can produce a well-structured and convincing response while following the wrong framework. My original skill used a different interpretation of C.L.E.A.R. from the one required by our course. The problem was not necessarily that the agent could not perform a review, but that I had not grounded its instructions in the correct source. A better approach would be to create a small validation script and representative test cases for the skill, checking whether its output covers Context, Logic, Evidence, Architecture, and Risk. I would also manually verify whether the evidence actually supports its conclusions. A correctly formatted response is not necessarily a correct response.
 
@@ -67,9 +67,9 @@ The automated reviewer earned its keep too. It flagged plans that broke their ow
 
 Our Sprint 1 retrospective is blunt about this ([retro](https://github.com/Odiethebest/Fair-n-Square/blob/main/docs/sprints/sprint-1/retro.md)). Reviews flowed mostly one way. Several PRs merged with no partner review at all. `main` required zero approvals and no passing checks, so a PR could merge while its E2E job was red. The retro names the cause in one sentence: "we treated review as the last step of our own work, not as a gate before merging."
 
-None of the rules above were wrong. They just weren't enforced by anything. A rule that depends on the author remembering to wait loses to a deadline. Turning on branch protection, with one required approval and the `CI` and `E2E` checks, is on our Sprint 2 plan ([planning](https://github.com/Odiethebest/Fair-n-Square/blob/main/docs/sprints/sprint-2/planning.md)).
+None of the rules above were wrong. They just weren't enforced by anything. A rule that depends on the author remembering to wait loses to a deadline. On December 9, we enabled branch protection on `main`. Merging now requires one approval, all nine CI checks, and the organizer E2E check.
 
-[Ziqi: What was it like reviewing AI-written PRs from your partner? When did you trust the automated C.L.E.A.R. review, and when did you overrule it?]
+I used the automated C.L.E.A.R. review to find places to look. I took a finding seriously when I could reproduce it from the diff or the test run. On PR #130, I recalculated the scores in the fixture and checked the failed run. Sorting by raw scores moved Comet from second to third, and the test failed on that row. I approved the PR because that exercise covered the ranking requirement and the integration tests already covered access before release. I left a suggestion to make the CLOSED-page check stronger ([PR #130 review](https://github.com/Odiethebest/Fair-n-Square/pull/130#pullrequestreview-6213969079)).
 
 I think one reason reviews did not consistently flow both ways was that we focused more on completing our assigned implementation tasks than on coordinating the review process. Working in separate branches made parallel development easier, but it also made it easier to overlook dependencies and review responsibilities. If I started this project again, I would establish branch protection, assign a reviewer to every pull request, and define explicit human approval checkpoints from the first day. I would also use GitHub Issues to make review responsibilities and dependencies visible instead of relying primarily on informal communication.
 
@@ -156,7 +156,7 @@ The automated reviewer needed guardrails too. On one run, GitHub withheld its ou
 
 The guardrail I found most valuable was the separation between test and production environments, especially when agents needed to interact with databases or authentication services. Using isolated worktrees and dedicated local test databases reduced the risk of one task interfering with another. Human approval checkpoints sometimes felt like overhead, particularly when the agent repeatedly stopped for confirmation during straightforward tasks. However, I learned that these checkpoints are important for consequential actions such as pushing changes, merging pull requests, or accessing sensitive configuration. I would keep those protections while reducing unnecessary approval requests for low-risk, reversible operations.
 
-[Ziqi: How did you decide to rotate the token and lock the AI review down, rather than just document the risk?]
+When GitHub held back the review output, we couldn't see the string that triggered the warning. I rotated the token because we couldn't rule out exposure. For the follow-up, the workflow already had everything Claude needed: the PR description, the issue, and the diff. We could write those to files, give Claude Read, and check the tool list after every run ([issue #110](https://github.com/Odiethebest/Fair-n-Square/issues/110)).
 
 ## 6. Takeaways
 
@@ -181,10 +181,10 @@ The guardrail I found most valuable was the separation between test and producti
 
 My most important lesson is that AI-assisted software engineering is not simply about generating code faster. It is about designing a process in which an agent's work can be independently verified. Clear requirements, meaningful tests, isolated environments, review evidence, and human accountability are all necessary parts of that process. I now see my role less as someone who asks an AI to implement features and more as an engineer who defines constraints, evaluates evidence, and takes responsibility for the final result.
 
-[Ziqi: Your single most important lesson from this project, in your own words.]
+Put branch protection in place before the first PR. I had already written down that we owed each other a review, and I still merged six PRs while trying to clear the backlog. Next time, I want the merge button to wait for my partner when I'm tempted to move on.
 
 ---
 
 ## AI disclosure
 
-This draft was written with Claude Code (Claude Opus 5.5) in Yunhong's session. Read-only research agents checked the claims against the repository and GitHub first. After Ziqi's review, Claude Code in Ziqi's session corrected the facts that review found wrong. About 90% of the current text is AI-drafted. The bracketed placeholders are for Yunhong's and Ziqi's own reflections, which Claude was told not to invent. Yunhong reviews and edits the whole draft, and Ziqi reviews it and adds the Ziqi paragraphs before we publish. The code described here was also mostly written by Claude Code, with both of us planning, reviewing, and making the decisions, as the commit trailers and PR disclosures in the repo record.
+This draft was written with Claude Code (Claude Opus 5.5) in Yunhong's session. Read-only research agents checked the claims against the repository and GitHub first. After Ziqi's review, Claude Code in Ziqi's session corrected the facts that review found wrong. About 90% of the current text is AI-drafted. The draft left bracketed placeholders for Yunhong's and Ziqi's own reflections, which Claude was told not to invent, and each of us has since filled in our own. Codex helped Ziqi draft Ziqi's five paragraphs, and Ziqi supplied the sentence in section 3 on branch protection's status on December 9. Claude Code in Ziqi's session put that text in place, turned its two bare links into Markdown links, formatted `/fix-issue` as code, and made its apostrophes straight to match the rest of the post. The code described here was also mostly written by Claude Code, with both of us planning, reviewing, and making the decisions, as the commit trailers and PR disclosures in the repo record.
