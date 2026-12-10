@@ -425,3 +425,4 @@ After Yunhong's second review of #151, sections 6.4–6.6 (and the review counts
   - Partner C.L.E.A.R. before merge: Ziqi's PRs 5 (#100, #146–#149); Yunhong's 25.
 - **Standups:** Yunhong's 12/9 standup on #126 was posted 12/10 02:46 UTC (12/9 18:46 PST), so Sprint 2 is Ziqi 2 and Yunhong 2, and the totals are 5 and 4.
 - **`playwright-report` artifacts:** `gh api repos/…/actions/artifacts` on 12/10 lists no unexpired `playwright-report` artifact (only `coverage-report`). The deletion of the last six at 19:06 PST on 12/9 is recorded in Ziqi's session, not on GitHub.
+- **Ziqi's last three PRs** (`git log --oneline --no-merges origin/main..<branch>`, 12/10 about 11:30 PST, with the report commit that records it): #151 8, #153 3, #154 4, all Ziqi's, so 15 more. With them, non-merge commits are Ziqi 244 and Yunhong 154 (61.3% / 38.7%).

@@ -1288,12 +1288,12 @@
         >).
       </li>
       <li>
-        <b>AI disclosure:</b> 63 of 84 merged PRs give an approximate
-        AI-generated percentage, and so do #146–#148, which were open then and
-        merged on Dec 9. Of the 66 merged in Project 3, 53 give a percentage,
-        the other 13 disclose AI use without one, and all name the tool. Most
-        say about 95% or 100%; the lowest is 80%. Many also say plainly that no
-        human had reviewed the code when the PR was opened.
+        <b>AI disclosure:</b> At <code>507bcad</code>, 63 of 84 merged PRs give
+        an approximate AI-generated percentage, and so do #146–#148, which were
+        open then and merged on Dec 9. Of the 66 merged in Project 3, 53 give a
+        percentage, the other 13 disclose AI use without one, and all name the
+        tool. Most say about 95% or 100%; the lowest is 80%. Many also say
+        plainly that no human had reviewed the code when the PR was opened.
       </li>
     </ul>
     <figure id="fig-reviews" class="pair">
@@ -1972,7 +1972,8 @@
         stops the upload: CI writes no HTML report and uploads only the PNG
         screenshots of a failed run. Claude Code then deleted the last six
         <code>playwright-report</code> artifacts, from runs before #152 merged,
-        at 19:06 PST; on Dec 10 the repository had none left (<code
+        at 19:06 PST (the time is from Ziqi's session; GitHub doesn't show when
+        an artifact was deleted); on Dec 10 the repository had none left (<code
           >gh api …/actions/artifacts</code
         >). #153 (merged Dec 10) also masks the tokens in what the reporter
         writes. The test instance's keys can't be the app's keys:
@@ -2301,8 +2302,8 @@
       wrote 38 of its first 40 commits while Ziqi reviewed, which took her share
       to 40.8% at the <code>507bcad</code> snapshot. On the evening of Dec 9,
       Ziqi's #146–#149 added 8 commits and Yunhong's #152 added 2, which leaves
-      59.8% / 40.2%. Ziqi's #151, #153 and #154 add about ten more, which makes
-      the split about 61% / 39%. The review counts are on PRs merged by
+      59.8% / 40.2%. Ziqi's #151, #153 and #154 add 15 more (8, 3 and 4), which
+      makes the split 61.3% / 38.7%. The review counts are on PRs merged by
       <code>df84f3c</code>; Yunhong also requested changes twice on #151.
     </p>
 

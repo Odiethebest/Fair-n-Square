@@ -45,9 +45,7 @@ Still open on Dec 10:
 Done after the snapshot:
 
 - The README's blog and video links (#154, #64). #151, #153 and #154 merged on Dec 10 without a partner approval: the approval requirement was removed for those merges and then restored (report section 5.3)
-
 - The demo video: on YouTube (<https://www.youtube.com/watch?v=eIhgoV8AgU4>, 9 min 35 s), linked in the title block, section 1, section 7 and section 9
-
 - The blog post: published on DEV on Dec 10 under @odiethebest, and the report links it (title block, section 1, section 7, section 9). The source is `docs/blog/post.md`; the pre-publication fixes are in #154
 - Yunhong's Sprint 2 standups in #126: Dec 8 and Dec 9 (section 6.4)
 - Yunhong's approval of #146–#149 (Dec 9, 18:55 PST), their merges, and the contribution numbers in section 6.6, recounted at `df84f3c`
