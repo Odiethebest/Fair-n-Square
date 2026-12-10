@@ -5,8 +5,9 @@
 # This is the one workflow besides deploy.yml that reads a secret: the E2E
 # Clerk instance's secret key, which can manage that instance's users. So
 # only the step that runs the tests gets it, fork PRs (which get no secrets)
-# skip the job, and the report it uploads holds no Playwright trace, which
-# would record Clerk's cookies. .github/tests/e2e.test.mjs checks this.
+# skip the job, and the only upload is a failed run's screenshots: no
+# Playwright trace, which would record Clerk's cookies, and no HTML report,
+# which records Clerk's token URLs. .github/tests/e2e.test.mjs checks this.
 #
 # Needs, set by a human: the secret E2E_CLERK_SECRET_KEY and the variables
 # E2E_CLERK_PUBLISHABLE_KEY and E2E_ORGANIZER_EMAIL (a user with no password).
