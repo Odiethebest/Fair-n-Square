@@ -40,6 +40,16 @@ export function installConsoleRedaction(target: ConsoleLike = console): void {
   flagged[INSTALLED] = true;
 }
 
+/** What installOutputRedaction needs: process.stdout and process.stderr have it. */
+export interface WriteTarget {
+  write(chunk: unknown, ...rest: unknown[]): boolean;
+}
+
+// RED stub (#61): the tests for installOutputRedaction fail on assertions.
+export function installOutputRedaction(target: WriteTarget): void {
+  void target;
+}
+
 function redactArg(arg: unknown): unknown {
   if (typeof arg === "string") return redactClerkTokens(arg);
   if (arg === null || typeof arg !== "object") return arg;
