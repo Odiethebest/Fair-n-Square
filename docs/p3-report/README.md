@@ -39,7 +39,7 @@ It writes the PDF in this folder (pass a path to write it elsewhere) and warns a
 ## Open items at the snapshot
 
 - The demo video and its link (#65)
-- The published blog post and its link. The draft is `docs/blog/post.md`, and Ziqi's paragraphs are in #146
+- The published blog post and its link. Done after the snapshot: published on DEV on Dec 10 under @odiethebest, and the report links it (title block, section 1, section 8, section 9). The source is `docs/blog/post.md`; the pre-publication fixes are in #154
 - The Showcase form (#65)
 - The README links to the blog and the video (#64)
 - Yunhong's Sprint 2 standups in #126 (one so far)
