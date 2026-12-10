@@ -106,7 +106,9 @@
             <a href="https://github.com/Odiethebest/Fair-n-Square"
               >https://github.com/Odiethebest/Fair-n-Square</a
             >
-            (public; <code>main</code> at <code>507bcad</code>)
+            (public; final <code>main</code> at <code>df84f3c</code>; most
+            counts are from <code>507bcad</code>, and the note below the rubric
+            map lists which are newer)
           </td>
         </tr>
         <tr>
@@ -150,9 +152,9 @@
         <tr>
           <td>Individual reflections</td>
           <td>
-            <code>docs/reflections/yunhong.md</code> (on <code>main</code>) and
-            <code>docs/reflections/ziqi.md</code> (PR #147); reproduced in
-            Appendix B
+            <code>docs/reflections/yunhong.md</code> and
+            <code>docs/reflections/ziqi.md</code>, both on <code>main</code>;
+            reproduced in Appendix B
           </td>
         </tr>
         <tr>
@@ -265,8 +267,8 @@
           <td class="num">+10</td>
           <td>8</td>
           <td>
-            fast-check properties; Stryker at 95.04% (break at 80%). No Agent
-            SDK feature
+            fast-check properties; Stryker at 95.91% on the final
+            <code>src/</code> (break at 80%). No Agent SDK feature
           </td>
         </tr>
       </tbody>
@@ -274,21 +276,24 @@
     <p class="small muted">
       Counts in this report were pulled read-only with <code>git</code> and
       <code>gh</code> on 2026-12-09 between 14:30 and 15:00 PST, from
-      <code>main</code> at <code>507bcad</code> (the merge of PR #142), which
-      production also serves. Ziqi's PRs #146–#148 (blog paragraphs, reflection,
-      five session exports) were open at that time. Sprint 1 ran Dec 3 – Dec 6
-      and Sprint 2 Dec 7 – Dec 9; work before Dec 3 is HW4 and HW5 in the same
-      repository. The app screenshots in section 2 come from the local browser
-      checks recorded in <code>docs/p3-evidence/</code> (Dec 5–7), so the
-      Next.js development indicator shows in a corner. The results page (<a
+      <code>main</code> at <code>507bcad</code> (the merge of PR #142); Ziqi's
+      PRs #146–#148 were open at that time. These parts are newer, recounted on
+      Dec 10 from the final <code>main</code> at <code>df84f3c</code> (Dec 9,
+      19:05 PST, the merge of PR #152), which production serves: the standups
+      (6.4), the PR reviews (3.7 and 6.5), the contribution balance (6.6), the
+      Stryker score (8), the deliverables' status (sections 1, 7 and 9), and
+      section 5.5's account of the <code>playwright-report</code> artifacts.
+      Everything else, such as test counts, coverage, run history and the
+      AI-disclosure count, is as of <code>507bcad</code>. Sprint 1 ran Dec 3 –
+      Dec 6 and Sprint 2 Dec 7 – Dec 9; work before Dec 3 is HW4 and HW5 in the
+      same repository. The app screenshots in section 2 come from the local
+      browser checks recorded in <code>docs/p3-evidence/</code> (Dec 5–7), so
+      the Next.js development indicator shows in a corner. The results page (<a
         class="fig"
         href="#fig-results"
       ></a
       >) was captured locally on Dec 9, because the production account held no
-      events. The GitHub screenshots were taken logged out on Dec 9. Section
-      5.5's account of the <code>playwright-report</code> artifacts is newer: it
-      comes from Yunhong's review of this report and their deletion, both on the
-      evening of Dec 9.
+      events. The GitHub screenshots were taken logged out on Dec 9.
     </p>
 
     <!-- ============================================================ 2 -->
@@ -556,10 +561,10 @@
       ></a
       >). While judging is open, the ranking is marked provisional and only
       organizers see it. After closing judging, the organizer releases it, which
-      makes the ranking visible to every member of the event. A team page shows
-      only the team's own details before release, then adds the ranking, the
-      team's averages per criterion, and the judges' comments without their
-      names (<a class="fig" href="#fig-team"></a>).
+      shows the ranking to every team in the event; judges don't get a results
+      view. A team page shows only the team's own details before release, then
+      adds the ranking, the team's averages per criterion, and the judges'
+      comments without their names (<a class="fig" href="#fig-team"></a>).
     </p>
     <div class="figrow">
       <figure id="fig-progress">
@@ -1251,16 +1256,19 @@
     </p>
     <ul>
       <li>
-        <b>Ziqi → Yunhong:</b> 24 PRs got a C.L.E.A.R. review before merge (29
-        GitHub reviews: 17 approvals, 3 changes requested, 9 comments), each
+        <b>Ziqi → Yunhong:</b> 25 PRs got a C.L.E.A.R. review before merge (30
+        GitHub reviews: 18 approvals, 3 changes requested, 9 comments), each
         naming all five letters. Each says Claude drafted it in Ziqi's session,
         which wrote none of the PR, and from #129 on, "Ziqi decided every
-        point".
+        point", except #152, where Claude Code reviewed and merged at Ziqi's
+        request.
       </li>
       <li>
-        <b>Yunhong → Ziqi:</b> 10 PRs got a C.L.E.A.R. review, only one before
-        merge (#100); the other nine came after merge, six of them on Dec 8 with
-        "Yunhong's own check and sign-off: pending" (section 6.5).
+        <b>Yunhong → Ziqi:</b> 14 merged PRs got a C.L.E.A.R. review, five
+        before merge (#100, and #146–#149 on Dec 9); the other nine came after
+        merge, six of them on Dec 8 with "Yunhong's own check and sign-off:
+        pending" (section 6.5). She also requested changes twice on this
+        report's PR, #151.
       </li>
       <li>
         <b>Reviews changed the code:</b> Ziqi's changes-requested review of #139
@@ -1275,11 +1283,11 @@
       </li>
       <li>
         <b>AI disclosure:</b> 63 of 84 merged PRs give an approximate
-        AI-generated percentage, and so do all three open ones (#146–#148). Of
-        the 66 merged in Project 3, 53 give a percentage, the other 13 disclose
-        AI use without one, and all name the tool. Most say about 95% or 100%;
-        the lowest is 80%. Many also say plainly that no human had reviewed the
-        code when the PR was opened.
+        AI-generated percentage, and so do #146–#148, which were open then and
+        merged on Dec 9. Of the 66 merged in Project 3, 53 give a percentage,
+        the other 13 disclose AI use without one, and all name the tool. Most
+        say about 95% or 100%; the lowest is 80%. Many also say plainly that no
+        human had reviewed the code when the PR was opened.
       </li>
     </ul>
     <figure id="fig-reviews" class="pair">
@@ -1933,16 +1941,21 @@
         since Dec 6 with unmasked values and deleted those logs. Ziqi reports
         revoking the test user's sessions in the Clerk test application that
         night (Sprint 2 retro; Ziqi's Dec 9 standup in #126). That didn't close
-        the incident: the HTML reports that <code>e2e.yml</code> uploads as
-        <code>playwright-report</code> artifacts record
+        the incident: the HTML reports that <code>e2e.yml</code> uploaded as
+        <code>playwright-report</code> artifacts recorded
         <code>@clerk/testing</code>'s requests with their URLs, and #144 masks
         only console output. Yunhong's review of this report (Dec 9) says the 59
         such artifacts that existed on Dec 8 were scanned and held raw
         test-instance tokens; the 9 uploaded later weren't scanned. At Ziqi's
         request, Claude Code deleted all 68 unexpired ones through the GitHub
-        API on Dec 9 at 18:54 PST. Yunhong's #152 stops the upload from carrying
-        the tokens; until it merges, each E2E run uploads a new report. The test
-        instance's keys can't be the app's keys:
+        API on Dec 9 at 18:54 PST. Yunhong's #152 (merged Dec 9, 19:04 PST)
+        stops the upload: CI writes no HTML report and uploads only the PNG
+        screenshots of a failed run. Claude Code then deleted the last six
+        <code>playwright-report</code> artifacts, from runs before #152 merged,
+        at 19:06 PST; on Dec 10 the repository had none left (<code
+          >gh api …/actions/artifacts</code
+        >). #153 (open) also masks the tokens in what the reporter writes. The
+        test instance's keys can't be the app's keys:
         <code>playwright.config.ts</code> refuses keys that equal the app's or
         aren't <code>pk_test_</code>/<code>sk_test_</code>.
       </li>
@@ -2094,15 +2107,17 @@
         <tr>
           <td>Yunhong Huang</td>
           <td>Dec 5, Dec 6 (2)</td>
-          <td>Dec 8 (1, as of Dec 9 14:45 PST) <span class="tbd">TBD</span></td>
+          <td>Dec 8, Dec 9 (2)</td>
         </tr>
       </tbody>
     </table>
     <p>
       The minimum is 3 per sprint per partner, and only Ziqi's Sprint 1 meets
-      it. Both retros record the shortfall ("Neither of us posted on 12/7"), and
-      both Dec 8 posts say which day they missed instead of backfilling it.
-      Sprint 2 had only three days, so 3 standups meant one every day.
+      it: in all, Ziqi posted 5 and Yunhong 4. Both retros record the shortfall
+      ("Neither of us posted on 12/7"), and both Dec 8 posts say which day they
+      missed instead of backfilling it. Yunhong's Dec 9 standup was posted at
+      18:46 PST (GitHub shows Dec 10 UTC). Sprint 2 had only three days, so 3
+      standups meant one every day.
     </p>
     <figure id="fig-standups" class="half">
       <img
@@ -2125,16 +2140,16 @@
       </colgroup>
       <thead>
         <tr>
-          <th>84 merged PRs</th>
-          <th class="num">Ziqi's PRs (50)</th>
-          <th class="num">Yunhong's PRs (34)</th>
+          <th>89 merged PRs (<code>df84f3c</code>)</th>
+          <th class="num">Ziqi's PRs (54)</th>
+          <th class="num">Yunhong's PRs (35)</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td>Partner C.L.E.A.R. review before merge</td>
-          <td class="num">1 (#100, a comment)</td>
-          <td class="num">24 (GitHub reviews)</td>
+          <td class="num">5 (#100, a comment; #146–#149, approvals)</td>
+          <td class="num">25 (GitHub reviews)</td>
         </tr>
         <tr>
           <td>Partner review only after merge</td>
@@ -2148,21 +2163,23 @@
         </tr>
         <tr>
           <td>Merged by</td>
-          <td class="num">Ziqi, all 50</td>
-          <td class="num">Ziqi 27, Yunhong 7</td>
+          <td class="num">Ziqi, all 54</td>
+          <td class="num">Ziqi 28, Yunhong 7</td>
         </tr>
       </tbody>
     </table>
     <ul>
       <li>
-        <b>The reviews went mostly one way.</b> Ziqi reviewed 24 of Yunhong's
-        PRs before they merged; Yunhong reviewed one of Ziqi's before merge and
-        nine after. Until Dec 9, <code>main</code> required no approval, and
-        Ziqi merged his own PRs without a review, six of them on Dec 6 alone
-        (#119, #120, #121, #123, #124, #127). In Sprint 2 the roles were planned
-        the other way round: Yunhong wrote the remaining code, and all ten PRs
-        merged in Sprint 2's dates were hers, nine with Ziqi's approval before
-        merge (#136 had none).
+        <b>The reviews went mostly one way.</b> Ziqi reviewed 25 of Yunhong's
+        PRs before they merged; Yunhong reviewed five of Ziqi's before merge
+        (#100, and #146–#149 once branch protection required it) and nine after.
+        Until Dec 9, <code>main</code> required no approval, and Ziqi merged his
+        own PRs without a review, six of them on Dec 6 alone (#119, #120, #121,
+        #123, #124, #127). In Sprint 2 the roles were planned the other way
+        round: Yunhong wrote the remaining code, and 11 of the 15 PRs merged in
+        Sprint 2's dates were hers, ten with Ziqi's approval before merge (#136
+        had none). The other four were Ziqi's docs PRs #146–#149, merged on the
+        evening of Dec 9 after Yunhong's approval.
       </li>
       <li>
         <b
@@ -2171,25 +2188,31 @@
         >
         Ziqi's from #129 on say he decided every point; only #113 has a separate
         human sign-off comment. Yunhong's six post-merge reviews of Dec 8 still
-        say her own check and sign-off are pending. Several approvals came
-        seconds before the merge, for example #129 (approved 15:20:16, merged
-        15:20:36).
+        say her own check and sign-off are pending. Her approvals of #146–#149
+        say Claude Code in her session checked the evidence and drafted the
+        text, and that she made the decision. Several approvals came seconds
+        before the merge, for example #129 (approved 15:20:16, merged 15:20:36)
+        and #152 (19:04:53, then 19:04:59), which Claude Code reviewed and
+        approved from Ziqi's account at his request; its review says Ziqi didn't
+        read the diff line by line.
       </li>
       <li>
         <b>#142 (the Sprint 2 retro)</b> merged on Dec 9 before Yunhong had
-        reviewed Ziqi's parts, and Ziqi's PR comment says so. Ziqi's three open
-        PRs (#146–#148) each carry an AI C.L.E.A.R. comment that calls itself
-        "not the independent partner review" and are waiting for Yunhong's
-        approval, which branch protection now requires.
-        <span class="tbd">TBD</span>
+        reviewed Ziqi's parts, and Ziqi's PR comment says so. Ziqi's #146–#148
+        each carry an AI C.L.E.A.R. comment that calls itself "not the
+        independent partner review". Yunhong approved #146–#149 at 18:55 PST on
+        Dec 9, after those comments, and Ziqi merged #146, #148 and #149 at
+        18:57 and #147 at 19:04, all with merge commits.
       </li>
     </ul>
 
     <h3>6.6 Contribution balance</h3>
     <p>
-      Numbers from <code>main</code> at <code>507bcad</code>. Commit counts
-      include docs, standup and setup commits and say nothing about the effort
-      behind each one.
+      Numbers from <code>main</code> at <code>df84f3c</code> (Dec 9, 19:05 PST,
+      the merge of PR #152), recounted on Dec 10 with the same commands as the
+      <code>507bcad</code> snapshot. This report's own PR (#151) and #153 and
+      #154 were still open. Commit counts include docs, standup and setup
+      commits and say nothing about the effort behind each one.
     </p>
     <table class="compact">
       <colgroup>
@@ -2207,23 +2230,23 @@
       <tbody>
         <tr>
           <td>Non-merge commits on <code>main</code>, all time</td>
-          <td class="num">221 (59.2%)</td>
-          <td class="num">152 (40.8%)</td>
+          <td class="num">229 (59.8%)</td>
+          <td class="num">154 (40.2%)</td>
         </tr>
         <tr>
           <td>… Project 3 only (from Dec 3)</td>
-          <td class="num">163 (56.2%)</td>
-          <td class="num">127 (43.8%)</td>
+          <td class="num">171 (57.0%)</td>
+          <td class="num">129 (43.0%)</td>
         </tr>
         <tr>
           <td>… Sprint 1 / Sprint 2 dates</td>
-          <td class="num">161 / 2</td>
-          <td class="num">89 / 38</td>
+          <td class="num">161 / 10</td>
+          <td class="num">89 / 40</td>
         </tr>
         <tr>
           <td>Lines added, without the lockfile and session exports</td>
-          <td class="num">+21,014 (58.6%)</td>
-          <td class="num">+14,874 (41.4%)</td>
+          <td class="num">+21,053 (58.5%)</td>
+          <td class="num">+14,915 (41.5%)</td>
         </tr>
         <tr>
           <td>
@@ -2235,18 +2258,18 @@
         </tr>
         <tr>
           <td>PRs merged, all time / Project 3</td>
-          <td class="num">50 / 36</td>
-          <td class="num">34 / 30</td>
+          <td class="num">54 / 40</td>
+          <td class="num">35 / 31</td>
         </tr>
         <tr>
           <td>Partner GitHub reviews given</td>
-          <td class="num">29 on 24 PRs</td>
-          <td class="num">8 on 7 PRs (all after merge)</td>
+          <td class="num">30 on 25 PRs</td>
+          <td class="num">12 on 11 PRs (4 before merge)</td>
         </tr>
         <tr>
           <td>Standups</td>
           <td class="num">5</td>
-          <td class="num">3</td>
+          <td class="num">4</td>
         </tr>
       </tbody>
     </table>
@@ -2254,11 +2277,13 @@
       The split moved during the project. At the Sprint 1 planning (Dec 3) the
       non-merge commits were 59 and 25; at the end of Sprint 1, 214 and 83
       (Yunhong 28%). Sprint 2's plan gave Yunhong the remaining code, and she
-      wrote 38 of its 40 commits while Ziqi reviewed, which took Yunhong's share
-      to 40.8%. Ziqi's open PRs add more: #146–#148 have 6 commits, and #149 and
-      this report's #151 add more, so if nothing else lands the share moves to
-      about 60% / 40%.
-      <span class="tbd">TBD</span> final numbers after the last merges.
+      wrote 38 of its first 40 commits while Ziqi reviewed, which took her share
+      to 40.8% at the <code>507bcad</code> snapshot. On the evening of Dec 9,
+      Ziqi's #146–#149 added 8 commits and Yunhong's #152 added 2, which leaves
+      59.8% / 40.2%. Ziqi's three open PRs (#151, #153, #154) hold 8 more, so if
+      they merge as they are, the split becomes about 61% / 39%. The review
+      counts are on merged PRs; Yunhong also requested changes twice on the open
+      #151.
     </p>
 
     <!-- ============================================================ 7 -->
@@ -2290,8 +2315,8 @@
             variable names, <code>db:generate</code>, migrations, seed, dev
             server, gitleaks hook), every test and CI command, CI/CD and
             security, the Claude Code setup, project status and a documentation
-            index. Still missing: links to the blog post and the video (#64,
-            #65)
+            index. Still missing on <code>main</code>: the blog link (in the
+            open PR #154) and the video link (#64, #65)
           </td>
         </tr>
         <tr>
@@ -2319,12 +2344,12 @@
         </tr>
         <tr>
           <td>Individual reflections (500 words)</td>
-          <td><span class="pill partial">1 of 2 merged</span></td>
+          <td><span class="pill done">Done</span></td>
           <td>
-            <code>docs/reflections/yunhong.md</code> (on <code>main</code>,
-            about 590 words with its headings) and
-            <code>docs/reflections/ziqi.md</code> (PR #147, about 530 words);
-            each with its own AI disclosure. Appendix B
+            Both on <code>main</code>: <code>docs/reflections/yunhong.md</code>
+            (about 590 words with its headings) and
+            <code>docs/reflections/ziqi.md</code> (PR #147, merged Dec 9, about
+            530 words); each with its own AI disclosure. Appendix B
           </td>
         </tr>
         <tr>
@@ -2384,13 +2409,16 @@
             score. First run on Dec 6: <b>95.04%</b> (783 killed, 3 timed out,
             39 survived, 2 with no coverage) in about 10 seconds; setting the
             break threshold to 99 made it fail, so the gate works. Later runs
-            after #44, #46 and #45 scored 94.94%, 95.77% and <b>95.65%</b> (Dec
-            7, the latest; all 36 mutants of <code>conflicts.ts</code> killed).
-            Survivors are either a missing test, then added, or a change no
-            caller can see, listed in <code>docs/explore/66-stryker.md</code>.
-            Stryker copies only <code>src/</code> and the test config into its
-            sandbox, so it never copies env files. Not in CI, and not re-run on
-            <code>507bcad</code>
+            after #44, #46 and #45 scored 94.94%, 95.77% and 95.65% (Dec 7; all
+            36 mutants of <code>conflicts.ts</code> killed). A run on the final
+            <code>src/</code>, as of <code>main</code> at <code>df84f3c</code>,
+            scored <b>95.91%</b> on Dec 10 (1,051 killed, 3 timed out, 42
+            survived, 3 with no coverage, in 18 seconds), the same result as
+            Yunhong's run on that commit on Dec 9. Survivors are either a
+            missing test, then added, or a change no caller can see, listed in
+            <code>docs/explore/66-stryker.md</code>. Stryker copies only
+            <code>src/</code> and the test config into its sandbox, so it never
+            copies env files. Not in CI
           </td>
         </tr>
         <tr>
@@ -2411,11 +2439,10 @@
     <h2>9. Limitations and What's Left</h2>
     <ul>
       <li>
-        <b>Deliverables not finished at this snapshot:</b> the video, the
-        Showcase form, and the README links to the blog and video (#64, #65).
-        The blog post has since been published on DEV. Ziqi's blog paragraphs,
-        reflection and five session exports (#146–#148) wait for Yunhong's
-        approval.
+        <b>Deliverables not finished on Dec 10:</b> the video and the Showcase
+        form (#65), and the README's video link (#64); the README's blog link is
+        in the open PR #154. The blog post is published on DEV, and Ziqi's
+        #146–#149 merged on Dec 9 after Yunhong's approval.
         <span class="tbd">TBD</span>
       </li>
       <li>
@@ -2446,10 +2473,18 @@
         the coverage numbers, and E2E runs in Chromium only.
       </li>
       <li>
-        <b>Clerk test tokens in CI artifacts:</b> until #152 merges, each E2E
-        run uploads a <code>playwright-report</code> artifact that can hold
-        test-instance tokens, so the ones uploaded after Dec 9, 18:54 PST still
-        have to be deleted (section 5.5).
+        <b>Clerk test tokens in CI:</b> the <code>playwright-report</code>
+        artifacts held test-instance tokens until #152 stopped the upload on Dec
+        9, and none of them is left (section 5.5). #153, which also masks the
+        tokens in what the reporter writes, is still open.
+      </li>
+      <li>
+        <b>One rule and the code disagree:</b>
+        <code>docs/claude/domain-rules.md</code> says that after release "all
+        members see the ranking", but the code shows it only to organizers
+        (<code>src/server/queries/results.ts</code>) and teams
+        (<code>team-results.ts</code>); judges have no results view. Section 2.3
+        describes the code. Neither has been changed for this report.
       </li>
       <li>
         <b>Screenshots:</b> the app screenshots come from local runs on the
@@ -2618,11 +2653,11 @@
     <!-- ============================================================ B -->
     <h2 class="newpage">Appendix B. Individual reflections</h2>
     <p class="small muted">
-      Each partner wrote their own reflection. They are reproduced as written:
-      Yunhong's from <code>docs/reflections/yunhong.md</code> on
-      <code>main</code>, Ziqi's from <code>docs/reflections/ziqi.md</code> in PR
-      #147, which is waiting for review. Each ends with its author's AI
-      disclosure.
+      Each partner wrote their own reflection. They are reproduced as written
+      from <code>main</code>: Yunhong's from
+      <code>docs/reflections/yunhong.md</code>, and Ziqi's from
+      <code>docs/reflections/ziqi.md</code>, merged through PR #147 on Dec 9.
+      Each ends with its author's AI disclosure.
     </p>
     <!--html:reflections.html-->
   </body>

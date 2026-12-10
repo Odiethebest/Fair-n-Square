@@ -400,3 +400,28 @@ Command: `jq` over `body`. A PR counts as having a percentage when a line has bo
    - The past branch-protection state (the API shows only the current state).
    - Whether a human read each Claude-drafted review beyond what its text says.
    - Standups or reviews outside GitHub (none found in `docs/`).
+
+## Update: recount at `df84f3c` (2026-12-10, 10:50 PST)
+
+After Yunhong's second review of #151, sections 6.4–6.6 (and the review counts in 3.7) were recounted on the final `main`, `df84f3c` (12/9 19:05 PST, the merge of #152), with the same commands as above. `git rev-parse --short origin/main` gave `df84f3c`. Open at this time: #151 (this report), #153, #154, all Ziqi's.
+
+- **Merged since the snapshot** (`gh pr list --state merged`, PST): #146 18:57:31, #148 18:57:34, #149 18:57:38, #147 19:04:33 (all Ziqi's, merged by Ziqi), and #152 19:04:59 (Yunhong's, merged by Ziqi). All have merge commits.
+- **Commits** (`git log origin/main --no-merges --format=%an | sort | uniq -c`, with `--since`/`--until` in PST):
+
+  |                            | Ziqi | Yunhong | Ziqi share | Yunhong share |
+  | -------------------------- | ---- | ------- | ---------- | ------------- |
+  | All time                   | 229  | 154     | 59.8%      | 40.2%         |
+  | From 12/3 (Project 3)      | 171  | 129     | 57.0%      | 43.0%         |
+  | Sprint 1 dates (12/3–12/6) | 161  | 89      |            |               |
+  | Sprint 2 dates (12/7–12/9) | 10   | 40      |            |               |
+
+  #146–#149 added 8 of Ziqi's commits and #152 2 of Yunhong's. No commit on `main` is dated 12/10.
+
+- **Lines added** (same `--numstat` command and exclusions): without the lockfile and session exports, Ziqi +21,053 / −1,291 and Yunhong +14,915 / −634 (58.5% / 41.5%); app code and tests only, unchanged at +12,272 and +9,663 (55.9% / 44.1%); all files +68,851 and +42,176.
+- **PRs merged:** 89 in all: Ziqi 54 (40 from 12/3), all merged by Ziqi; Yunhong 35 (31 from 12/3), merged by Ziqi 28 and Yunhong 7. In Sprint 2's dates: Yunhong 11 (#136–#145, #152), Ziqi 4 (#146–#149).
+- **Partner reviews** (`gh pr list --state all --search "reviewed-by:<partner> author:<author>"`, then `gh api …/pulls/<n>/reviews`):
+  - Yunhong on Ziqi's PRs: the 8 reviews on 7 PRs above, plus APPROVED on #146, #147, #148 and #149 (all 12/9 18:55 PST, before the merges), so 12 reviews on 11 merged PRs. Also 2 CHANGES_REQUESTED on the open #151 (12/9 18:27 and 19:31 PST). Each of the four approvals ends "Claude Code (Claude Opus 5.5) in Yunhong's session … drafted this text … Yunhong made the decision".
+  - Ziqi on Yunhong's PRs: the 29 reviews on 24 PRs above, plus APPROVED on #152 (19:04:53, six seconds before the merge), so 30 on 25 PRs, 18 of them approvals. The #152 review names all five letters and says "Ziqi asked Claude Code to review this PR and merge it if it holds up. Ziqi didn't read the diff line by line."
+  - Partner C.L.E.A.R. before merge: Ziqi's PRs 5 (#100, #146–#149); Yunhong's 25.
+- **Standups:** Yunhong's 12/9 standup on #126 was posted 12/10 02:46 UTC (12/9 18:46 PST), so Sprint 2 is Ziqi 2 and Yunhong 2, and the totals are 5 and 4.
+- **`playwright-report` artifacts:** `gh api repos/…/actions/artifacts` on 12/10 lists no unexpired `playwright-report` artifact (only `coverage-report`). The deletion of the last six at 19:06 PST on 12/9 is recorded in Ziqi's session, not on GitHub.

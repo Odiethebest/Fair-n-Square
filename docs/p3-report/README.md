@@ -2,7 +2,7 @@
 
 The Project 3 report, [`CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf`](CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf) (31 pages, US Letter), and everything it is built from (#150). It follows the format of our Project 2 report: HTML and CSS printed to PDF by headless Chromium.
 
-- **Snapshot:** the numbers are as of 2026-12-09, 14:30–15:00 PST, with `main` at `507bcad` and #146–#148 still open. Red **TBD** labels mark what wasn't done by then (see [Open items](#open-items-at-the-snapshot)).
+- **Snapshot:** most numbers are as of 2026-12-09, 14:30–15:00 PST, with `main` at `507bcad` and #146–#148 still open. After Yunhong's second review, the standups, PR reviews (sections 3.7 and 6.5), contribution balance, Stryker score, deliverables' status and the artifact account in 5.5 were recounted on 2026-12-10 on the final `main`, `df84f3c`; the note below the rubric map in section 1 lists them, and `data/facts-pair-process.md` ends with the recount. Red **TBD** labels mark what still isn't done (see [Open items](#open-items-at-the-snapshot)).
 - **How it was made:** Claude Code (Claude Opus 5.5) wrote the report in Ziqi's session, at Ziqi's request. It worked from the fact sheets in `data/`, which it collected read-only from git and GitHub. The reflections in Appendix B are the authors' own words.
 
 ## Rebuild
@@ -38,10 +38,15 @@ It writes the PDF in this folder (pass a path to write it elsewhere) and warns a
 
 ## Open items at the snapshot
 
+Still open on Dec 10:
+
 - The demo video and its link (#65)
-- The published blog post and its link. Done after the snapshot: published on DEV on Dec 10 under @odiethebest, and the report links it (title block, section 1, section 8, section 9). The source is `docs/blog/post.md`; the pre-publication fixes are in #154
 - The Showcase form (#65)
-- The README links to the blog and the video (#64)
-- Yunhong's Sprint 2 standups in #126 (one so far)
-- Yunhong's approval of #146–#148, and then the final contribution numbers in section 6.6
-- Deleting the `playwright-report` artifacts uploaded after Dec 9, 18:54 PST, once #152 merges (section 5.5)
+- The README's video link (#64); its blog link is in #154
+
+Done after the snapshot:
+
+- The blog post: published on DEV on Dec 10 under @odiethebest, and the report links it (title block, section 1, section 7, section 9). The source is `docs/blog/post.md`; the pre-publication fixes are in #154
+- Yunhong's Sprint 2 standups in #126: Dec 8 and Dec 9 (section 6.4)
+- Yunhong's approval of #146–#149 (Dec 9, 18:55 PST), their merges, and the contribution numbers in section 6.6, recounted at `df84f3c`
+- The `playwright-report` artifacts: #152 stopped the upload on Dec 9, and none is left (section 5.5)

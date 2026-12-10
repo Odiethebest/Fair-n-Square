@@ -147,6 +147,7 @@ Two properties found real bugs:
   - 94.94% after #44 (`docs/explore/44-anomaly-flags.md:45`).
   - 95.77% after #46 (`docs/explore/46-progress-board.md:44`).
   - **95.65% after #45** (`docs/explore/45-conflicts.md:61`, "Results (2026-12-07)"; `conflicts.ts` 36 of 36 killed). This is the latest recorded score.
+- **Update, 2026-12-10 10:51 PST:** `npm run test:mutation` on the #151 branch after merging `main` at `df84f3c` (its `src/` is identical to `df84f3c`'s): **95.91%**, with 1,051 killed, 3 timed out, 42 survived, and 3 with no coverage, done in 18 s, exit 0 ("Final mutation score of 95.91 is greater than or equal to break threshold 80"). Yunhong's review of #151 reports the same counts from her run on `df84f3c` on 12/9 19:09 PST.
 - `docs/claude/testing-strategy.md` still quotes "95.04% on 2026-12-06".
 - **Limits:**
   - Stryker is **not in CI** (CLAUDE.md: "Not in CI").
