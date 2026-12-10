@@ -432,7 +432,7 @@ Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odie
 
 Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, adding teams with invite links for judges and teams and joining through them, automatic judge assignment, judges scoring their assigned teams on a phone, teams editing their project details until judging closes, the team page with results after release, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), the organizer's results page with the normalized ranking and release, Vercel preview and production deploys, CI on every PR, an AI review of every PR, mutation testing of the domain rules, and Playwright E2E tests of the organizer's path, and of the judge's and the team's paths on a phone.
 
-The blog post and demo video are coming with [#65](https://github.com/Odiethebest/Fair-n-Square/issues/65).
+The blog post is on DEV: [Two People, One AI Writer: What Held Up When We Built Fair-n-Square with Claude Code](https://dev.to/odiethebest/two-people-one-ai-writer-what-held-up-when-we-built-fair-n-square-with-claude-code-25g4) (source: [`docs/blog/post.md`](docs/blog/post.md)). The demo video is coming with [#65](https://github.com/Odiethebest/Fair-n-Square/issues/65).
 
 ---
 

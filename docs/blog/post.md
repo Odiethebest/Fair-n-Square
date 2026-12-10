@@ -1,6 +1,6 @@
 # Two People, One AI Writer: What Held Up When We Built Fair-n-Square with Claude Code
 
-> Most technical claims link to their source, and the rest can be checked in [the repository](https://github.com/Odiethebest/Fair-n-Square).
+> Published on [DEV](https://dev.to/odiethebest/two-people-one-ai-writer-what-held-up-when-we-built-fair-n-square-with-claude-code-25g4). Most technical claims link to their source, and the rest can be checked in [the repository](https://github.com/Odiethebest/Fair-n-Square).
 
 ## 1. Why we built it, and how we worked
 
