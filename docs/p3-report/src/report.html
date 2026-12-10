@@ -111,9 +111,10 @@
             <a href="https://github.com/Odiethebest/Fair-n-Square"
               >https://github.com/Odiethebest/Fair-n-Square</a
             >
-            (public; final <code>main</code> at <code>df84f3c</code>; most
-            counts are from <code>507bcad</code>, and the note below the rubric
-            map lists which are newer)
+            (public; most counts are from <code>main</code> at
+            <code>507bcad</code>, some from <code>df84f3c</code>, and the note
+            below the rubric map lists which; the Dec 10 merges change no app
+            code, section 5.3)
           </td>
         </tr>
         <tr>
@@ -283,17 +284,18 @@
       <code>gh</code> on 2026-12-09 between 14:30 and 15:00 PST, from
       <code>main</code> at <code>507bcad</code> (the merge of PR #142); Ziqi's
       PRs #146–#148 were open at that time. These parts are newer, recounted on
-      Dec 10 from the final <code>main</code> at <code>df84f3c</code> (Dec 9,
-      19:05 PST, the merge of PR #152), which production serves: the standups
-      (6.4), the PR reviews (3.7 and 6.5), the contribution balance (6.6), the
-      Stryker score (8), the deliverables' status (sections 1, 7 and 9), and
-      section 5.5's account of the <code>playwright-report</code> artifacts.
-      Everything else, such as test counts, coverage, run history and the
-      AI-disclosure count, is as of <code>507bcad</code>. Sprint 1 ran Dec 3 –
-      Dec 6 and Sprint 2 Dec 7 – Dec 9; work before Dec 3 is HW4 and HW5 in the
-      same repository. The app screenshots in section 2 come from the local
-      browser checks recorded in <code>docs/p3-evidence/</code> (Dec 5–7), so
-      the Next.js development indicator shows in a corner. The results page (<a
+      Dec 10 from <code>main</code> at <code>df84f3c</code> (Dec 9, 19:05 PST,
+      the merge of PR #152; the four PRs merged on Dec 10 change no app code, so
+      production serves the same app): the standups (6.4), the PR reviews (3.7
+      and 6.5), the contribution balance (6.6), the Stryker score (8), the
+      deliverables' status (sections 1, 7 and 9), and section 5.5's account of
+      the <code>playwright-report</code> artifacts. Everything else, such as
+      test counts, coverage, run history and the AI-disclosure count, is as of
+      <code>507bcad</code>. Sprint 1 ran Dec 3 – Dec 6 and Sprint 2 Dec 7 – Dec
+      9; work before Dec 3 is HW4 and HW5 in the same repository. The app
+      screenshots in section 2 come from the local browser checks recorded in
+      <code>docs/p3-evidence/</code> (Dec 5–7), so the Next.js development
+      indicator shows in a corner. The results page (<a
         class="fig"
         href="#fig-results"
       ></a
@@ -1786,17 +1788,20 @@
     </p>
     <p>
       <b>One exception after Dec 9.</b> On Dec 10, Yunhong had no time left to
-      review, so Ziqi decided to merge his last three PRs without her approval:
+      review, so Ziqi decided to merge his last four PRs without her approval:
       #154 (the blog fixes and the README's blog and video links), #153 (token
-      masking in the E2E reporter's output) and #151 (this report). Each got a
-      C.L.E.A.R. review from an independent Claude Code sub-agent started in
-      Ziqi's session, posted as a PR comment and labeled as AI input, not a
-      partner review. To merge, Ziqi's session removed the approval requirement,
-      merged the three PRs with merge commits after all ten required checks
-      passed, and put the requirement back to one approval. #151 still had
-      Yunhong's request for changes at <code>087c23f</code>; Ziqi's reply on
-      #151 answers each item, but she hadn't checked the answers. The checks and
-      the other rules stayed on throughout.
+      masking in the E2E reporter's output), #151 (this report) and #155 (the
+      README's links to the video, the blog post and this report at the top, and
+      the fix for the one CodeQL alert, in a test helper). Each got a C.L.E.A.R.
+      review from an independent Claude Code sub-agent started in Ziqi's
+      session, posted as a PR comment and labeled as AI input, not a partner
+      review. To merge, Ziqi's session removed the approval requirement, merged
+      with merge commits after all ten required checks passed, and put the
+      requirement back to one approval: once for the first three, and once more
+      for #155. #151 still had Yunhong's request for changes at
+      <code>087c23f</code>; Ziqi's reply on #151 answers each item, but she
+      hadn't checked the answers. The checks and the other rules stayed on
+      throughout.
     </p>
     <table class="compact" style="width: 72%">
       <thead>
@@ -1894,9 +1899,11 @@
           <td>SAST</td>
           <td>
             CodeQL <code>security-extended</code> on every PR, every push and
-            weekly: 1 open alert,
+            weekly. Its one alert,
             <code>js/incomplete-url-substring-sanitization</code> in a test
-            helper (<code>src/lib/security-headers.test.ts:185</code>)
+            helper (<code>src/lib/security-headers.test.ts:185</code>, open
+            since Dec 5), was fixed on Dec 10 in #155: the helper now matches a
+            source's host instead of a substring
           </td>
         </tr>
         <tr>
@@ -2232,9 +2239,9 @@
       Numbers from <code>main</code> at <code>df84f3c</code> (Dec 9, 19:05 PST,
       the merge of PR #152), recounted on Dec 10 with the same commands as the
       <code>507bcad</code> snapshot. This report's own PR (#151) and #153 and
-      #154 were still open then; all three merged later on Dec 10 (section 5.3).
-      Commit counts include docs, standup and setup commits and say nothing
-      about the effort behind each one.
+      #154 were still open then, and #155 came later; all four merged on Dec 10
+      (section 5.3). Commit counts include docs, standup and setup commits and
+      say nothing about the effort behind each one.
     </p>
     <table class="compact">
       <colgroup>
@@ -2302,9 +2309,10 @@
       wrote 38 of its first 40 commits while Ziqi reviewed, which took her share
       to 40.8% at the <code>507bcad</code> snapshot. On the evening of Dec 9,
       Ziqi's #146–#149 added 8 commits and Yunhong's #152 added 2, which leaves
-      59.8% / 40.2%. Ziqi's #151, #153 and #154 add 15 more (8, 3 and 4), which
-      makes the split 61.3% / 38.7%. The review counts are on PRs merged by
-      <code>df84f3c</code>; Yunhong also requested changes twice on #151.
+      59.8% / 40.2%. Ziqi's #151, #153, #154 and #155 add 19 more (8, 3, 4 and
+      4), which makes the split 61.7% / 38.3%. The review counts are on PRs
+      merged by <code>df84f3c</code>; Yunhong also requested changes twice on
+      #151.
     </p>
 
     <!-- ============================================================ 7 -->
@@ -2336,8 +2344,8 @@
             variable names, <code>db:generate</code>, migrations, seed, dev
             server, gitleaks hook), every test and CI command, CI/CD and
             security, the Claude Code setup, project status and a documentation
-            index. The links to the blog post and the video came with PR #154
-            (#64)
+            index. The links to the blog post and the video came with PR #154,
+            and #155 put them and this report at the top (#64)
           </td>
         </tr>
         <tr>
@@ -2466,8 +2474,8 @@
     <ul>
       <li>
         <b>Deliverables not finished on Dec 10:</b> the Showcase form (#65). The
-        blog post is on DEV and the demo video on YouTube, and the README links
-        both (#154, #64).
+        blog post is on DEV and the demo video on YouTube, and the top of the
+        README links both and this report (#154, #155, #64).
         <span class="tbd">TBD</span>
       </li>
       <li>
@@ -2475,8 +2483,8 @@
         most of his PRs without a review, every partner review was drafted by
         Claude Code, Yunhong's six post-merge reviews have no recorded sign-off,
         and branch protection came only on Dec 9 (section 6.5). On Dec 10 Ziqi
-        merged #151, #153 and #154 without a partner approval, by removing the
-        approval requirement for those merges, after only an AI self-review
+        merged #151, #153, #154 and #155 without a partner approval, by removing
+        the approval requirement for those merges, after only an AI self-review
         (section 5.3). Neither of us has a recorded use of the other's skill.
       </li>
       <li>
@@ -2496,8 +2504,8 @@
       <li>
         <b>Production:</b> the app uses Clerk's development instance; the CSP
         allows <code>'unsafe-inline'</code> scripts and there is no HSTS header
-        of our own; one CodeQL alert is open in a test helper. The UI isn't in
-        the coverage numbers, and E2E runs in Chromium only.
+        of our own. The UI isn't in the coverage numbers, and E2E runs in
+        Chromium only.
       </li>
       <li>
         <b>Clerk test tokens in CI:</b> the <code>playwright-report</code>

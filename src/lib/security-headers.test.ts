@@ -176,13 +176,24 @@ describe("securityHeaders Clerk allowances (AC2)", () => {
 const CLERK_PROTECT_SCRIPT_HOST = "https://cdn.protect.clerk.com";
 const CLERK_PROTECT_CLIENT_HOSTS = "https://*.client.protect.clerk.com:*";
 
+/** A CSP source's host: "https://*.client.protect.clerk.com:*" → "*.client.protect.clerk.com". */
+function hostOf(source: string): string {
+  return source.replace(/^[a-z][a-z0-9+.-]*:\/\//, "").split(/[:/]/)[0];
+}
+
+/** Whether a CSP source's host is protect.clerk.com or one of its subdomains. */
+function isProtectSource(source: string): boolean {
+  const host = hostOf(source);
+  return host === "protect.clerk.com" || host.endsWith(".protect.clerk.com");
+}
+
 /** Each directive's protect.clerk.com sources, for directives that have any. */
 function protectSourcesOf(headers: HeaderEntry[]): Map<string, string[]> {
   return new Map(
     [...directivesOf(headers)]
       .map(([name, sources]): [string, string[]] => [
         name,
-        sources.filter((source) => source.includes("protect.clerk.com")),
+        sources.filter(isProtectSource),
       ])
       .filter(([, sources]) => sources.length > 0),
   );

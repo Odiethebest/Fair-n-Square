@@ -1,6 +1,6 @@
 # Project 3 report
 
-The Project 3 report, [`CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf`](CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf) (31 pages, US Letter), and everything it is built from (#150). It follows the format of our Project 2 report: HTML and CSS printed to PDF by headless Chromium.
+The Project 3 report, [`CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf`](CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf) (32 pages, US Letter), and everything it is built from (#150). It follows the format of our Project 2 report: HTML and CSS printed to PDF by headless Chromium.
 
 - **Snapshot:** most numbers are as of 2026-12-09, 14:30–15:00 PST, with `main` at `507bcad` and #146–#148 still open. After Yunhong's second review, the standups, PR reviews (sections 3.7 and 6.5), contribution balance, Stryker score, deliverables' status and the artifact account in 5.5 were recounted on 2026-12-10 on the final `main`, `df84f3c`; the note below the rubric map in section 1 lists them, and `data/facts-pair-process.md` ends with the recount. Red **TBD** labels mark what still isn't done (see [Open items](#open-items-at-the-snapshot)).
 - **How it was made:** Claude Code (Claude Opus 5.5) wrote the report in Ziqi's session, at Ziqi's request. It worked from the fact sheets in `data/`, which it collected read-only from git and GitHub. The reflections in Appendix B are the authors' own words.
@@ -44,7 +44,7 @@ Still open on Dec 10:
 
 Done after the snapshot:
 
-- The README's blog and video links (#154, #64). #151, #153 and #154 merged on Dec 10 without a partner approval: the approval requirement was removed for those merges and then restored (report section 5.3)
+- The README's links to the blog post, the video and this report, at the top (#154, #155, #64). #155 also fixes the one CodeQL alert, in a test helper (section 5.4). #151, #153, #154 and #155 merged on Dec 10 without a partner approval: the approval requirement was removed for those merges and then restored (report section 5.3)
 - The demo video: on YouTube (<https://www.youtube.com/watch?v=eIhgoV8AgU4>, 9 min 35 s), linked in the title block, section 1, section 7 and section 9
 - The blog post: published on DEV on Dec 10 under @odiethebest, and the report links it (title block, section 1, section 7, section 9). The source is `docs/blog/post.md`; the pre-publication fixes are in #154
 - Yunhong's Sprint 2 standups in #126: Dec 8 and Dec 9 (section 6.4)
