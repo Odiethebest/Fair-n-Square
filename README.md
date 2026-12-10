@@ -2,7 +2,7 @@
 
 > Fair judging for hackathons, demo days, and class showcases: weighted rubrics, automatic judge assignment, and rankings that normalize each judge's scores, so the winner doesn't depend on which judges a team drew.
 
-**[Live app](https://fair-n-square-ten.vercel.app)** · **[Demo video](https://www.youtube.com/watch?v=eIhgoV8AgU4)** (YouTube, 9 min 35 s) · **[Blog post](https://dev.to/odiethebest/two-people-one-ai-writer-what-held-up-when-we-built-fair-n-square-with-claude-code-25g4)** (DEV) · **[Final report](docs/p3-report/CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf)** (PDF, 31 pages)
+**[Live app](https://fair-n-square-ten.vercel.app)** · **[Demo video](https://www.youtube.com/watch?v=eIhgoV8AgU4)** (YouTube, 9 min 35 s) · **[Blog post](https://dev.to/odiethebest/two-people-one-ai-writer-what-held-up-when-we-built-fair-n-square-with-claude-code-25g4)** (DEV) · **[Final report](docs/p3-report/CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf)** (PDF)
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)

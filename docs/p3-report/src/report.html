@@ -1786,17 +1786,19 @@
     </p>
     <p>
       <b>One exception after Dec 9.</b> On Dec 10, Yunhong had no time left to
-      review, so Ziqi decided to merge his last three PRs without her approval:
+      review, so Ziqi decided to merge his last four PRs without her approval:
       #154 (the blog fixes and the README's blog and video links), #153 (token
-      masking in the E2E reporter's output) and #151 (this report). Each got a
-      C.L.E.A.R. review from an independent Claude Code sub-agent started in
-      Ziqi's session, posted as a PR comment and labeled as AI input, not a
-      partner review. To merge, Ziqi's session removed the approval requirement,
-      merged the three PRs with merge commits after all ten required checks
-      passed, and put the requirement back to one approval. #151 still had
-      Yunhong's request for changes at <code>087c23f</code>; Ziqi's reply on
-      #151 answers each item, but she hadn't checked the answers. The checks and
-      the other rules stayed on throughout.
+      masking in the E2E reporter's output), #151 (this report) and #155 (the
+      README's links to the video, the blog post and this report at the top).
+      Each got a C.L.E.A.R. review from an independent Claude Code sub-agent
+      started in Ziqi's session, posted as a PR comment and labeled as AI input,
+      not a partner review. To merge, Ziqi's session removed the approval
+      requirement, merged with merge commits after all ten required checks
+      passed, and put the requirement back to one approval: once for the first
+      three, and once more for #155. #151 still had Yunhong's request for
+      changes at <code>087c23f</code>; Ziqi's reply on #151 answers each item,
+      but she hadn't checked the answers. The checks and the other rules stayed
+      on throughout.
     </p>
     <table class="compact" style="width: 72%">
       <thead>
@@ -2232,9 +2234,9 @@
       Numbers from <code>main</code> at <code>df84f3c</code> (Dec 9, 19:05 PST,
       the merge of PR #152), recounted on Dec 10 with the same commands as the
       <code>507bcad</code> snapshot. This report's own PR (#151) and #153 and
-      #154 were still open then; all three merged later on Dec 10 (section 5.3).
-      Commit counts include docs, standup and setup commits and say nothing
-      about the effort behind each one.
+      #154 were still open then, and #155 came later; all four merged on Dec 10
+      (section 5.3). Commit counts include docs, standup and setup commits and
+      say nothing about the effort behind each one.
     </p>
     <table class="compact">
       <colgroup>
@@ -2302,9 +2304,10 @@
       wrote 38 of its first 40 commits while Ziqi reviewed, which took her share
       to 40.8% at the <code>507bcad</code> snapshot. On the evening of Dec 9,
       Ziqi's #146–#149 added 8 commits and Yunhong's #152 added 2, which leaves
-      59.8% / 40.2%. Ziqi's #151, #153 and #154 add 15 more (8, 3 and 4), which
-      makes the split 61.3% / 38.7%. The review counts are on PRs merged by
-      <code>df84f3c</code>; Yunhong also requested changes twice on #151.
+      59.8% / 40.2%. Ziqi's #151, #153, #154 and #155 add 17 more (8, 3, 4 and
+      2), which makes the split 61.5% / 38.5%. The review counts are on PRs
+      merged by <code>df84f3c</code>; Yunhong also requested changes twice on
+      #151.
     </p>
 
     <!-- ============================================================ 7 -->
@@ -2336,8 +2339,8 @@
             variable names, <code>db:generate</code>, migrations, seed, dev
             server, gitleaks hook), every test and CI command, CI/CD and
             security, the Claude Code setup, project status and a documentation
-            index. The links to the blog post and the video came with PR #154
-            (#64)
+            index. The links to the blog post and the video came with PR #154,
+            and #155 put them and this report at the top (#64)
           </td>
         </tr>
         <tr>
@@ -2466,8 +2469,8 @@
     <ul>
       <li>
         <b>Deliverables not finished on Dec 10:</b> the Showcase form (#65). The
-        blog post is on DEV and the demo video on YouTube, and the README links
-        both (#154, #64).
+        blog post is on DEV and the demo video on YouTube, and the top of the
+        README links both and this report (#154, #155, #64).
         <span class="tbd">TBD</span>
       </li>
       <li>
@@ -2475,8 +2478,8 @@
         most of his PRs without a review, every partner review was drafted by
         Claude Code, Yunhong's six post-merge reviews have no recorded sign-off,
         and branch protection came only on Dec 9 (section 6.5). On Dec 10 Ziqi
-        merged #151, #153 and #154 without a partner approval, by removing the
-        approval requirement for those merges, after only an AI self-review
+        merged #151, #153, #154 and #155 without a partner approval, by removing
+        the approval requirement for those merges, after only an AI self-review
         (section 5.3). Neither of us has a recorded use of the other's skill.
       </li>
       <li>
