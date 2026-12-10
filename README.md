@@ -2,15 +2,15 @@
 
 > Fair judging for hackathons, demo days, and class showcases: weighted rubrics, automatic judge assignment, and rankings that normalize each judge's scores, so the winner doesn't depend on which judges a team drew.
 
+**[Live app](https://fair-n-square-ten.vercel.app)** · **[Demo video](https://www.youtube.com/watch?v=eIhgoV8AgU4)** (YouTube, 9 min 35 s) · **[Blog post](https://dev.to/odiethebest/two-people-one-ai-writer-what-held-up-when-we-built-fair-n-square-with-claude-code-25g4)** (DEV) · **[Final report](docs/p3-report/CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf)** (PDF, 31 pages)
+
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Tailwind](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma)](https://www.prisma.io/)
-[![Neon Postgres](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)](https://neon.com/)
-[![Clerk](https://img.shields.io/badge/Auth-Clerk%207-6C47FF?logo=clerk&logoColor=white)](https://clerk.com/)
-[![Vitest](https://img.shields.io/badge/Tests-Vitest%20%2B%20fast--check-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Neon Postgres](https://img.shields.io/badge/Postgres-Neon-4169E1?logo=postgresql&logoColor=white)](https://neon.com/)
+[![Clerk](https://img.shields.io/badge/Clerk-7-6C47FF?logo=clerk&logoColor=white)](https://clerk.com/)
+[![Vitest](https://img.shields.io/badge/Vitest-5-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 
 ---
 
@@ -432,7 +432,7 @@ Work runs in two sprints, tracked as GitHub [milestones](https://github.com/Odie
 
 Done so far: sign-in, the home page, event creation with a weighted rubric, the organizer's manage page with opening, closing, reopening, and releasing an event, the list of my events, adding teams with invite links for judges and teams and joining through them, automatic judge assignment, judges scoring their assigned teams on a phone, teams editing their project details until judging closes, the team page with results after release, security headers, the full judging data model, the scoring rules (weighted scores, per-judge normalization, ranking), the organizer's results page with the normalized ranking and release, Vercel preview and production deploys, CI on every PR, an AI review of every PR, mutation testing of the domain rules, and Playwright E2E tests of the organizer's path, and of the judge's and the team's paths on a phone.
 
-The blog post is on DEV: [Two People, One AI Writer: What Held Up When We Built Fair-n-Square with Claude Code](https://dev.to/odiethebest/two-people-one-ai-writer-what-held-up-when-we-built-fair-n-square-with-claude-code-25g4) (source: [`docs/blog/post.md`](docs/blog/post.md)). The demo video is on YouTube: <https://www.youtube.com/watch?v=eIhgoV8AgU4> ([#65](https://github.com/Odiethebest/Fair-n-Square/issues/65)).
+The blog post is on DEV: [Two People, One AI Writer: What Held Up When We Built Fair-n-Square with Claude Code](https://dev.to/odiethebest/two-people-one-ai-writer-what-held-up-when-we-built-fair-n-square-with-claude-code-25g4) (source: [`docs/blog/post.md`](docs/blog/post.md)). The demo video is on YouTube: <https://www.youtube.com/watch?v=eIhgoV8AgU4> ([#65](https://github.com/Odiethebest/Fair-n-Square/issues/65)). The final Project 3 report is a [PDF](docs/p3-report/CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf), built from [`docs/p3-report/`](docs/p3-report/) ([#150](https://github.com/Odiethebest/Fair-n-Square/issues/150)).
 
 ---
 
@@ -446,6 +446,7 @@ The blog post is on DEV: [Two People, One AI Writer: What Held Up When We Built 
 - Security rules: [docs/claude/security.md](docs/claude/security.md)
 - C.L.E.A.R. review: [docs/claude/clear-review.md](docs/claude/clear-review.md)
 - Sprint docs: [docs/sprints/](docs/sprints/)
+- Project 3 report: [PDF](docs/p3-report/CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf), with its source and fact sheets in [docs/p3-report/](docs/p3-report/)
 - Homework write-ups: [HW4](docs/hw4/submission.md), [HW5 (Ziqi)](docs/hw5/README.md), [HW5 (Yunhong)](docs/hw5/yunhong/README.md)
 
 ---
