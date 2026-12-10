@@ -5,8 +5,9 @@
 # This is the one workflow besides deploy.yml that reads a secret: the E2E
 # Clerk instance's secret key, which can manage that instance's users. So
 # only the step that runs the tests gets it, fork PRs (which get no secrets)
-# skip the job, and the report it uploads holds no Playwright trace, which
-# would record Clerk's cookies. .github/tests/e2e.test.mjs checks this.
+# skip the job, and the only upload is a failed run's screenshots: no
+# Playwright trace, which would record Clerk's cookies, and no HTML report,
+# which records Clerk's token URLs. .github/tests/e2e.test.mjs checks this.
 #
 # Needs, set by a human: the secret E2E_CLERK_SECRET_KEY and the variables
 # E2E_CLERK_PUBLISHABLE_KEY and E2E_ORGANIZER_EMAIL (a user with no password).
@@ -70,13 +71,16 @@ jobs:
           E2E_CLERK_PUBLISHABLE_KEY: ${{ vars.E2E_CLERK_PUBLISHABLE_KEY }}
           E2E_ORGANIZER_EMAIL: ${{ vars.E2E_ORGANIZER_EMAIL }}
         run: npm run test:e2e
-      # The HTML report with failure screenshots of made-up data. Traces and
-      # videos are off in playwright.config.ts.
-      - name: Upload the report
-        if: ${{ !cancelled() }}
+      # Only the screenshots of a failed run (made-up data), kept briefly. CI
+      # writes no HTML report: it records @clerk/testing's request URLs, which
+      # carry the test instance's tokens, and artifacts are downloadable by any
+      # signed-in GitHub user (#61). Traces and videos are off in
+      # playwright.config.ts.
+      - name: Upload failure screenshots
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 14
+          name: e2e-failure-screenshots
+          path: test-results/**/*.png
+          retention-days: 3
           if-no-files-found: ignore
