@@ -41,9 +41,10 @@ It writes the PDF in this folder (pass a path to write it elsewhere) and warns a
 Still open on Dec 10:
 
 - The Showcase form (#65)
-- The README's blog and video links, in #154 (#64)
 
 Done after the snapshot:
+
+- The README's blog and video links (#154, #64). #151, #153 and #154 merged on Dec 10 without a partner approval: the approval requirement was removed for those merges and then restored (report section 5.3)
 
 - The demo video: on YouTube (<https://www.youtube.com/watch?v=eIhgoV8AgU4>, 9 min 35 s), linked in the title block, section 1, section 7 and section 9
 

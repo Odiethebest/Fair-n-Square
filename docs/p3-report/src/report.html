@@ -1273,7 +1273,8 @@
         before merge (#100, and #146–#149 on Dec 9); the other nine came after
         merge, six of them on Dec 8 with "Yunhong's own check and sign-off:
         pending" (section 6.5). She also requested changes twice on this
-        report's PR, #151.
+        report's PR, #151, and didn't re-review it before it merged (section
+        5.3).
       </li>
       <li>
         <b>Reviews changed the code:</b> Ziqi's changes-requested review of #139
@@ -1783,6 +1784,20 @@
       review and the preview are not required checks. PRs merged before Dec 9
       were not gated by it (section 6.5).
     </p>
+    <p>
+      <b>One exception after Dec 9.</b> On Dec 10, Yunhong had no time left to
+      review, so Ziqi decided to merge his last three PRs without her approval:
+      #154 (the blog fixes and the README's blog and video links), #153 (token
+      masking in the E2E reporter's output) and #151 (this report). Each got a
+      C.L.E.A.R. review from an independent Claude Code sub-agent started in
+      Ziqi's session, posted as a PR comment and labeled as AI input, not a
+      partner review. To merge, Ziqi's session removed the approval requirement,
+      merged the three PRs with merge commits after all ten required checks
+      passed, and put the requirement back to one approval. #151 still had
+      Yunhong's request for changes at <code>087c23f</code>; Ziqi's reply on
+      #151 answers each item, but she hadn't checked the answers. The checks and
+      the other rules stayed on throughout.
+    </p>
     <table class="compact" style="width: 72%">
       <thead>
         <tr>
@@ -1959,8 +1974,8 @@
         <code>playwright-report</code> artifacts, from runs before #152 merged,
         at 19:06 PST; on Dec 10 the repository had none left (<code
           >gh api …/actions/artifacts</code
-        >). #153 (open) also masks the tokens in what the reporter writes. The
-        test instance's keys can't be the app's keys:
+        >). #153 (merged Dec 10) also masks the tokens in what the reporter
+        writes. The test instance's keys can't be the app's keys:
         <code>playwright.config.ts</code> refuses keys that equal the app's or
         aren't <code>pk_test_</code>/<code>sk_test_</code>.
       </li>
@@ -2216,8 +2231,9 @@
       Numbers from <code>main</code> at <code>df84f3c</code> (Dec 9, 19:05 PST,
       the merge of PR #152), recounted on Dec 10 with the same commands as the
       <code>507bcad</code> snapshot. This report's own PR (#151) and #153 and
-      #154 were still open. Commit counts include docs, standup and setup
-      commits and say nothing about the effort behind each one.
+      #154 were still open then; all three merged later on Dec 10 (section 5.3).
+      Commit counts include docs, standup and setup commits and say nothing
+      about the effort behind each one.
     </p>
     <table class="compact">
       <colgroup>
@@ -2285,10 +2301,9 @@
       wrote 38 of its first 40 commits while Ziqi reviewed, which took her share
       to 40.8% at the <code>507bcad</code> snapshot. On the evening of Dec 9,
       Ziqi's #146–#149 added 8 commits and Yunhong's #152 added 2, which leaves
-      59.8% / 40.2%. Ziqi's three open PRs (#151, #153, #154) hold about ten
-      more, so if they merge as they are, the split becomes about 61% / 39%. The
-      review counts are on merged PRs; Yunhong also requested changes twice on
-      the open #151.
+      59.8% / 40.2%. Ziqi's #151, #153 and #154 add about ten more, which makes
+      the split about 61% / 39%. The review counts are on PRs merged by
+      <code>df84f3c</code>; Yunhong also requested changes twice on #151.
     </p>
 
     <!-- ============================================================ 7 -->
@@ -2320,8 +2335,8 @@
             variable names, <code>db:generate</code>, migrations, seed, dev
             server, gitleaks hook), every test and CI command, CI/CD and
             security, the Claude Code setup, project status and a documentation
-            index. The links to the blog post and the video are in the open PR
-            #154 (#64)
+            index. The links to the blog post and the video came with PR #154
+            (#64)
           </td>
         </tr>
         <tr>
@@ -2449,18 +2464,19 @@
     <h2>9. Limitations and What's Left</h2>
     <ul>
       <li>
-        <b>Deliverables not finished on Dec 10:</b> the Showcase form (#65); the
-        README's blog and video links are in the open PR #154 (#64). The blog
-        post is on DEV, the demo video on YouTube, and Ziqi's #146–#149 merged
-        on Dec 9 after Yunhong's approval.
+        <b>Deliverables not finished on Dec 10:</b> the Showcase form (#65). The
+        blog post is on DEV and the demo video on YouTube, and the README links
+        both (#154, #64).
         <span class="tbd">TBD</span>
       </li>
       <li>
         <b>Review process:</b> partner reviews went mostly one way, Ziqi merged
         most of his PRs without a review, every partner review was drafted by
         Claude Code, Yunhong's six post-merge reviews have no recorded sign-off,
-        and branch protection came only on Dec 9 (section 6.5). Neither of us
-        has a recorded use of the other's skill.
+        and branch protection came only on Dec 9 (section 6.5). On Dec 10 Ziqi
+        merged #151, #153 and #154 without a partner approval, by removing the
+        approval requirement for those merges, after only an AI self-review
+        (section 5.3). Neither of us has a recorded use of the other's skill.
       </li>
       <li>
         <b>Standups:</b> below 3 per sprint per partner in three of four cases
@@ -2485,8 +2501,8 @@
       <li>
         <b>Clerk test tokens in CI:</b> the <code>playwright-report</code>
         artifacts held test-instance tokens until #152 stopped the upload on Dec
-        9, and none of them is left (section 5.5). #153, which also masks the
-        tokens in what the reporter writes, is still open.
+        9, and none of them is left (section 5.5). #153, merged on Dec 10, also
+        masks the tokens in what the reporter writes.
       </li>
       <li>
         <b>One rule and the code disagree:</b>
