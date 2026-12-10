@@ -45,9 +45,33 @@ export interface WriteTarget {
   write(chunk: unknown, ...rest: unknown[]): boolean;
 }
 
-// RED stub (#61): the tests for installOutputRedaction fail on assertions.
+const OUTPUT_INSTALLED = Symbol.for("fair-n-square.e2e.outputRedaction");
+
+/**
+ * Wraps a stream's `write` so every chunk is masked before it is written.
+ * Playwright's list reporter prints a failed test's error with
+ * `process.stdout.write`, not through console, so a failed URL assertion
+ * would print a received URL with `__clerk_db_jwt` unmasked (#61). A Buffer
+ * stays a Buffer, a chunk without a token passes through as the same value,
+ * and the other arguments (encoding, callback) are passed on. A token split
+ * across two writes isn't caught; the reporter writes each message whole.
+ * A second call on the same stream does nothing.
+ */
 export function installOutputRedaction(target: WriteTarget): void {
-  void target;
+  const flagged = target as WriteTarget & { [OUTPUT_INSTALLED]?: true };
+  if (flagged[OUTPUT_INSTALLED]) return;
+  const original = target.write.bind(target);
+  target.write = (chunk: unknown, ...rest: unknown[]) =>
+    original(redactChunk(chunk), ...rest);
+  flagged[OUTPUT_INSTALLED] = true;
+}
+
+function redactChunk(chunk: unknown): unknown {
+  if (typeof chunk === "string") return redactClerkTokens(chunk);
+  if (!(chunk instanceof Uint8Array)) return chunk;
+  const text = Buffer.from(chunk).toString("utf8");
+  const redacted = redactClerkTokens(text);
+  return redacted === text ? chunk : Buffer.from(redacted, "utf8");
 }
 
 function redactArg(arg: unknown): unknown {
