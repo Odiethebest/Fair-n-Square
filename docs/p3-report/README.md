@@ -40,7 +40,7 @@ It writes the PDF in this folder (pass a path to write it elsewhere) and warns a
 
 Nothing is still open. Done after the snapshot:
 
-- The Showcase form: Ziqi submitted it on Dec 12 (#65), with the video's slides on Google Slides (report sections 1, 7 and 9). #156 records it in the report and, like the four PRs below, merged without a partner approval: the approval requirement was removed for that merge and then restored (report section 5.3)
+- The Showcase form: Ziqi submitted it on Dec 12 (#65), with the video's slides on Google Slides (report sections 1, 7 and 9). #156 records it in the report, and #157 adds the form's thumbnail to [`docs/showcase/`](../showcase/) at the commit the form links to. Like the four PRs below, both merged without a partner approval: the approval requirement was removed for each merge and then restored (report section 5.3)
 - The README's links to the blog post, the video and this report, at the top (#154, #155, #64). #155 also fixes the one CodeQL alert, in a test helper (section 5.4). #151, #153, #154 and #155 merged on Dec 10 without a partner approval: the approval requirement was removed for those merges and then restored (report section 5.3)
 - The demo video: on YouTube (<https://www.youtube.com/watch?v=eIhgoV8AgU4>, 9 min 35 s), linked in the title block, section 1, section 7 and section 9
 - The blog post: published on DEV on Dec 10 under @odiethebest, and the report links it (title block, section 1, section 7, section 9). The source is `docs/blog/post.md`; the pre-publication fixes are in #154
