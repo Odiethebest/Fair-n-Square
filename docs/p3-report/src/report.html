@@ -113,8 +113,8 @@
             >
             (public; most counts are from <code>main</code> at
             <code>507bcad</code>, some from <code>df84f3c</code>, and the note
-            below the rubric map lists which; the Dec 10 merges change no app
-            code, section 5.3)
+            below the rubric map lists which; the merges after Dec 9 change no
+            app code, section 5.3)
           </td>
         </tr>
         <tr>
@@ -165,7 +165,10 @@
         </tr>
         <tr>
           <td>Showcase submission</td>
-          <td><span class="tbd">TBD</span> Google Form</td>
+          <td>
+            Google Form submitted on Dec 12 (#65): project name, URLs,
+            thumbnail, video, blog link and slides
+          </td>
         </tr>
         <tr>
           <td>Sprint records</td>
@@ -265,7 +268,7 @@
           <td>
             README with Mermaid diagrams, setup and commands; reflections
             (Appendix B); blog post on DEV and demo video on YouTube. Showcase
-            <span class="tbd">TBD</span>
+            form submitted on Dec 12
           </td>
         </tr>
         <tr>
@@ -285,12 +288,13 @@
       <code>main</code> at <code>507bcad</code> (the merge of PR #142); Ziqi's
       PRs #146–#148 were open at that time. These parts are newer, recounted on
       Dec 10 from <code>main</code> at <code>df84f3c</code> (Dec 9, 19:05 PST,
-      the merge of PR #152; the four PRs merged on Dec 10 change no app code, so
+      the merge of PR #152; the PRs merged after it change no app code, so
       production serves the same app): the standups (6.4), the PR reviews (3.7
       and 6.5), the contribution balance (6.6), the Stryker score (8), the
       deliverables' status (sections 1, 7 and 9), and section 5.5's account of
-      the <code>playwright-report</code> artifacts. Everything else, such as
-      test counts, coverage, run history and the AI-disclosure count, is as of
+      the <code>playwright-report</code> artifacts. The Showcase form's status
+      is as of Dec 12, when it was submitted. Everything else, such as test
+      counts, coverage, run history and the AI-disclosure count, is as of
       <code>507bcad</code>. Sprint 1 ran Dec 3 – Dec 6 and Sprint 2 Dec 7 – Dec
       9; work before Dec 3 is HW4 and HW5 in the same repository. The app
       screenshots in section 2 come from the local browser checks recorded in
@@ -1787,21 +1791,22 @@
       were not gated by it (section 6.5).
     </p>
     <p>
-      <b>One exception after Dec 9.</b> On Dec 10, Yunhong had no time left to
-      review, so Ziqi decided to merge his last four PRs without her approval:
+      <b>Exceptions after Dec 9.</b> On Dec 10, Yunhong had no time left to
+      review, so Ziqi decided to merge four of his PRs without her approval:
       #154 (the blog fixes and the README's blog and video links), #153 (token
       masking in the E2E reporter's output), #151 (this report) and #155 (the
       README's links to the video, the blog post and this report at the top, and
-      the fix for the one CodeQL alert, in a test helper). Each got a C.L.E.A.R.
-      review from an independent Claude Code sub-agent started in Ziqi's
-      session, posted as a PR comment and labeled as AI input, not a partner
-      review. To merge, Ziqi's session removed the approval requirement, merged
-      with merge commits after all ten required checks passed, and put the
-      requirement back to one approval: once for the first three, and once more
-      for #155. #151 still had Yunhong's request for changes at
-      <code>087c23f</code>; Ziqi's reply on #151 answers each item, but she
-      hadn't checked the answers. The checks and the other rules stayed on
-      throughout.
+      the fix for the one CodeQL alert, in a test helper). On Dec 12 he merged a
+      fifth the same way: #156, which records the Showcase form in this report.
+      Each got a C.L.E.A.R. review from an independent Claude Code sub-agent
+      started in Ziqi's session, posted as a PR comment and labeled as AI input,
+      not a partner review. To merge, Ziqi's session removed the approval
+      requirement, merged with merge commits after all ten required checks
+      passed, and put the requirement back to one approval: once for the first
+      three, once more for #155, and once more for #156. #151 still had
+      Yunhong's request for changes at <code>087c23f</code>; Ziqi's reply on
+      #151 answers each item, but she hadn't checked the answers. The checks and
+      the other rules stayed on throughout.
     </p>
     <table class="compact" style="width: 72%">
       <thead>
@@ -2239,9 +2244,9 @@
       Numbers from <code>main</code> at <code>df84f3c</code> (Dec 9, 19:05 PST,
       the merge of PR #152), recounted on Dec 10 with the same commands as the
       <code>507bcad</code> snapshot. This report's own PR (#151) and #153 and
-      #154 were still open then, and #155 came later; all four merged on Dec 10
-      (section 5.3). Commit counts include docs, standup and setup commits and
-      say nothing about the effort behind each one.
+      #154 were still open then, and #155 came later; all four merged on Dec 10,
+      and #156 on Dec 12 (section 5.3). Commit counts include docs, standup and
+      setup commits and say nothing about the effort behind each one.
     </p>
     <table class="compact">
       <colgroup>
@@ -2310,9 +2315,9 @@
       to 40.8% at the <code>507bcad</code> snapshot. On the evening of Dec 9,
       Ziqi's #146–#149 added 8 commits and Yunhong's #152 added 2, which leaves
       59.8% / 40.2%. Ziqi's #151, #153, #154 and #155 add 19 more (8, 3, 4 and
-      4), which makes the split 61.7% / 38.3%. The review counts are on PRs
-      merged by <code>df84f3c</code>; Yunhong also requested changes twice on
-      #151.
+      4), which makes the split 61.7% / 38.3%; #156's commits aren't counted.
+      The review counts are on PRs merged by <code>df84f3c</code>; Yunhong also
+      requested changes twice on #151.
     </p>
 
     <!-- ============================================================ 7 -->
@@ -2333,7 +2338,7 @@
       <tbody>
         <tr>
           <td>README with a Mermaid architecture diagram</td>
-          <td><span class="pill partial">Links pending</span></td>
+          <td><span class="pill done">Done</span></td>
           <td>
             <code>README.md</code>: overview and status per role, how scoring
             works with the event state diagram, the architecture diagram (<a
@@ -2388,8 +2393,15 @@
         </tr>
         <tr>
           <td>Showcase form</td>
-          <td><span class="tbd">TBD</span></td>
-          <td>Project name, URLs, thumbnail, video, blog link</td>
+          <td><span class="pill done">Done</span></td>
+          <td>
+            Ziqi submitted it on Dec 12 (#65): the project name, URLs,
+            thumbnail, video and blog links, and the video's 13 slides on
+            <a
+              href="https://docs.google.com/presentation/d/1CUuQrSRa_6bMjxbMSGDcP9yWO8nyWXAZ16sU10A9PGQ/edit"
+              >Google Slides</a
+            >
+          </td>
         </tr>
         <tr>
           <td>Also</td>
@@ -2473,19 +2485,20 @@
     <h2>9. Limitations and What's Left</h2>
     <ul>
       <li>
-        <b>Deliverables not finished on Dec 10:</b> the Showcase form (#65). The
-        blog post is on DEV and the demo video on YouTube, and the top of the
-        README links both and this report (#154, #155, #64).
-        <span class="tbd">TBD</span>
+        <b>Deliverables:</b> all are done. The last one, the Showcase form, was
+        submitted on Dec 12 (#65). The blog post is on DEV and the demo video on
+        YouTube, and the top of the README links both and this report (#154,
+        #155, #64).
       </li>
       <li>
         <b>Review process:</b> partner reviews went mostly one way, Ziqi merged
         most of his PRs without a review, every partner review was drafted by
         Claude Code, Yunhong's six post-merge reviews have no recorded sign-off,
-        and branch protection came only on Dec 9 (section 6.5). On Dec 10 Ziqi
-        merged #151, #153, #154 and #155 without a partner approval, by removing
-        the approval requirement for those merges, after only an AI self-review
-        (section 5.3). Neither of us has a recorded use of the other's skill.
+        and branch protection came only on Dec 9 (section 6.5). Ziqi merged
+        #151, #153, #154 and #155 on Dec 10, and #156 (this report's last
+        update) on Dec 12, without a partner approval, by removing the approval
+        requirement for those merges, after only an AI self-review (section
+        5.3). Neither of us has a recorded use of the other's skill.
       </li>
       <li>
         <b>Standups:</b> below 3 per sprint per partner in three of four cases
