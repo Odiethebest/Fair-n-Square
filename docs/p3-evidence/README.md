@@ -28,7 +28,7 @@ Run in a throwaway `alpine:3` container (`--rm`), with the repository's `.githoo
 
 | Feature                                    | RED                  | Result at RED                                                     | GREEN                | Result at GREEN |
 | ------------------------------------------ | -------------------- | ----------------------------------------------------------------- | -------------------- | --------------- |
-| #5 scoring (Ziqi)                          | [`25ec943`][25ec943] | 4 failed (4), AssertionError, 0 syntax/import errors              | [`d0cf13e`][d0cf13e] | 4 passed        |
+| #5 scoring (Yunhong)                       | [`25ec943`][25ec943] | 4 failed (4), AssertionError, 0 syntax/import errors              | [`d0cf13e`][d0cf13e] | 4 passed        |
 | #41 status transitions (Ziqi)              | [`fba1d5e`][fba1d5e] | 19 failed, 3 passed (22), AssertionError, 0 syntax/import errors  | [`9bc4d0a`][9bc4d0a] | 22 passed       |
 | #42 invite expiry (Ziqi)                   | [`2aa99c5`][2aa99c5] | 6 failed, 2 passed (8), AssertionError, 0 syntax/import errors    | [`749ec7e`][749ec7e] | 8 passed        |
 | #57 locking and score validation (Yunhong) | [`aaac55b`][aaac55b] | 12 failed, 3 passed (15), AssertionError, 0 syntax/import errors  | [`844ab5a`][844ab5a] | 15 passed       |
