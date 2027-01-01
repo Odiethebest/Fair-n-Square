@@ -18,7 +18,7 @@ Organizers of hackathons, demo days, and class showcases with 10 to 60 teams; ju
 4. As an organizer, I want judges assigned automatically, so every team gets equal coverage and no judge is overloaded.
 5. As a judge, I want my assigned teams and a quick rubric form on my phone, so I can score and comment between tables.
 6. As an organizer, I want a live progress board that flags missing or unusual scores, so I can act before judging closes.
-7. As an organizer, I want rankings that normalize each judge's scores, so winners don't depend on which judges a team drew.
+7. As an organizer, I want rankings that normalize each judge's scores, so strict or lenient judges have less influence on who wins.
 8. As a team member, I want to see our scores and judges' comments after release, so we know what to improve.
 
 ## If time allows

@@ -1,6 +1,6 @@
 # Fair-n-Square
 
-> Fair judging for hackathons, demo days, and class showcases: weighted rubrics, automatic judge assignment, and rankings that normalize each judge's scores, so the winner doesn't depend on which judges a team drew.
+> Fair judging for hackathons, demo days, and class showcases: weighted rubrics, automatic judge assignment, and rankings that normalize each judge's scores, so a strict or lenient judge has less influence on the winner.
 
 **[Live app](https://fair-n-square-ten.vercel.app)** · **[Demo video](https://www.youtube.com/watch?v=eIhgoV8AgU4)** (YouTube, 9 min 35 s) · **[Blog post](https://dev.to/odiethebest/two-people-one-ai-writer-what-held-up-when-we-built-fair-n-square-with-claude-code-25g4)** (DEV) · **[Final report](docs/p3-report/CS_6983_P3_Ziqi_Yang_Yunhong_Huang.pdf)** (PDF)
 
@@ -65,7 +65,7 @@ The rules live as pure, tested functions in [`src/domain/scoring.ts`](src/domain
 3. **Team score.** A team's score is the mean z-score over its submitted assignments. A team with no submissions is unranked.
 4. **Rank.** Team score descending. Ties go to the higher mean weighted score; teams still tied share a rank (1, 1, 3). Scores within 1e-9 count as equal.
 
-Why it matters: a strict judge and a lenient judge who agree on the order of the teams produce the same z-scores.
+Why it matters: a strict judge and a lenient judge whose scores differ only by a constant shift or a positive scale produce the same z-scores. Agreeing on the order alone isn't enough.
 
 | Team | Strict judge |     z | Lenient judge |     z |
 | ---- | -----------: | ----: | ------------: | ----: |
@@ -74,6 +74,8 @@ Why it matters: a strict judge and a lenient judge who agree on the order of the
 | C    |            6 | +1.22 |             9 | +1.22 |
 
 A property test checks the general rule: adding a constant to every score from one judge, or multiplying them all by a positive constant, leaves every team's score unchanged.
+
+**Limits.** Normalizing reduces the effect of strict and lenient judges; it doesn't remove the luck of the draw. A z-score compares a team only with the other teams the same judge saw, so a team scored alongside strong teams is ranked lower than it deserves. In a simulation with 20 teams, 10 judges, three judges per team, and noise-free scores, the best team won in only about three quarters of random assignments. The method works best when each judge scores about six teams or more; with three per judge, a plain average ranked teams slightly better.
 
 An event moves through four states. The rubric can change only in `DRAFT`, judges can edit their scores only while the event is `JUDGING`, and nobody but the organizers sees results before `RELEASED`.
 
@@ -297,7 +299,7 @@ Business rules in `src/domain` and the authorization rules are built strictly te
 
 **End-to-end tests:** three Playwright specs, one per role, run in the `E2E` job (see [E2E](#e2e)). In the organizer's path ([#61](https://github.com/Odiethebest/Fair-n-Square/issues/61)), an organizer releases a closed event and sees the teams in normalized order, with data where the raw mean would order them differently. The judge's path ([#62](https://github.com/Odiethebest/Fair-n-Square/issues/62)) runs at 375 px: a judge scores one of two assigned teams, and only that team turns "Submitted" in their list. In the team's path ([#128](https://github.com/Odiethebest/Fair-n-Square/issues/128)), also at 375 px, a team member sees the normalized ranking with their team marked, their per-criterion averages, and only their comments after release, and only their details before it; no judge ID appears in the page. No page may scroll sideways. The organizer's and the judge's specs first passed on 2026-12-06, once the Clerk test application existed. Each was also shown to fail when its rule breaks: sorting the ranking by raw mean weighted score fails the organizer spec on the rank column, and not saving `submittedAt` fails the judge spec on "Submitted". The team spec first passed on 2026-12-06 too (PR #130), and ranking team results by raw mean fails it on row #2.
 
-**Mutation testing:** `npm run test:mutation` runs [Stryker](https://stryker-mutator.io/) on `src/domain` ([#66](https://github.com/Odiethebest/Fair-n-Square/issues/66)). It changes the domain code one small edit at a time and checks that some unit test fails on each change. The score was 95.04% on 2026-12-06, against a target of 80%. The mutants that survive and why they're accepted are in [docs/explore/66-stryker.md](docs/explore/66-stryker.md). It runs locally in about 10 seconds and isn't in CI yet.
+**Mutation testing:** `npm run test:mutation` runs [Stryker](https://stryker-mutator.io/) on `src/domain` ([#66](https://github.com/Odiethebest/Fair-n-Square/issues/66)). It changes the domain code one small edit at a time and checks that some unit test fails on each change. The score was 95.91% on 2027-01-02 (95.04% when it was introduced on 2026-12-06), against a target of 80%. The mutants that survive and why they're accepted are in [docs/explore/66-stryker.md](docs/explore/66-stryker.md). It runs locally in about 10 seconds and isn't in CI yet.
 
 ---
 

@@ -1,6 +1,6 @@
 # Fair-n-Square
 
-Judging platform for hackathons, demo days, and class showcases. Organizers build a weighted rubric and invite judges and teams; judges score their assigned teams on their phones; rankings normalize each judge's scores so winners don't depend on which judges a team drew.
+Judging platform for hackathons, demo days, and class showcases. Organizers build a weighted rubric and invite judges and teams; judges score their assigned teams on their phones; rankings normalize each judge's scores so strict or lenient judges have less influence on who wins.
 
 - Product requirements and user stories: @docs/prd.md
 - C.L.E.A.R. review: definition and how we apply it: @docs/claude/clear-review.md
